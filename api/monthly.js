@@ -581,26 +581,77 @@ async function canTakeWho(pp, who) {
   const st = await notion("pages/" + id32(who.sid), "GET", null, 1);
   return !!st && canTake(pp, who.cls, P.sel(st, "학년"));
 }
-const pub = (pp) => ({ loc: locOf(pp) ? { wifi: locOf(pp).wifi, code: !!locOf(pp).code } : null, self: selfOf(pp), kbd: !!(pp.cfg && pp.cfg.kbd), omr: !!omrOf(pp), skip: Array.isArray(pp.cfg && pp.cfg.skip) ? pp.cfg.skip : [], sections: (hasSections(pp) ? pp.cfg.sections : []), speaker: listenMode(pp.cfg) === "speaker", listen: listenMode(pp.cfg), target: targetOf(pp), targetText: targetText(targetOf(pp)), pass: passCfg(pp.cfg && pp.cfg.pass), grades: (pp.cfg && Array.isArray(pp.cfg.grades) ? pp.cfg.grades : []), id: pp.id, title: pp.title, cls: pp.cls, kind: pp.kind, period: pp.period, status: pp.status, mode: pp.mode, level: LEVELS[pp.level - 1], count: pp.count, minutes: pp.minutes, start: pp.start, end: pp.end, range: pp.mode === "fixed" ? pp.range : "", teacher: pp.teacher || "" });
+const pub = (pp) => ({ auto: isAuto(pp) || undefined, when: whenText(whenOf(pp)) || undefined, loc: locOf(pp) ? { wifi: locOf(pp).wifi, code: !!locOf(pp).code } : null, self: selfOf(pp), kbd: !!(pp.cfg && pp.cfg.kbd), omr: !!omrOf(pp), skip: Array.isArray(pp.cfg && pp.cfg.skip) ? pp.cfg.skip : [], sections: (hasSections(pp) ? pp.cfg.sections : []), speaker: listenMode(pp.cfg) === "speaker", listen: listenMode(pp.cfg), target: targetOf(pp), targetText: targetText(targetOf(pp)), pass: passCfg(pp.cfg && pp.cfg.pass), grades: (pp.cfg && Array.isArray(pp.cfg.grades) ? pp.cfg.grades : []), id: pp.id, title: pp.title, cls: pp.cls, kind: pp.kind, period: pp.period, status: pp.status, mode: pp.mode, level: LEVELS[pp.level - 1], count: pp.count, minutes: pp.minutes, start: pp.start, end: pp.end, range: pp.mode === "fixed" ? pp.range : "", teacher: pp.teacher || "" });
 async function getPaper(id) {
   const p = await notion("pages/" + id32(id), "GET");
   if (!p || p.archived || normId(p.parent && p.parent.database_id) !== normId(PAPER_DB())) return null;
   return readPaper(p);
 }
+// ⏰ 볼 수 있는 요일·시간: 설정.when = { days: [0~6 (0=일)], from: "HH:MM", to: "HH:MM" }
+const DOW = "일월화수목금토";
+const whenOf = (pp) => { const w = pp && pp.cfg && pp.cfg.when; return w && (Array.isArray(w.days) && w.days.length || w.from || w.to) ? { days: (w.days || []).filter((d) => d >= 0 && d <= 6), from: /^\d\d:\d\d$/.test(w.from || "") ? w.from : "", to: /^\d\d:\d\d$/.test(w.to || "") ? w.to : "" } : null; };
+const whenText = (w) => w ? ((w.days.length && w.days.length < 7 ? (w.days.length === 5 && [1, 2, 3, 4, 5].every((d) => w.days.includes(d)) ? "월~금" : w.days.slice().sort((a, b) => (a || 7) - (b || 7)).map((d) => DOW[d]).join("·")) : "매일") + (w.from || w.to ? " " + (w.from || "00:00") + "~" + (w.to || "24:00") : "")) : "";
 function openNow(pp) {
   if (pp.status !== "응시중") return pp.status === "마감" ? "마감된 시험이에요." : "아직 열리지 않은 시험이에요.";
   const t = today();
   if (pp.start && t < pp.start) return pp.start + "부터 볼 수 있어요.";
   if (pp.end && t > pp.end) return "시험 기간(" + pp.end + "까지)이 지났어요.";
+  const w = whenOf(pp);
+  if (w) {
+    const k = new Date(Date.now() + 9 * 3600e3), hm = String(k.getUTCHours()).padStart(2, "0") + ":" + String(k.getUTCMinutes()).padStart(2, "0");
+    const okDay = !w.days.length || w.days.includes(k.getUTCDay()), okTime = (!w.from || hm >= w.from) && (!w.to || hm < w.to);
+    if (!okDay || !okTime) return "⏰ 지금은 볼 수 없는 시간이에요. " + whenText(w) + "에 볼 수 있어요.";
+  }
   return "";
 }
 // 📝 자율 단어시험: 설정.self = { perDay: 하루 횟수(0 = 무제한) } · 학생이 단어장·과를 골라 언제든 여러 번, 볼 때마다 새 문제
 const selfOf = (pp) => (pp && pp.cfg && pp.cfg.self && pp.mode === "choice" ? { perDay: Math.max(0, Math.min(50, +pp.cfg.self.perDay || 0)) } : null);
+// 🤖 스스로 단어시험(자동): 선생님이 아무것도 만들지 않아도 늘 열려 있는 공통 시험지 하나
+//   모든 반·신입생 · 저장된 📒 단어장 전체(선생님이 교재를 골라 두면 그것만) · 볼 때마다 새 문제 · 결과는 부모님 앱 알림(무료)
+//   끄려면 시험지 목록에서 상태를 「마감」으로 (지우면 다시 만들어져요)
+const AUTO_TITLE = "📝 스스로 단어시험";
+const isAuto = (pp) => !!(pp && pp.cfg && pp.cfg.auto && pp.mode === "choice");
+let autoSeen = 0;
+async function ensureAutoPaper(rowsAll) { // 자동 시험지가 없으면 만들어요 → 새로 만든 노션 페이지(이미 있으면 null)
+  if (Date.now() - autoSeen < 10 * 60e3) return null;
+  const rows = rowsAll || await queryAll(PAPER_DB(), { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 5);
+  if (!rows) return null;
+  if (rows.some((p) => isAuto(readPaper(p)))) { autoSeen = Date.now(); return null; }
+  const cfg = { auto: true, self: { perDay: 0 }, target: { type: "all", newbies: true }, units: [], books: [], seed: hash("auto|" + Date.now(), 12), exclude: [], vtypes: ["meaning", "spell", "mwrite"], pass: { by: "pct", v: 90 }, kbd: true };
+  const pg = await notion("pages", "POST", { parent: { database_id: PAPER_DB() }, properties: {
+    "시험명": { title: rt(AUTO_TITLE) }, "반": sel(COMMON_CLS), "종류": sel("단어시험"), "시기": sel("상시"), "상태": sel("응시중"), "출제 방식": sel(MODES.choice), "난이도": sel(LEVELS[1]),
+    "문항 수": { number: 50 }, "제한시간(분)": { number: 0 }, "결과 공개": { checkbox: true }, "시험 범위": { rich_text: rt("학생 선택: 모든 📒 단어장 (자동)") }, "설정": { rich_text: rtLong(JSON.stringify(cfg)) } } });
+  if (pg) autoSeen = Date.now();
+  return pg || null;
+}
+// 학생 선택형: 고를 수 있는 교재 → 단원 → 과 (내 학년 단어장을 위로)
+function chooseOf(pp, grade) {
+  const ok = allowFn(pp);
+  const out = allBooks().map((bk) => ({
+    id: bk.id, name: bk.name, area: bk.area, grade: bk.grade || "",
+    chapters: bk.chapters.map((c) => ({ name: c.name, units: c.units.filter((u) => ok(u.id)).map((u) => ({ id: u.id, name: u.name })) })).filter((c) => c.units.length),
+  })).filter((bk) => bk.chapters.length);
+  if (isAuto(pp) && grade) out.sort((x, y) => (y.grade === grade) - (x.grade === grade));
+  return out;
+}
+// 🤖 자동 단어시험: 고른 Day의 단어 수만큼 (단어마다 한 번씩, 최대 문항 수까지)
+function autoRun(pp, uids) {
+  if (!isAuto(pp)) return pp;
+  const nw = new Set(); uids.forEach((u) => { const d = unitData(u); if (d) d.qs.forEach((q) => { if (q.vt && q.w) nw.add(u + "|" + q.w); }); });
+  return nw.size ? Object.assign({}, pp, { count: Math.max(1, Math.min(pp.count || 50, nw.size)) }) : pp;
+}
+// 학생이 고를 수 있는 과인가요? (자동 시험지는 고른 교재가 없으면 숨기지 않은 📒 단어장 전체)
+function allowFn(pp) {
+  const allowU = new Set(pp.cfg.units || []), allowB = new Set(pp.cfg.books || []);
+  if (isAuto(pp) && !allowU.size && !allowB.size) return (uid) => { const x = unitIndex.get(uid), d = custom.data.get(uid); return !!(x && x.vocab && d && !d.hide); };
+  return (uid) => { const x = unitIndex.get(uid); return !!x && (allowU.has(uid) || allowB.has(x.bid)); };
+}
 // 이 학생의 이 시험 기록 (최신순)
 // 📲 시험이 끝나면 학부모님께 결과 바로 보내기 · 설정.notify = "each"(볼 때마다) | "first"(하루 첫 응시만)
 // 알림톡 템플릿 ID: Vercel 환경 변수 KAKAO_TPL_TEST — 없으면 문자로, 솔라피가 없으면 보내지 않고 '발송 설정 전'만 기록
 const TEST_TPL = { tplEnv: "KAKAO_TPL_TEST", template: "[#{학원}] 시험 결과 안내\n\n#{학생} 학생이 시험을 마쳤습니다.\n\n■ 시험: #{시험}\n■ 범위: #{범위}\n■ 점수: #{점수}\n■ 결과: #{결과}\n■ 응시: #{일시}\n\n가정에서 격려 부탁드립니다. 문의는 학원으로 연락 주세요." };
-const notifyOf = (pp) => { const n = pp && pp.cfg && pp.cfg.notify; return n === "each" || n === "first" ? n : ""; };
+// 단어시험은 따로 정하지 않아도 「볼 때마다 앱 알림」(auto: 무료 앱 알림만, 문자 없음) · 선생님이 끄면 "off"
+const notifyOf = (pp) => { const n = pp && pp.cfg && pp.cfg.notify; return n === "each" || n === "first" ? n : n === "off" ? "" : pp && pp.kind === "단어시험" ? "auto" : ""; };
 function kstWhen() { const d = new Date(Date.now() + 9 * 3600e3); return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "(" + "일월화수목금토"[d.getUTCDay()] + ") " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
 async function notifyParent(pp, who, recId, r) { // r: { right, total, pct, nRight, nTot, range, weighted } → 기록에 남길 짧은 글
   const how = notifyOf(pp); if (!how) return "";
@@ -612,8 +663,10 @@ async function notifyParent(pp, who, recId, r) { // r: { right, total, pct, nRig
     const passOk = ps ? (ps.by === "cnt" ? r.nRight >= ps.v : r.pct >= ps.v) : null;
     const vars = { 학생: who.name, 시험: clip(String(pp.title).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").replace(/\s+/g, " ").trim(), 40), 범위: clip(r.range, 60) || "-", 점수: r.weighted ? r.right + " / " + r.total + "점" : r.right + " / " + r.total + "문항 (" + r.pct + "점)",
       결과: ps ? (passOk ? "통과" : "재시험 필요 (통과 기준 " + (ps.by === "cnt" ? ps.v + "개" : ps.v + "점") + ")") : gradeOf(r.pct), 일시: kstWhen() };
-    const d = await ALERT().deliver(st, { kind: "시험", title: "📝 " + who.name + " · 시험 결과", body: vars.시험 + (vars.범위 && vars.범위 !== "-" ? " (" + vars.범위 + ")" : "") + "\n점수 " + vars.점수 + " · " + vars.결과 + "\n" + vars.일시 + " 응시", by: "자동 알림" },
-      ph && !P.chk(st, "알림 끄기") ? async () => { const out = (await N_().sendMany([{ to: ph, vars }], TEST_TPL))[0] || {}; return { ok: out.ok, msg: out.ok ? out.msg : out.how === "off" ? "" : out.msg || "문자 실패" }; } : null);
+    const word = pp.kind === "단어시험", rd = r.round > 1 ? "🔁 재시험(" + r.round + "회차) · " : "";
+    const d = await ALERT().deliver(st, { kind: "시험", title: (word ? (passOk === false ? "🔁 " : passOk ? "✅ " : "📒 ") + who.name + " · 단어 시험 결과" : "📝 " + who.name + " · 시험 결과"),
+      body: (word ? (vars.범위 && vars.범위 !== "-" ? vars.범위 : vars.시험) : vars.시험 + (vars.범위 && vars.범위 !== "-" ? " (" + vars.범위 + ")" : "")) + "\n" + rd + "점수 " + vars.점수 + " · " + vars.결과 + "\n" + vars.일시 + " 응시", by: "자동 알림", tag: "test-" + normId(who.sid) + "-" + Date.now() },
+      how !== "auto" && (pp.cfg.notifySms !== undefined ? pp.cfg.notifySms : pp.kind !== "단어시험") && ph && !P.chk(st, "알림 끄기") ? async () => { const out = (await N_().sendMany([{ to: ph, vars }], TEST_TPL))[0] || {}; return { ok: out.ok, msg: out.ok ? out.msg : out.how === "off" ? "" : out.msg || "문자 실패" }; } : null);
     return d.note;
   } catch (e) { return "📲 알림 실패"; }
 }
@@ -928,7 +981,15 @@ async function studentClasses() {
   return stuCls.list;
 }
 let _game = null; const GAME = () => _game || (_game = require("./_game.js")({ notion, queryAll, P, rt, sel, clip, uuid, normId, id32, getLastErr: () => lastErr }));
-const HW = () => _hw || (_hw = require("./_homework.js")({ ALERT: () => ALERT(), notion, queryAll, P, rt, sel, clip, uuid, normId, id32, roster, STUDENT_DB, listenUnit, getLastErr: () => lastErr }));
+const HW = () => _hw || (_hw = require("./_homework.js")({ ALERT: () => ALERT(), notion, queryAll, P, rt, sel, clip, uuid, normId, id32, roster, STUDENT_DB, listenUnit, getLastErr: () => lastErr,
+  CERT_DB: () => id32(process.env.NOTION_DB_ID || "d6164dec4d2e461aa2f102de18814b7d"), lecInfo }));
+// 🎬 인강 과제에 고를 수 있는 강의(문제은행 기본 교재의 과 = 강의 페이지 하나) → { u, f: 파일 경로, t: 강의 이름, b: 교재, c: 단원 }
+function lecInfo(uid) {
+  if (!/^u[0-9a-f]{8}$/.test(uid || "") || !loadCatalog()) return null;
+  const x = unitIndex.get(uid); if (!x || custom.data.has(uid)) return null;
+  const d = unitData(uid); if (!d || !d.file) return null;
+  return { u: uid, f: d.file, t: String(x.name || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""), b: x.book, c: x.chapter };
+}
 // 🎧 받아쓰기 숙제용: 듣기 회차의 문항별 음성 + 대본
 function listenUnit(uid) { const d = unitData(uid); if (!d || d.area !== "듣기") return null; const items = (d.qs || []).filter((q) => q.script).map((q) => ({ id: q.id, audio: q.audio || "", script: q.script })); return items.length ? { name: d.name, book: d.book, items } : null; }
 let _lib = null; const LIB = () => _lib || (_lib = require("./_library.js")({ notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, getLastErr: () => lastErr }));
@@ -1139,8 +1200,31 @@ module.exports = async function handler(req, res) {
 
     if (act === "t_init") {
       const [classes, rows] = await Promise.all([classList(), queryAll(PAPER_DB(), { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 3)]);
+      if (rows) { const ap = await ensureAutoPaper(rows).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 스스로 단어시험(자동)이 없으면 만들어 둬요
       if (!rows) return send(502, { error: "notion", msg: "🗓 월간·분기 시험지 DB를 읽지 못했어요. 노션에서 이 DB에 'cmacademy 학습인증' 연결을 추가했는지 확인해 주세요.", debug: lastErr });
       return send(200, { ok: true, me: { name: me.name, master: me.master, contact: me.contact, reportUrl: me.reportUrl }, classes: (classes || []).concat((classes || []).includes(PLACE_CLS()) ? [] : [PLACE_CLS()]), papers: rows.map((p) => Object.assign(pub(readPaper(p)), { cfg: readPaper(p).cfg, show: P.chk(p, "결과 공개"), takers: P.rollup(p, "응시 인원"), avg: P.rollup(p, "평균 점수"), url: p.url })), catalog: allBooks(), ai: aiOn(), ais: AI.list(), aiDefault: AI.defaultId(), vtypes: V.VTYPES });
+    }
+    if (act === "t_paper_print") { // 🖨 종이 시험지: 학생이 받는 것과 같은 방식으로 한 벌 뽑기 (정답·해설 포함, A형·B형은 순서만 달라요)
+      const pp = await getPaper(b.id); if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
+      const tg = targetOf(pp);
+      const paper = { id: pp.id, title: pp.title, kind: pp.kind, cls: tg ? targetText(tg) : pp.cls, period: pp.period, mode: pp.mode, auto: isAuto(pp), minutes: pp.minutes, count: pp.count, level: pp.level, range: pp.range, sections: hasSections(pp) ? pp.cfg.sections : undefined };
+      if (omrOf(pp)) return send(400, { error: "omr", msg: "📝 종이 시험지 + OMR 답 입력 시험이에요. 문제는 원래 종이 시험지를 출력해 주세요." });
+      let uids = pp.cfg.units || [], pr = pp;
+      const ver = Math.max(0, Math.min(25, parseInt(b.ver, 10) || 0));
+      if (pp.mode === "choice") { // 학생 선택형: 선생님이 출력할 범위를 골라요 (뽑을 때마다 seed로 새 문제)
+        const ok = allowFn(pp);
+        uids = [...new Set((Array.isArray(b.units) ? b.units : []).filter((u) => ok(u)))].slice(0, 120);
+        if (!uids.length) return send(200, { ok: true, paper, need: "units", choose: chooseOf(pp, gradeOfCls(pp.cls)) });
+        pr = autoRun(pp, uids);
+        const cnt = parseInt(b.count, 10); if (cnt >= 1 && cnt <= 100) pr = Object.assign({}, pr, { count: isAuto(pp) ? Math.min(cnt, pr.count) : cnt });
+        pr = Object.assign({}, pr, { mode: "fixed", cfg: Object.assign({}, pp.cfg, { seed: clip(b.seed, 40) || crypto.randomBytes(6).toString("hex") }) });
+      }
+      const { picked, keep, lack } = await makeSheet(pr, uids, "print");
+      if (!picked.length) return send(409, { error: "few", msg: "고른 범위에 문제가 없어요." + (lack && lack.length ? " (" + lack.join(", ") + ")" : "") });
+      const sheet = buildSheet(picked, rngOf((pr.cfg.seed || pp.id) + "|print|" + ver), keep);
+      if (hasSections(pp)) assignPoints(sheet, pp.cfg.sections);
+      const items = sheet.view.map((v, i) => { const k = sheet.key[i] || {}; return { type: v.type, q: v.q, sub: v.sub, opts: v.opts, words: v.words, img: v.img, audio: v.audio ? 1 : 0, area: v.area, unit: k.unit || v.unit, ch: k.ch, vt: !!v.hint, hint: v.hint, a: k.a, answer: k.answer, exp: k.exp, pt: k.pt }; });
+      return send(200, { ok: true, paper, range: pp.mode === "choice" ? rangeText(uids) : pp.range, units: uids, seed: pr.cfg.seed, ver, items, lack: lack && lack.length ? lack : undefined, choose: pp.mode === "choice" && b.withChoose ? chooseOf(pp, gradeOfCls(pp.cls)) : undefined });
     }
     if (act === "t_preview") { // 선생님 지정형: 실제 학생이 받을 문항(정답 포함)을 미리 보기
       const uids = (Array.isArray(b.units) ? b.units : []).filter((u) => unitIndex.has(u)).slice(0, 300);
@@ -1179,36 +1263,40 @@ module.exports = async function handler(req, res) {
       const f = b.paper || {};
       const title = clip(f.title, 120), cls = clip(f.cls, 40), kind = KINDS.includes(f.kind) ? f.kind : "월간평가";
       if (!title || !cls) return send(400, { error: "input", msg: "시험명과 반을 넣어 주세요." });
-      const mode = f.mode === "choice" ? "choice" : "fixed";
+      let mode = f.mode === "choice" ? "choice" : "fixed";
+      if (f.id && mode === "fixed") { const o0 = await getPaper(f.id); if (o0 && isAuto(o0)) mode = "choice"; } // 🤖 스스로 단어시험(자동)은 늘 학생 선택
       const units = (Array.isArray(f.units) ? f.units : []).filter((u) => unitIndex.has(u)).slice(0, 300);
       const books = (Array.isArray(f.books) ? f.books : []).filter((x) => allBooks().some((bk) => bk.id === x)).slice(0, 40);
       const omr = f.omr && typeof f.omr === "object" ? parseOmr(f.omr.text) : null; // 📝 종이 시험지(OMR)
       if (omr && !omr.items.length) return send(400, { error: "input", msg: "OMR 정답표를 써 주세요. (예: 문법 2: 3 1 4 2 5)" });
       if (omr && omr.errs.length) return send(400, { error: "input", msg: "정답표를 확인해 주세요 — " + omr.errs.slice(0, 3).join(" / ") });
       if (!omr && mode === "fixed" && !units.length) return send(400, { error: "input", msg: "출제할 과를 골라 주세요." });
-      if (mode === "choice" && !books.length && !units.length) return send(400, { error: "input", msg: "학생이 고를 수 있는 교재를 골라 주세요." });
       let old = null;
       if (f.id) { old = await getPaper(f.id); if (!old) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." }); }
+      const keepAuto = !!(old && isAuto(old) && mode === "choice"); // 🤖 스스로 단어시험(자동)은 교재를 안 골라도 돼요(= 모든 단어장)
+      if (mode === "choice" && !books.length && !units.length && !keepAuto) return send(400, { error: "input", msg: "학생이 고를 수 있는 교재를 골라 주세요." });
       if (old && !me.master && old.teacher && old.teacher !== me.name) return send(403, { error: "owner", msg: old.teacher + "이(가) 만든 시험지는 고칠 수 없어요. 목록에서 📄 복제해서 써 주세요." });
-      const cfg = { units, books, seed: (old && old.cfg.seed) || clip(f.seed, 40).replace(/[^\w-]/g, "") || hash(Date.now() + title, 12), exclude: (Array.isArray(f.exclude) ? f.exclude : (old && old.cfg.exclude) || []).slice(0, 500), vtypes: (Array.isArray(f.vtypes) ? f.vtypes : (old && old.cfg.vtypes) || []).filter((t) => V.VT_IDS.includes(t)), place: clip(f.place != null ? f.place : (old && old.cfg.place) || "", 1500), sections: f.sections !== undefined ? cleanSections(f.sections) : (old && old.cfg.sections) || [], speaker: f.listen !== undefined ? f.listen === "speaker" : f.speaker !== undefined ? !!f.speaker : !!(old && old.cfg.speaker), listen: f.listen !== undefined ? listenMode({ listen: f.listen }) : (old && old.cfg.listen) || undefined, audioDir: f.audioDir !== undefined ? cleanAudioDir(f.audioDir) : (old && old.cfg.audioDir) || "", grades: (Array.isArray(f.grades) ? f.grades : (old && old.cfg.grades) || []).filter((g) => GRADES.includes(g)),
+      const cfg = { auto: keepAuto || undefined, units, books, seed: (old && old.cfg.seed) || clip(f.seed, 40).replace(/[^\w-]/g, "") || hash(Date.now() + title, 12), exclude: (Array.isArray(f.exclude) ? f.exclude : (old && old.cfg.exclude) || []).slice(0, 500), vtypes: (Array.isArray(f.vtypes) ? f.vtypes : (old && old.cfg.vtypes) || []).filter((t) => V.VT_IDS.includes(t)), place: clip(f.place != null ? f.place : (old && old.cfg.place) || "", 1500), sections: f.sections !== undefined ? cleanSections(f.sections) : (old && old.cfg.sections) || [], speaker: f.listen !== undefined ? f.listen === "speaker" : f.speaker !== undefined ? !!f.speaker : !!(old && old.cfg.speaker), listen: f.listen !== undefined ? listenMode({ listen: f.listen }) : (old && old.cfg.listen) || undefined, audioDir: f.audioDir !== undefined ? cleanAudioDir(f.audioDir) : (old && old.cfg.audioDir) || "", grades: (Array.isArray(f.grades) ? f.grades : (old && old.cfg.grades) || []).filter((g) => GRADES.includes(g)),
         pass: f.pass !== undefined ? passCfg(f.pass) || undefined : (old && passCfg(old.cfg.pass)) || undefined,
         omr: omr ? { text: clip(f.omr.text, 6000), items: omr.items } : undefined,
         kbd: f.kbd !== undefined ? !!f.kbd : old ? old.cfg.kbd : undefined,
-        notify: f.notify !== undefined ? (f.notify === "each" || f.notify === "first" ? f.notify : undefined) : (old && old.cfg.notify) || undefined, // 📲 학부모님께 결과 바로 보내기
+        notify: f.notify !== undefined ? (f.notify === "each" || f.notify === "first" ? f.notify : "off") : (old && old.cfg.notify) || undefined, // 📲 학부모님께 결과 바로 보내기
+        notifySms: f.notifySms !== undefined ? !!f.notifySms : old ? old.cfg.notifySms : undefined, // 📱 앱 알림 못 받는 부모님께 문자도 (유료)
+        when: f.when !== undefined ? (f.when && ((f.when.days || []).length || f.when.from || f.when.to) ? { days: (Array.isArray(f.when.days) ? f.when.days : []).map(Number).filter((d) => d >= 0 && d <= 6).slice(0, 7), from: /^\d\d:\d\d$/.test(f.when.from || "") ? f.when.from : "", to: /^\d\d:\d\d$/.test(f.when.to || "") ? f.when.to : "" } : undefined) : (old && old.cfg.when) || undefined, // ⏰ 볼 수 있는 요일·시간
         loc: f.loc !== undefined ? (f.loc && (f.loc.wifi || f.loc.code) ? { wifi: !!f.loc.wifi, code: String(f.loc.code || "").replace(/\D/g, "").slice(0, 6) } : undefined) : (old && old.cfg.loc) || undefined, // 🏫 응시 장소 제한
         self: f.self !== undefined ? (f.self && typeof f.self === "object" ? { perDay: num(f.self.perDay, 0, 50, 3) } : undefined) : (old && old.cfg.self) || undefined, // 📝 자율 단어시험 // ⌨️ 학생 화면 자체 키보드 (자동완성 막기)
         skip: old && Array.isArray(old.cfg.skip) && old.cfg.skip.length ? old.cfg.skip : undefined, // 「다른 시험으로 봄」 학생은 고쳐 저장해도 그대로
         target: f.target !== undefined ? targetOf({ cfg: { target: f.target } }) || undefined : (old && targetOf(old)) || undefined,
         ai: f.ai && typeof f.ai === "object" ? { fill: f.ai.fill !== false, variant: num(f.ai.variant, 0, 100, 0), extra: num(f.ai.extra, 0, 60, 0) } : (old && old.cfg.ai) || undefined };
       if (f.reseed) cfg.seed = hash(Date.now() + Math.random(), 12);
-      const range = omr ? "종이 시험지 (OMR 답 입력) · " + omrSections(cfg.omr).map((x) => x.area + " " + x.n).join(" · ") : mode === "fixed" ? rangeText(units) : "학생 선택: " + (books.length ? allBooks().filter((x) => books.includes(x.id)).map((x) => x.name).join(", ") : rangeText(units));
+      const range = keepAuto && !books.length && !units.length ? "학생 선택: 모든 📒 단어장 (자동)" : omr ? "종이 시험지 (OMR 답 입력) · " + omrSections(cfg.omr).map((x) => x.area + " " + x.n).join(" · ") : mode === "fixed" ? rangeText(units) : "학생 선택: " + (books.length ? allBooks().filter((x) => books.includes(x.id)).map((x) => x.name).join(", ") : rangeText(units));
       const props = {
         "시험명": { title: rt(title) }, "반": sel(cfg.target ? COMMON_CLS : cls), "종류": sel(kind), "시기": sel(clip(f.period, 40)), "상태": sel(STATUSES.includes(f.status) ? f.status : "준비중"),
         "출제 방식": sel(MODES[mode]), "난이도": sel(LEVELS[num(f.level, 1, 3, 2) - 1]), "문항 수": { number: cfg.omr ? cfg.omr.items.length : cfg.sections.length ? Math.min(100, cfg.sections.reduce((t, x) => t + x.n, 0)) : num(f.count, 5, 100, 20) }, "제한시간(분)": { number: num(f.minutes, 0, 180, 40) },
         "결과 공개": { checkbox: !!f.show }, "시험 범위": { rich_text: rt(range) }, "설정": { rich_text: rtLong(JSON.stringify(cfg)) },
         "시험 기간": /^\d{4}-\d{2}-\d{2}$/.test(f.start || "") ? { date: { start: f.start, end: /^\d{4}-\d{2}-\d{2}$/.test(f.end || "") && f.end > f.start ? f.end : null } } : { date: null },
       };
-      if (!old || !old.teacher) props["출제 선생님"] = sel(me.name);
+      if ((!old || !old.teacher) && !keepAuto) props["출제 선생님"] = sel(me.name);
       const pg = old ? await notion("pages/" + old.id, "PATCH", { properties: props }) : await notion("pages", "POST", { parent: { database_id: PAPER_DB() }, properties: props });
       if (!pg) return send(502, { error: "notion", msg: "시험지를 저장하지 못했어요.", debug: lastErr });
       if (!old && f.libId) await LIB().used(f.libId).catch(() => {});
@@ -1835,8 +1923,9 @@ module.exports = async function handler(req, res) {
     // 반 이름으로 노션에 묻지 않아요: 시험지 DB에 아직 그 반 선택지가 없으면(그 반 전용 시험을 한 번도 안 만든 반) 노션이 오류를 내서 공통 시험까지 안 보였어요
     const rows = await queryAll(PAPER_DB(), { filter: { or: [{ property: "상태", select: { equals: "응시중" } }, { property: "상태", select: { equals: "마감" } }] }, sorts: [{ timestamp: "created_time", direction: "descending" }] }, 4);
     if (!rows) return send(502, { error: "notion", msg: "시험 목록을 불러오지 못했어요." });
-    const grade = T_GRADES.includes(b.grade) ? b.grade : "";
-    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade)).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
+    if (!rows.some((p) => isAuto(readPaper(p)))) { const ap = await ensureAutoPaper(null).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 선생님이 만들지 않아도 늘 있는 스스로 단어시험
+    const grade = T_GRADES.includes(b.grade) ? b.grade : ""; let oneAuto = false;
+    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && (!isAuto(pp) || (!oneAuto && (oneAuto = true)))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
   }
 
   if (act === "s_join") { // 🆕 신입생: 이름·학교·학년·번호로 스스로 등록 → '신입 반배정' 반 학생이 돼요
@@ -1915,13 +2004,7 @@ module.exports = async function handler(req, res) {
     let closed = openNow(pp);
     const lc = await locCheck(pp, req, "", true); if (!closed && lc) closed = lc.msg; // 🏫 학원 와이파이가 아니면 시작 화면에서 바로 알려 줘요
     let choose = null;
-    if (pp.mode === "choice") { // 학생이 고를 수 있는 교재·과
-      const allowU = new Set(pp.cfg.units || []), allowB = new Set(pp.cfg.books || []);
-      choose = allBooks().filter((bk) => allowB.has(bk.id) || bk.chapters.some((c) => c.units.some((u) => allowU.has(u.id)))).map((bk) => ({
-        id: bk.id, name: bk.name, area: bk.area,
-        chapters: bk.chapters.map((c) => ({ name: c.name, units: c.units.filter((u) => allowB.has(bk.id) || allowU.has(u.id)).map((u) => ({ id: u.id, name: u.name })) })).filter((c) => c.units.length),
-      }));
-    }
+    if (pp.mode === "choice") choose = chooseOf(pp, who.grade || gradeOfCls(who.cls)); // 학생이 고를 수 있는 교재·과
     return send(200, { ok: true, paper: pub(pp), closed, choose, name: who.name, selfInfo });
   }
 
@@ -1939,19 +2022,20 @@ module.exports = async function handler(req, res) {
     }
     let uids = pp.cfg.units || [];
     if (pp.mode === "choice") {
-      const allowU = new Set(pp.cfg.units || []), allowB = new Set(pp.cfg.books || []);
-      uids = [...new Set((Array.isArray(b.units) ? b.units : []).filter((u) => { const x = unitIndex.get(u); return x && (allowU.has(u) || allowB.has(x.bid)); }))].slice(0, 80);
+      const ok = allowFn(pp);
+      uids = [...new Set((Array.isArray(b.units) ? b.units : []).filter((u) => ok(u)))].slice(0, 80);
       if (!uids.length) return send(400, { error: "input", msg: "공부한 교재와 과를 골라 주세요." });
     }
+    const ppRun = autoRun(pp, uids);
     if (omrOf(pp)) { // 📝 종이 시험지 + OMR 답만 입력
       const sheet = omrSheet(omrOf(pp)), t0 = Date.now(), dl = pp.minutes ? t0 + pp.minutes * 60000 : 0;
       const key = seal({ sid: who.sid, pid: pp.id, t0, dl, units: [], items: sheet.key });
       return send(200, { ok: true, paper: Object.assign(pub(pp), { sections: omrSections(omrOf(pp)) }), questions: sheet.view, key, t0, deadline: dl, range: "종이 시험지" });
     }
     // 자율: 볼 때마다 새 문제 (뽑는 씨앗을 매번 바꿔요)
-    const { picked, keep, lack } = await makeSheet(SELF ? Object.assign({}, pp, { cfg: Object.assign({}, pp.cfg, { seed: crypto.randomBytes(6).toString("hex") }) }) : pp, uids, who.sid);
+    const { picked, keep, lack } = await makeSheet(SELF ? Object.assign({}, ppRun, { cfg: Object.assign({}, pp.cfg, { seed: crypto.randomBytes(6).toString("hex") }) }) : ppRun, uids, who.sid);
     if (lack && lack.length) return send(409, { error: "few", msg: "시험 문제가 아직 다 준비되지 않았어요. 선생님께 알려 주세요. (" + lack.join(", ") + ")" });
-    if (picked.length < Math.min(keep ? 1 : 5, pp.count)) return send(409, { error: "few", msg: "고른 범위에 문제가 부족해요. 과를 더 골라 주세요." });
+    if (picked.length < Math.min(keep ? 1 : 5, ppRun.count)) return send(409, { error: "few", msg: "고른 범위에 문제가 부족해요. 과를 더 골라 주세요." });
     const sheet = buildSheet(picked, rngOf((pp.cfg.seed || pp.id) + "|" + who.sid + "|" + Date.now()), keep);
     if (hasSections(pp)) {
       assignPoints(sheet, pp.cfg.sections);
@@ -1961,7 +2045,7 @@ module.exports = async function handler(req, res) {
     }
     const t0 = Date.now(), dl = pp.minutes ? t0 + pp.minutes * 60000 : 0;
     const key = seal({ sid: who.sid, pid: pp.id, t0, dl, units: uids, items: sheet.key, self: SELF ? 1 : 0 });
-    return send(200, { ok: true, paper: pub(pp), questions: sheet.view, key, t0, deadline: dl, range: pp.mode === "choice" ? rangeText(uids) : pp.range });
+    return send(200, { ok: true, paper: Object.assign(pub(pp), { count: sheet.view.length }), questions: sheet.view, key, t0, deadline: dl, range: pp.mode === "choice" ? rangeText(uids) : pp.range });
   }
 
   if (act === "s_submit") {
@@ -1992,6 +2076,8 @@ module.exports = async function handler(req, res) {
     const strong = [...chs.values()].filter((u) => u.t >= 2 && u.r === u.t).slice(0, 3).map((u) => u.k);
     const comment = [areaText ? "영역별: " + areaText : "", nPend ? "✍️ 서술형 채점 대기 " + nPend + "문항" : "", weak.length ? "보충 필요: " + weak.join(", ") : "모든 단원 60% 이상", strong.length ? "강점: " + strong.join(", ") : "", late ? "⏰ 제한시간 초과 제출" : "", away ? "자리비움 " + away + "회" : ""].filter(Boolean).join(" · ");
     const range = rangeText(key.units);
+    let round = 1; // 🔁 자율 단어시험: 오늘 같은 범위를 몇 번째 보는지 (2회차부터 재시험)
+    if (key.self) { const td = (await attemptsOf(pp.id, who.sid, true)) || []; round = td.filter((p) => P.text(p, "시험 범위") === range).length + 1; }
     let rec2 = "";
     if (pp.kind === "반배정시험" || (pp.cfg && pp.cfg.place)) {
       const st = await notion("pages/" + id32(who.sid), "GET"), grade = st ? P.sel(st, "학년") : "";
@@ -2001,7 +2087,7 @@ module.exports = async function handler(req, res) {
     const props = {
       "시험명": { title: rt(pp.title) }, "학생": { relation: [{ id: uuid(who.sid) }] }, "시험지": { relation: [{ id: uuid(pp.id) }] }, "반": sel(targetOf(pp) ? who.cls || pp.cls : pp.cls), "종류": sel(pp.kind || "월간평가"),
       "시험일": { date: { start: today() } }, "시험 범위": { rich_text: rt(range) }, "점수": { number: right }, "만점": { number: total }, "오답 수": { number: nTot - nRight },
-      "종합 평가": sel(gradeOf(pct)), "코멘트": { rich_text: rt(comment) }, "응시 방식": sel(key.self ? "자율" : "온라인"), "소요시간(분)": { number: mins }, "자리비움": { number: away },
+      "종합 평가": sel(gradeOf(pct)), "코멘트": { rich_text: rt(clip((round > 1 ? "🔁 재시험 " + round + "회차 · " : "") + comment, 1900)) }, "응시 방식": sel(key.self ? "자율" : "온라인"), ...(round > 1 ? { "재시험": { checkbox: true } } : {}), "소요시간(분)": { number: mins }, "자리비움": { number: away },
       "단원 분석": { rich_text: rtLong(JSON.stringify(units)) },
       ...(rec2 ? { "추천 반": { rich_text: rt(rec2) } } : {}),
       // 분석 리포트용: 문항마다 영역·단원·학생 답·정답 (짧게)
@@ -2021,9 +2107,9 @@ module.exports = async function handler(req, res) {
     if (wrongs.length) { children.push(H("틀린 문제 해설")); wrongs.slice(0, 40).forEach((w) => children.push({ object: "block", type: "bulleted_list_item", bulleted_list_item: { rich_text: rt((w.i + 1) + "번 · 정답 " + w.k.answer + (w.k.exp ? " — " + w.k.exp : "")) } })); }
     const pg = await notion("pages", "POST", { parent: { database_id: EXAM_DB() }, properties: props, children });
     if (!pg) return send(502, { error: "notion", msg: "결과를 저장하지 못했어요. 다시 제출해 주세요. (답은 그대로 남아 있어요)", debug: lastErr });
-    const sentNote = nPend ? (notifyOf(pp) ? "📲 서술형 채점 뒤 보내요" : "") : await notifyParent(pp, who, pg.id, { right, total, pct, nRight, nTot, range, weighted });
-    if (sentNote) await notion("pages/" + id32(pg.id), "PATCH", { properties: { "코멘트": { rich_text: rt(clip((comment ? comment + " · " : "") + sentNote, 1900)) } } });
-    const out = { ok: true, show: pp.show, saved: true, areas: pp.show ? areaSum : undefined, sent: /보냄/.test(sentNote), pend: nPend };
+    const sentNote = nPend ? (notifyOf(pp) ? "📲 서술형 채점 뒤 보내요" : "") : await notifyParent(pp, who, pg.id, { right, total, pct, nRight, nTot, range, weighted, round });
+    if (sentNote) await notion("pages/" + id32(pg.id), "PATCH", { properties: { "코멘트": { rich_text: rt(clip((round > 1 ? "🔁 재시험 " + round + "회차 · " : "") + (comment ? comment + " · " : "") + sentNote, 1900)) } } });
+    const out = { ok: true, show: pp.show, saved: true, areas: pp.show ? areaSum : undefined, sent: /보냄/.test(sentNote), pend: nPend, round, uids: key.self ? key.units : undefined };
     if (pp.show) Object.assign(out, { result: { score: right, total, pct, grade: gradeOf(pct), comment, mins }, units, items: key.items.map((k, i) => ({ n: i + 1, q: k.q, sub: k.sub, given: res1[i].given, answer: k.answer, ok: res1[i].ok, exp: k.exp, unit: k.ch || k.unit, ai: res1[i].ai || "", pend: res1[i].pend ? 1 : undefined })) });
     return send(200, out);
   }

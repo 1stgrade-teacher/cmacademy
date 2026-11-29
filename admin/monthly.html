@@ -81,6 +81,14 @@ tr.miss td{color:#A0AAB2}
 .copy{font-size:12.5px;color:var(--ac-ink);background:var(--ac-soft);border:1px dashed #9BD3D0;border-radius:8px;padding:6px 9px;word-break:break-all;margin-top:6px}
 /* 학부모 리포트 (인쇄) */
 #printArea{display:none}
+.itiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}
+.itile{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#fff;color:var(--ink,#1F2933);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:400}
+.itile:hover{border-color:#0E8A8C;background:#F4FBFA}.itile.on{border-color:#0E8A8C;background:#E6F6F4;box-shadow:0 0 0 2px #BFE6E2 inset}
+.itile .ic{font-size:26px;line-height:1.1}.itile b{display:block;font-size:15.5px;color:#0A5F61}.itile span.d{display:block;font-size:12.5px;color:#5F6E7C;margin-top:2px;line-height:1.45}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.steps span{background:#F2F8F8;border:1px solid #D7ECEA;border-radius:99px;padding:3px 10px;font-size:13px;color:#0A5F61;font-weight:700}
+.impbar{position:sticky;bottom:10px;z-index:15;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#0A5F61;color:#fff;border-radius:14px;padding:10px 14px;margin-top:12px;box-shadow:0 6px 20px rgba(10,60,62,.25)}
+.impbar button{background:#fff;color:#0A5F61}body.impOn .totop{bottom:150px}
+@media (max-width:600px){.impbar .lg{display:none}.impbar{padding:8px 10px;gap:6px}}.impbar button.go{background:#F0A500;color:#3A2600}.impbar .sp{flex:1}
 .drop{border:2px dashed #9BD3D0;border-radius:14px;padding:22px;text-align:center;cursor:pointer;background:var(--ac-soft);line-height:1.8}
 .drop.on{background:var(--ac-bg);border-color:var(--ac)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
@@ -205,8 +213,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       <div class="fs"><div class="fh">② 어떻게 낼까<span>문제 수·난이도·시간</span></div>
       <div class="grid">
         <div><label class="l">출제 방식</label><div class="seg"><label><input type="radio" name="mode" value="fixed" checked>선생님 지정</label><label><input type="radio" name="mode" value="choice">학생 선택</label></div></div>
-        <div><label class="l">난이도</label><div class="seg"><label><input type="radio" name="lv" value="1">기본</label><label><input type="radio" name="lv" value="2" checked>표준</label><label><input type="radio" name="lv" value="3">심화</label></div></div>
-        <div><label class="l">문항 수</label><input id="eCount" type="number" min="5" max="100" value="20"></div>
+        <div><label class="l">난이도</label><div class="seg"><label><input type="radio" name="lv" value="1">기본</label><label><input type="radio" name="lv" value="2" checked>표준</label><label><input type="radio" name="lv" value="3">심화</label></div><div class="hint" id="lvHint" style="display:none;margin:4px 0 0;font-size:12.5px;line-height:1.5"></div></div>
+        <div><label class="l" id="eCountL">문항 수</label><input id="eCount" type="number" min="5" max="100" value="20"></div>
         <div><label class="l">제한시간(분, 0=없음)</label><input id="eMin" type="number" min="0" max="180" value="30"></div>
       </div>
       <div class="hint" id="modeHint"></div>
@@ -224,11 +232,12 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <label style="margin:0;font-weight:800"><input type="checkbox" id="eNt"> 📲 시험이 끝나면 학부모님께 결과 바로 보내기 (🔔 앱 알림 · 무료)</label>
         <div id="ntIn" style="display:none;margin:6px 0 0 22px">
           <div class="seg" style="display:inline-flex"><label><input type="radio" name="ntHow" value="each" checked>볼 때마다</label><label><input type="radio" name="ntHow" value="first">하루 첫 응시만</label></div>
+          <label style="margin:6px 0 0;font-weight:600"><input type="checkbox" id="eNtSms"> 📱 앱 알림을 못 받는 부모님께는 문자도 보내기 (유료)</label>
           <div id="ntInfo" class="hint" style="margin:6px 0 0;line-height:1.7">불러오는 중…</div>
         </div>
       </div>
       <div id="locBox" style="margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">
-        <div style="font-weight:800">🏫 응시 장소 제한 <span class="hint" style="margin:0;font-weight:400">(선생님이 시험지마다 정해요 · 학생은 바꿀 수 없어요 · 안 고르면 어디서든 볼 수 있어요)</span></div>
+        <div style="font-weight:800">🏫 응시 장소·시간 제한 <span class="hint" style="margin:0;font-weight:400">(선생님이 시험지마다 정해요 · 학생은 바꿀 수 없어요 · 안 고르면 어디서든 볼 수 있어요)</span></div>
         <label style="margin:8px 0 0;font-weight:700"><input type="checkbox" id="eLocWifi"> 📶 학원 인터넷(와이파이)에서만 볼 수 있게</label>
         <div id="locNet" style="display:none;margin:6px 0 0 22px;padding:8px 10px;background:#F7FBFB;border-radius:8px">
           <div id="netList" class="hint" style="margin:0">불러오는 중…</div>
@@ -237,6 +246,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         </div>
         <label style="margin:8px 0 0;font-weight:700"><input type="checkbox" id="eLocCode"> 🔑 시작 코드를 넣어야 시작할 수 있게</label>
         <div id="locCodeIn" style="display:none;margin:6px 0 0 22px" class="row"><input id="eCode" inputmode="numeric" maxlength="6" placeholder="4자리 숫자" style="width:110px;font-size:18px;letter-spacing:3px;font-weight:800"><button type="button" class="sm sub" id="codeRnd">🎲 새 코드</button><span class="hint" style="margin:0">시험 시작할 때 칠판에 적거나 말로 알려 주세요. 매번 바꾸려면 여기서 고치고 저장하면 돼요.</span></div>
+        <label style="margin:8px 0 0;font-weight:700"><input type="checkbox" id="eWhen"> ⏰ 볼 수 있는 요일·시간 정하기</label>
+        <div id="whenIn" style="display:none;margin:6px 0 0 22px">
+          <div class="row" style="gap:4px"><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="1"> 월</label><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="2"> 화</label><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="3"> 수</label><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="4"> 목</label><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="5"> 금</label><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="6"> 토</label><label style="margin:0;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 8px"><input type="checkbox" data-wd="0"> 일</label></div>
+          <div class="row" style="margin-top:6px;gap:6px;align-items:center"><input type="time" id="eFrom" value="15:00" style="width:auto"> ~ <input type="time" id="eTo" value="22:00" style="width:auto"><span class="hint" style="margin:0">이 시간에만 시험이 열려요 (요일을 안 고르면 매일)</span></div>
+        </div>
       </div>
       <div id="omrBox" style="margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">
         <label style="margin:0;font-weight:800"><input type="checkbox" id="eOmrOn"> 📝 종이 시험지 + OMR 답만 입력</label>
@@ -311,31 +325,54 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
 
   <!-- 📚 자료 올리기 -->
   <section id="v-import" style="display:none">
-    <div class="card">
-      <h2>📚 내 자료로 문제은행 채우기</h2>
-      <p class="hint" style="margin-top:0">문제지와 정답지를 함께 올리면 문항으로 나누고 정답을 맞춰 넣어요. 확인·수정한 뒤 저장하면 <b>새 시험지 → 출제 범위</b>에 <b>📁 교재 → 단원 → 과</b>로 나타나요.</p>
-      <div class="drop" id="drop"><b>파일을 여기에 끌어다 놓거나 눌러서 고르세요</b><br><span class="hint">워드(.docx) · 한글(.hwpx / .hwp) · PDF · 엑셀 양식(.xlsx) · 여러 개 함께 가능 · 파일 이름에 「정답」이 들어간 파일은 정답지로 읽어요</span>
-        <input type="file" id="impFiles" multiple accept=".docx,.hwpx,.hwp,.pdf,.txt,.xlsx" style="display:none"></div>
-      <div class="row" style="margin-top:10px"><a class="sm" href="./자료올리기_양식.xlsx" download style="font-size:13.5px;color:#0A5F61;font-weight:700">⬇ 엑셀 양식 내려받기</a><a class="sm" href="./단어장_양식.xlsx" download style="font-size:13.5px;color:#1F5FA8;font-weight:700">⬇ 📒 단어장 양식</a><span class="hint" style="margin:0">문제를 직접 정리하실 땐 엑셀 양식이 가장 정확해요.</span></div>
-      <div class="msg" id="impMsg"></div>
+    <div class="card" id="impHome">
+      <h2 style="margin-bottom:2px">📚 무엇을 올릴까요?</h2>
+      <p class="hint" style="margin:0">하나를 고르면 그 방법만 보여요. 저장한 자료는 <b>➕ 새 시험지 → 출제 범위</b>와 <b>📝 단어 시험</b>에 바로 나타나요.</p>
+      <div class="itiles">
+        <button type="button" class="itile" data-ik="word"><span class="ic">📒</span><span><b>단어장</b><span class="d">단어·뜻 목록 — 엑셀·한글에서 복사해 붙여넣기, Quizlet</span></span></button>
+        <button type="button" class="itile" data-ik="file"><span class="ic">📄</span><span><b>시험 문제 파일</b><span class="d">문제지·정답지 파일(한글·워드·PDF·엑셀)을 그대로 올리기</span></span></button>
+        <button type="button" class="itile" data-ik="mk"><span class="ic">✍️</span><span><b>문제 직접 쓰기</b><span class="d">몇 문제를 바로 쓰거나 글로 붙여넣기</span></span></button>
+        <button type="button" class="itile" data-ik="ls"><span class="ic">🎧</span><span><b>듣기 문제</b><span class="d">듣기 문제지·정답 + mp3 음원</span></span></button>
+        <button type="button" class="itile" data-ik="ai"><span class="ic">🧠</span><span><b>AI 단어 문제</b><span class="d">저장한 단어장으로 철자·문맥 문제 만들기</span></span></button>
+        <button type="button" class="itile" data-ik="drv"><span class="ic">📂</span><span><b>구글 드라이브</b><span class="d">공유 폴더의 문제 파일 가져오기</span></span></button>
+        <button type="button" class="itile" data-ik="edit"><span class="ic">🗂</span><span><b>올린 자료 고치기</b><span class="d">이미 저장한 문제를 열어서 고치기</span></span></button>
+      </div>
+      <p class="hint" id="impPick" style="margin:10px 0 0">👆 위에서 하나를 골라 주세요.</p>
     </div>
-    <div class="card" id="mkCard">
-      <h2>✍️ 직접 문제 만들기</h2>
-      <p class="hint" style="margin-top:0">드라이브나 파일이 없어도 여기서 문제를 바로 쓰거나 붙여넣어 문제은행에 넣어요. 저장하면 <b>새 시험지 → 출제 범위</b>에 <b>📁 교재 → 단원 → 과</b>로 나타나요. 이미 저장한 자료를 불러와 고칠 수도 있어요.</p>
-      <div class="row"><button id="mkBlank">✍️ 한 문제씩 입력하기</button><button class="sub" id="mkPasteOpen">📋 글로 붙여넣기</button>
-        <select id="mkLoadSel" style="width:auto;max-width:360px"><option value="">— 저장한 자료 불러와 고치기 —</option></select><button class="sub sm" id="mkLoad">불러오기</button></div>
+    <div class="card icard" id="fileCard" data-ik="file" style="display:none">
+      <h2>📄 시험 문제 파일 올리기</h2>
+      <div class="steps"><span>① 문제지·정답지 파일 끌어다 놓기</span><span>② 아래에서 문항·정답 확인</span><span>③ 💾 저장</span></div>
+      <div class="drop" id="drop"><b>문제지와 정답지 파일을 여기에 끌어다 놓거나 눌러서 고르세요</b><br><span class="hint">한글(.hwpx · .hwp) · 워드(.docx) · PDF · 엑셀 · 여러 개 한꺼번에 · 이름에 「정답」이 들어간 파일은 정답지로 읽어요</span>
+        <input type="file" id="impFiles" multiple accept=".docx,.hwpx,.hwp,.pdf,.txt,.xlsx" style="display:none"></div>
+      <div class="msg" id="impMsg"></div>
+      <details class="libf" style="margin-top:8px"><summary>잘 읽히게 하는 방법 · 엑셀 양식</summary><div class="hint" style="margin:6px 0 0;line-height:1.75">
+        • 문제 앞에 <b>1.</b> 같은 번호, 보기는 <b>① ② ③ ④ ⑤</b>로 되어 있으면 잘 나눠져요.<br>
+        • 정답은 ⓐ 정답지 파일(이름에 「정답」)을 같이 올리거나, ⓑ 문제지 맨 끝에 <b>정답</b> 줄 다음 <b>1. ③ 2. ①</b>처럼 있으면 자동으로 맞춰요. 없어도 아래 확인 화면에서 고를 수 있어요.<br>
+        • 한글(.hwp)이 안 읽히면 한글에서 <b>다른 이름으로 저장 → .hwpx 또는 PDF</b>로 저장해서 올려 주세요.<br>
+        • 문제를 처음부터 정리하신다면 <a href="./자료올리기_양식.xlsx" download style="color:#0A5F61;font-weight:700">⬇ 엑셀 양식</a>이 가장 정확해요.</div></details>
+    </div>
+    <div class="card icard" id="edCard" data-ik="edit" style="display:none">
+      <h2>🗂 올린 자료 고치기</h2>
+      <div class="steps"><span>① 자료 고르기</span><span>② 아래에서 고치기</span><span>③ 💾 저장</span></div>
+      <div class="row"><select id="mkLoadSel" style="width:auto;max-width:460px"><option value="">— 저장한 자료 고르기 —</option></select><button class="sub" id="mkLoad">열기</button></div>
+      <p class="hint">📒 단어장은 <b>같은 단어장 이름·Day로 다시 올리면</b> 새 내용으로 바뀌어요. 자료를 통째로 지우거나 이름을 바꾸려면 <b>📦 보관함</b> 탭을 쓰세요.</p>
+    </div>
+    <div class="card icard" id="mkCard" data-ik="mk" style="display:none">
+      <h2>✍️ 문제 직접 쓰기</h2>
+      <div class="steps"><span>① 빈 칸에 쓰기 또는 글 붙여넣기</span><span>② 정답 고르기</span><span>③ 💾 저장</span></div>
+      <div class="row"><button id="mkBlank">✍️ 한 문제씩 입력하기</button><button class="sub" id="mkPasteOpen">📋 글로 붙여넣기 (여러 문제 한꺼번에)</button></div>
       <div id="mkPaste" style="display:none;margin-top:10px">
         <div class="hint" style="margin-top:0">한글·워드·메모장에서 복사해 붙여넣으세요. 줄 맨 앞에 <b>1.</b> 번호, 보기는 <b>① ② ③ ④ ⑤</b>, 맨 끝에 <b>정답</b> 한 줄을 쓰고 그 아래에 <b>1. ③ 2. ① 3. has gone</b>처럼 쓰면 정답까지 들어가요. 정답을 안 써도 나눈 뒤 아래 편집 칸에서 고를 수 있어요.</div>
         <textarea id="mkText" rows="10" placeholder="[1-2] 다음 빈칸에 알맞은 말을 고르시오.&#10;1. She ______ to school every day.&#10;① go ② goes ③ going ④ gone ⑤ to go&#10;2. They ______ soccer now.&#10;① play ② plays ③ are playing ④ played ⑤ playing&#10;3. 다음 문장을 현재완료로 바꿔 쓰시오.&#10;I lost my key. → I ______ my key.&#10;&#10;정답&#10;1. ② 2. ③ 3. have lost"></textarea>
         <div class="row" style="margin-top:8px"><button id="mkSplit">✂️ 문항으로 나누기</button><span class="msg" id="mkMsg" style="margin:0"></span></div>
       </div>
-      <datalist id="bookList"></datalist>
     </div>
-    <div class="card" id="lsCard">
+    <div class="card icard" id="lsCard" data-ik="ls" style="display:none">
       <h2>🎧 듣기 문제 만들기</h2>
-      <p class="hint" style="margin-top:0"><b>① 문항 넣기</b> → <b>② 문항별 음원 올리기</b> 순서예요. 스피커로만 볼 땐 ①만 하면 돼요(음원은 선생님 컴퓨터에서 틀어요). 태블릿에서 들으려면 ②까지 해 주세요.</p>
+      <div class="steps"><span>① 문항 넣기</span><span>② mp3 올리기 (태블릿으로 들을 때만)</span></div>
+      <p class="hint" style="margin-top:0">스피커로 다 같이 들을 땐 ①만 하면 돼요(음원은 선생님 컴퓨터에서 틀어요).</p>
       <details class="libf" open><summary><b>① 문항 넣기</b></summary>
-        <div class="hint" style="margin:6px 0">• <b>✏️ 직접 만들기·고치기</b>: 아래 <b>✏️ 한 문제씩 입력하기</b>로 빈 표를 열거나, <b>저장한 듣기 불러와 고치기</b>로 열어서 문제·보기·정답·그림을 한 화면에서 써요. 보기 칸을 비우면 그림 보기(①~⑤)가 돼요.<br>• <b>📄 문제지 파일로 한 번에</b>: 20문제가 든 PDF·한글(.hwpx)·워드 파일을 아래 칸에 끌어다 놓으면 문제·보기·정답을 읽어요. 정답은 ⓐ 문제지 맨 끝 「정답」 줄, ⓑ 이름에 「정답」이 들어간 파일을 함께 올리기, ⓒ 아래 정답 칸에 쓰기 중 하나면 돼요. 그림 보기 문제는 ①~⑤ 답안카드로 바뀌어요.<br>• <b>정답만 빠르게</b>: 아래에 정답을 순서대로 쓰면 「듣기 1번 ①~⑤」 답안 문항이 만들어져요. (학생 화면에 번호와 ①~⑤만 보여요)<br></div>
+        <details style="margin:6px 0"><summary class="hint" style="cursor:pointer;margin:0">세 가지 방법 자세히 보기</summary><div class="hint" style="margin:6px 0">• <b>✏️ 직접 만들기·고치기</b>: 아래 <b>✏️ 한 문제씩 입력하기</b>로 빈 표를 열거나, <b>저장한 듣기 불러와 고치기</b>로 열어서 문제·보기·정답·그림을 한 화면에서 써요. 보기 칸을 비우면 그림 보기(①~⑤)가 돼요.<br>• <b>📄 문제지 파일로 한 번에</b>: 20문제가 든 PDF·한글(.hwpx)·워드 파일을 아래 칸에 끌어다 놓으면 문제·보기·정답을 읽어요. 정답은 ⓐ 문제지 맨 끝 「정답」 줄, ⓑ 이름에 「정답」이 들어간 파일을 함께 올리기, ⓒ 아래 정답 칸에 쓰기 중 하나면 돼요. 그림 보기 문제는 ①~⑤ 답안카드로 바뀌어요.<br>• <b>정답만 빠르게</b>: 아래에 정답을 순서대로 쓰면 「듣기 1번 ①~⑤」 답안 문항이 만들어져요. (학생 화면에 번호와 ①~⑤만 보여요)<br></div></details>
         <div class="grid">
           <div><label class="l">교재</label><input id="lsBook" value="예비중 반배정"></div>
           <div><label class="l">단원</label><input id="lsCh" placeholder="예: 초6" value="초6"></div>
@@ -362,41 +399,46 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <div id="lsList" style="margin-top:8px"></div>
       </details>
     </div>
-    <div class="card" id="qzCard">
-      <h2>🃏 Quizlet 단어 가져오기</h2>
-      <p class="hint" style="margin-top:0">Quizlet 세트의 단어·뜻을 복사해 붙여 넣으면 📒 단어장으로 바뀌어요. 저장하면 단어시험 출제·단어 게임에 바로 쓰여요. (Quizlet이 주소로 직접 가져오는 것을 막아 두어서 복사해 붙여 넣는 방식이에요)</p>
-      <details class="libf" open><summary>복사하는 방법 3가지</summary>
-        <div class="hint" style="margin:6px 0 0;line-height:1.75">
-          <b>① 내가 만든 세트</b> — Quizlet 웹사이트에서 세트 열기 → <b>⋯ (더 보기)</b> → <b>내보내기(Export)</b> → <b>텍스트 복사</b> → 아래 칸에 붙여넣기. (구분 기호는 기본값 그대로 두면 돼요)<br>
-          <b>② 다른 사람이 만든 세트</b> — 내보내기가 안 돼요. 아래 <b>📌 Quizlet 단어 복사</b> 버튼을 컴퓨터 브라우저의 <b>북마크바로 끌어다 놓고</b>(한 번만), Quizlet 세트 화면에서 그 북마크를 누르면 단어가 모두 복사돼요. → 아래 칸에 붙여넣기.<br>
-          <span style="display:inline-flex;gap:8px;align-items:center;margin:4px 0"><a id="qzBm" href="#" class="sm" style="display:inline-block;padding:6px 12px;border-radius:10px;background:#4255FF;color:#fff;font-weight:800;text-decoration:none;cursor:grab">📌 Quizlet 단어 복사</a><span>← 북마크바로 끌어다 놓기 (북마크바가 안 보이면 Ctrl+Shift+B)</span></span><br>
-          <b>③ 그래도 안 되면</b> — 세트 화면 아래쪽 「이 세트의 용어」 목록을 마우스로 끌어서 선택 → 복사(Ctrl+C) → 붙여넣기. 영어 줄·한글 줄이 번갈아 있어도 짝을 맞춰 읽어요.<br>
-          세트 화면에 단어가 다 안 보이면 맨 아래까지 내리거나 「더 보기」를 누른 뒤 복사하세요. 남이 만든 세트는 학원 수업 자료로만 쓰세요.
-        </div></details>
-      <textarea id="qzText" rows="8" style="margin-top:10px" placeholder="attract&#9;끌어당기다&#10;adapt&#9;적응하다&#10;quiet&#9;(형) 조용한&#10;&#10;또는  attract - 끌어당기다  /  attract, 끌어당기다  /  영어 줄·한글 줄 번갈아"></textarea>
+    <div class="card icard" id="qzCard" data-ik="word" style="display:none">
+      <h2>📒 단어장 올리기</h2>
+      <div class="steps"><span>① 단어장 이름 쓰기</span><span>② 단어·뜻 넣기 (파일 또는 붙여넣기)</span><span>③ 읽기 → 아래에서 확인 → 💾 저장</span></div>
       <div class="grid" style="margin-top:8px">
-        <div><label class="l">교재(단어장 이름)</label><input id="qzBook" list="bookList" placeholder="예: 중1 필수 영단어"></div>
-        <div><label class="l">Day 이름 (첫 Day)</label><input id="qzDay" value="Day 01" placeholder="Day 01"></div>
+        <div><label class="l">단어장 이름 <span style="color:#C0392B">*</span></label><input id="qzBook" list="bookList" placeholder="예: 중1 필수 영단어"></div>
+        <div><label class="l">첫 Day 이름</label><input id="qzDay" value="Day 01" placeholder="Day 01"><div class="hint" id="qzDayHint" style="margin:3px 0 0;font-size:12.5px"></div></div>
         <div><label class="l">Day 나누기</label><select id="qzPer"><option value="0">나누지 않음 (한 Day)</option><option value="20">20단어씩</option><option value="25">25단어씩</option><option value="30">30단어씩</option><option value="40">40단어씩</option><option value="50">50단어씩</option></select></div>
         <div><label class="l">학년</label><select id="qzGrade"><option value="">고르지 않음</option><option>초등</option><option>중1</option><option>중2</option><option>중3</option><option>고등</option></select></div>
       </div>
-      <div class="row" style="margin-top:8px"><button id="qzGo">🃏 단어장으로 읽기</button><span class="msg" id="qzMsg" style="margin:0"></span></div>
-      <p class="hint">「(n) 사과」「v. 끌다」「run (v)」처럼 붙은 품사는 품사 칸으로 옮겨요. 뜻 → 단어 순서로 만든 세트도 알아서 바꿔요. 같은 단어가 두 번 나오면 하나만 넣어요. 읽은 뒤 아래 카드에서 확인하고 <b>💾 단어장 저장</b>을 누르세요.</p>
+      <div class="drop" id="wDrop" style="margin-top:10px;padding:14px"><b>📎 단어 파일을 끌어다 놓거나 눌러서 고르세요</b> <span class="hint">엑셀 · 한글(.hwpx) · 워드 · PDF · 메모장</span><br><span class="hint">또는 아래 칸에 붙여넣기 — 엑셀에서 「단어」「뜻」 두 칸을 끌어 복사하면 그대로 돼요</span>
+        <input type="file" id="wFiles" accept=".xlsx,.xls,.csv,.txt,.docx,.hwpx,.pdf" style="display:none"></div>
+      <textarea id="qzText" rows="8" style="margin-top:10px" placeholder="한 줄에 단어 하나 — 이렇게 쓰면 돼요&#10;attract	끌어당기다&#10;adapt - 적응하다&#10;quiet : (형) 조용한&#10;(영어 줄, 한글 줄이 번갈아 있어도 돼요)"></textarea>
+      <div class="row" style="margin-top:8px"><button id="qzGo">📒 단어장으로 읽기</button><span class="msg" id="qzMsg" style="margin:0"></span></div>
+      <details class="libf" style="margin-top:10px"><summary>🃏 Quizlet에서 가져오기</summary><div class="hint" style="margin:6px 0 0;line-height:1.75">
+          <b>① 내가 만든 세트</b> — Quizlet 세트 → <b>⋯</b> → <b>내보내기(Export)</b> → <b>텍스트 복사</b> → 위 칸에 붙여넣기.<br>
+          <b>② 다른 사람이 만든 세트</b> — 아래 버튼을 브라우저 <b>북마크바로 끌어다 놓고</b>(한 번만), Quizlet 세트 화면에서 그 북마크를 누르면 단어가 복사돼요 → 위 칸에 붙여넣기.<br>
+          <span style="display:inline-flex;gap:8px;align-items:center;margin:4px 0"><a id="qzBm" href="#" class="sm" style="display:inline-block;padding:6px 12px;border-radius:10px;background:#4255FF;color:#fff;font-weight:800;text-decoration:none;cursor:grab">📌 Quizlet 단어 복사</a><span>← 북마크바로 끌어다 놓기 (북마크바가 안 보이면 Ctrl+Shift+B)</span></span><br>
+          <b>③ 그래도 안 되면</b> — 세트 화면의 「이 세트의 용어」 목록을 마우스로 끌어 선택 → 복사 → 붙여넣기. 남이 만든 세트는 학원 수업 자료로만 쓰세요.</div></details>
+      <details class="libf" style="margin-top:6px"><summary>예문·영영정의까지 넣고 싶을 때 (단어장 양식)</summary><div class="hint" style="margin:6px 0 0;line-height:1.75">
+          <a href="./단어장_양식.xlsx" download style="color:#1F5FA8;font-weight:700">⬇ 📒 단어장 양식</a>에 단어·뜻·예문·영영정의·동의어를 채워 위 <b>📎 단어 파일</b> 칸에 끌어다 놓으면 그대로 들어가요. 빈 칸은 저장 전에 <b>🧠 빈 칸 AI로 채우기</b>로 채울 수도 있어요.<br>
+          「(n) 사과」「v. 끌다」처럼 붙은 품사는 품사 칸으로 옮기고, 뜻 → 단어 순서도 알아서 바꾸고, 같은 단어는 하나만 넣어요.</div></details>
     </div>
-    <div class="card" id="ctxCard">
+    <div class="card icard" id="ctxCard" data-ik="ai" style="display:none">
       <h2>🧠 AI 단어 문제 만들기 <span class="hint" style="margin:0;font-weight:500">문맥 5지선다 · 철자 고르기</span></h2>
-      <p class="hint" style="margin-top:0"><b>🔤 철자 고르기 (혼동 어휘)</b>: 우리말 뜻을 보고, 철자가 비슷한 단어 5개(예: adapt / adopt / adept / adult / admit) 중에서 정답 철자를 고르는 문제예요. 오답은 <b>중학생 수준을 넘지 않는 실제 단어</b>만 쓰고, AI가 한 번 더 검수해서 <b>그 뜻이 되는 보기가 둘 이상이거나 어려운 단어가 섞인 문제는 고치거나 버려요</b>. 단어시험 출제 유형 「철자 고르기」로 나와요.<br>
-        <b>🧠 문맥 5지선다</b>: 단어마다 AI가 예문 한 문장을 만들고, 빈칸에 들어갈 단어를 <b>보기 5개 중에서 고르는 문제</b>를 저장해 둬요. AI가 한 번 더 검수해서 <b>정답이 둘 이상인 문제는 버려요</b>. 저장된 문제는 학생 <b>단어 게임의 「🧠 문맥 고르기」</b>와 <b>단어시험 출제(유형 「문맥 5지선다」)</b>에 쓰여요. 키보드 자동완성이 통하지 않는 유형이에요.</p>
+      <div class="steps"><span>① 유형 고르기</span><span>② 단어장 고르기</span><span>③ 🧠 만들기 (자동 저장)</span></div>
+      <details style="margin:0 0 8px"><summary class="hint" style="cursor:pointer;margin:0">두 유형 자세히 보기</summary><p class="hint" style="margin-top:6px"><b>🔤 철자 고르기 (혼동 어휘)</b>: 우리말 뜻을 보고, 철자가 비슷한 단어 5개(예: adapt / adopt / adept / adult / admit) 중에서 정답 철자를 고르는 문제예요. 오답은 <b>중학생 수준을 넘지 않는 실제 단어</b>만 쓰고, AI가 한 번 더 검수해서 <b>그 뜻이 되는 보기가 둘 이상이거나 어려운 단어가 섞인 문제는 고치거나 버려요</b>. 단어시험 출제 유형 「철자 고르기」로 나와요.<br>
+        <b>🧠 문맥 5지선다</b>: 단어마다 AI가 예문 한 문장을 만들고, 빈칸에 들어갈 단어를 <b>보기 5개 중에서 고르는 문제</b>를 저장해 둬요. AI가 한 번 더 검수해서 <b>정답이 둘 이상인 문제는 버려요</b>. 저장된 문제는 학생 <b>단어 게임의 「🧠 문맥 고르기」</b>와 <b>단어시험 출제(유형 「문맥 5지선다」)</b>에 쓰여요. 키보드 자동완성이 통하지 않는 유형이에요.</p></details>
       <div class="row"><select id="ctxVt" style="width:auto"><option value="spellmc">🔤 철자 고르기 (혼동 어휘)</option><option value="ctx">🧠 문맥 5지선다</option></select><select id="ctxSel" style="width:auto;max-width:420px"><option value="">— 단어장(교재 또는 Day) 고르기 —</option></select><button id="ctxGo">🧠 만들기</button><span class="msg" id="ctxMsg" style="margin:0"></span></div>
       <p class="hint">이미 만든 단어는 건너뛰어요. 단어 8개마다 20~40초쯤 걸려요. 만든 뒤 시험 출제 화면에서 문제를 훑어볼 수 있어요.</p>
     </div>
-    <div class="card" id="drvCard">
+    <div class="card icard" id="drvCard" data-ik="drv" style="display:none">
       <h2>📂 구글 드라이브 문제은행 폴더</h2>
+      <div class="steps"><span>① 목록 불러오기</span><span>② 가져올 파일 체크 → 가져오기</span><span>③ 아래에서 확인 → 💾 저장</span></div>
       <p class="hint" style="margin-top:0">공유 폴더에 <b>교재 / 단원 / 문제지 + 정답지</b>로 넣어 두면, 여기서 필요한 파일만 골라 가져와요. (「가져옴」은 이미 저장한 파일, 「바뀜」은 저장 뒤 드라이브에서 고친 파일 — 바뀐 파일만 처음부터 체크돼 있어요) 폴더 이름이 그대로 교재·단원이 돼요.</p>
       <div class="row"><button class="sub" id="drvLoad">📂 드라이브 목록 불러오기</button><label><input type="checkbox" id="drvAll"> 이미 가져온 파일도 보기</label><span class="hint" id="drvInfo" style="margin:0"></span></div>
       <div id="drvList"></div>
     </div>
+    <datalist id="bookList"></datalist>
     <div id="impUnits"></div>
+    <div class="impbar" id="impBar" style="display:none"><span id="impBarTxt">읽은 자료</span><span class="sp"></span><button type="button" class="sm" id="impBarSee">👀 확인하러 가기</button><button type="button" class="sm go" id="impBarSave">💾 저장</button><button type="button" class="sm" id="impBarClr" title="읽은 내용 비우기 (저장한 것은 그대로)">✕ 비우기</button></div>
   </section>
 
   <!-- 선생님 관리 (관리자만) -->
@@ -569,6 +611,17 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <div class="row" style="margin-top:8px"><button class="sub sm" id="hwDictPv">👀 빈칸 미리보기</button><span class="hint" id="hwDictInfo" style="margin:0"></span></div>
         <div id="hwDictOut"></div>
       </div>
+      <div id="hwLecWrap" style="margin-top:10px">
+        <button type="button" class="sub sm" id="hwLecOpen">🎬 인강 과제 넣기 (학습 인증 기록과 자동 대조)</button>
+        <div id="hwLecBox" style="display:none;padding:10px 12px;border:1px dashed #B9A6F0;border-radius:10px;background:#F6F2FF">
+          <div class="row" style="justify-content:space-between"><b style="color:#4B2FA3">🎬 인강 과제</b><span class="hint" style="margin:0">학생이 강의를 보고 「학습 인증」을 했는지 자동으로 맞춰 → 이행률·빠진 강의를 선생님·학생·부모님 화면에 보여 줘요</span></div>
+          <div id="hwLecSel" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+          <div class="row"><button type="button" class="sm" id="hwLecFind" title="과제명·설명에 쓴 교재 이름과 번호(예: 블록구문 유닛 45, 46, 47, 48강)로 강의를 찾아 체크해요">🔍 설명에서 강의 찾기</button><span class="hint" style="margin:0">또는 아래에서 교재를 골라 직접 체크</span><span class="msg" id="hwLecMsg" style="margin:0"></span></div>
+          <div class="row" style="margin-top:8px"><select id="hwLecBook" style="width:auto;max-width:100%"></select></div>
+          <div id="hwLecList" style="max-height:280px;overflow:auto;margin-top:6px"></div>
+          <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="hwLecNp"> 사진 제출 없이 <b>인강 인증만</b>으로 끝나는 과제 <span class="hint" style="margin:0">(끄면: 사진도 내고 인강도 인증)</span></label>
+        </div>
+      </div>
       <label class="l" style="margin-top:10px">설명 (학생에게 보여요)</label><textarea id="hwDesc" rows="2" placeholder="예: 공책에 3번씩 쓰고 한 페이지씩 사진 찍어 올리기"></textarea>
       <div class="grid" style="margin-top:10px"><div><label class="l">학생에게 보이는 날 (비우면 바로)</label><input id="hwShow" type="date"></div></div>
       <div class="row" style="margin-top:10px"><label><input type="checkbox" id="hwNotify" checked> 마감까지 안 내면 학부모님께 알림 보내기 (🔔 앱 알림)</label><label><input type="checkbox" id="hwActive" checked> 학생에게 보이기</label></div>
@@ -734,7 +787,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       $("bankInfo").textContent = "문제은행: 교재 " + j.catalog.length + "권 · " + units + "과 · 문항 " + total + "개" + (j.ai ? " · AI 켜짐(" + (j.ais || []).map(function (a) { return a.label; }).join("·") + ")" : " · AI 꺼짐");
       buildAiSel(j); pmBadge();
       fillClassSelects(); renderList(); buildPeriods(); buildQuarters(); buildBookFilters();
-      var h = (location.hash || "").slice(1); if (h === "hw") { hwOpen(); tab("hw"); } else if (h === "game") { gmLoad(); rkLoad(); tab("game"); } else if (h === "stu") { stOpen(); tab("stu"); } else if (h === "cert") { ctOpen(); tab("cert"); } else if (h === "pm") { pmOpen(); tab("pm"); } else if (h === "lib") { libLoad(); tab("lib"); } else if (/^(results|report|import)$/.test(h) || (h === "teachers" && j.me.master)) { if (h === "results") fillResultSelect(); if (h === "teachers") loadTeachers(); if (h === "import") mkFill(); tab(h); }
+      var h = (location.hash || "").slice(1); if (h === "hw") { hwOpen(); tab("hw"); } else if (h === "game") { gmLoad(); rkLoad(); tab("game"); } else if (h === "stu") { stOpen(); tab("stu"); } else if (h === "cert") { ctOpen(); tab("cert"); } else if (h === "pm") { pmOpen(); tab("pm"); } else if (h === "lib") { libLoad(); tab("lib"); } else if (/^import-\w+$/.test(h)) { mkFill(); tab("import"); if (window.cmImpPick) cmImpPick(h.slice(7), true); } else if (/^(results|report|import)$/.test(h) || (h === "teachers" && j.me.master)) { if (h === "results") fillResultSelect(); if (h === "teachers") loadTeachers(); if (h === "import") mkFill(); tab(h); }
       tab.first = false;
     });
   }
@@ -753,9 +806,10 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   var hwPad = function (n) { return ("0" + n).slice(-2); };
   function hwDefaultDue() { var d = new Date(Date.now() + 9 * 3600e3 + 2 * 864e5); return d.toISOString().slice(0, 10) + "T21:00"; }
   function hwForm(h) {
-    HW_EDIT = h || null; $("hwFormTitle").textContent = h ? "✏️ 과제 수정 · " + h.title : "📸 새 과제";
+    HW_EDIT = h || null; $("hwFormTitle").innerHTML = h ? '✏️ 과제 수정 중 · ' + esc(h.title) + ' <span class="hint" style="margin:0;font-weight:400">— 저장하면 <b>이 과제가 바뀌어요</b>. 다른 과제를 내려면 「새로 쓰기」</span>' : "📸 새 과제";
+    $("hwSave").textContent = h ? "💾 이 과제 고쳐 저장" : "💾 새 과제 저장"; $("hwSave").parentNode.parentNode.style.outline = h ? "2px solid #F0A500" : "";
     $("hwCls").value = h ? h.cls : (lsGet("cm-teacher-cls") || $("hwCls").value); $("hwTitle").value = h ? h.title : ""; $("hwDue").value = h ? h.dueKst : hwDefaultDue();
-    $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.dict ? "dict" : ""; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
+    $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.dict ? "dict" : ""; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); hwLecLoad(h); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
   }
   function hwLinkHint() { var c = $("hwCls").value; $("hwLink").innerHTML = c ? '학생 링크: <b>' + esc(location.origin + "/과제/?c=" + c) + '</b> <button class="sm sub" id="hwCopy">링크 복사</button>' : ""; var b = $("hwCopy"); if (b) b.onclick = function () { var t = location.origin + "/과제/?c=" + encodeURIComponent(c); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "✓ 복사됨"; }, function () { prompt("복사해서 단톡방에 보내세요", t); }); }; }
   function hwOpen() {
@@ -787,14 +841,23 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("hwReload").onclick = hwLoad; $("hwFilter").onchange = hwLoad;
   $("hwSave").onclick = function () {
     var b = this, hw = { id: HW_EDIT && HW_EDIT.id, cls: $("hwCls").value, title: $("hwTitle").value.trim(), due: $("hwDue").value, desc: $("hwDesc").value.trim(), showFrom: $("hwShow").value || "", notify: $("hwNotify").checked, active: $("hwActive").checked, dict: $("hwType").value === "dict" ? { u: $("hwDictU").value, r: +$("hwDictR").value } : null,
-      targets: $("hwTgt").value === "some" ? Array.prototype.map.call(document.querySelectorAll("#hwTgtList input:checked"), function (x) { return x.value; }) : [] };
+      targets: $("hwTgt").value === "some" ? Array.prototype.map.call(document.querySelectorAll("#hwTgtList input:checked"), function (x) { return x.value; }) : [],
+      lec: $("hwType").value === "dict" ? { u: [] } : { u: HW_LEC.slice(), np: HW_LEC.length && $("hwLecNp").checked ? 1 : 0 } };
+    if (hw.lec.u.length > 40) { $("hwMsg").innerHTML = '<span class="er">인강은 한 과제에 40개까지 고를 수 있어요.</span>'; return; }
     if ($("hwTgt").value === "some" && !hw.targets.length) { $("hwMsg").innerHTML = '<span class="er">추가과제를 받을 학생을 골라 주세요.</span>'; return; }
     if (hw.targets.length > 25) { $("hwMsg").innerHTML = '<span class="er">추가과제는 한 번에 25명까지 고를 수 있어요.</span>'; return; }
     if (hw.dict && !hw.dict.u) { $("hwMsg").innerHTML = '<span class="er">듣기 회차를 골라 주세요. (「듣기」 영역에 대본이 든 회차가 있어야 해요)</span>'; return; }
     if (hw.dict && !hw.title) { hw.title = "받아쓰기 · " + ($("hwDictU").selectedOptions[0] || {}).textContent; $("hwTitle").value = hw.title; }
     if (!hw.title || !hw.due) { $("hwMsg").innerHTML = '<span class="er">과제명과 마감을 넣어 주세요.</span>'; return; }
     b.disabled = true; $("hwMsg").textContent = "저장하는 중…"; lsSet("cm-teacher-cls", hw.cls);
-    post({ action: "t_hw_save", hw: hw }).then(function (j) { b.disabled = false; if (!j.ok) { $("hwMsg").innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return; } $("hwMsg").innerHTML = '<span class="ok">저장했어요 ✓ ' + (j.hw && j.hw.hidden ? "학생 화면에는 " + esc(mpMd(j.hw.show)) + "부터 보여요." : "학생 화면 「과제 제출」에 바로 보여요.") + "</span>" + (j.warn ? ' <span class="er">' + esc(j.warn) + "</span>" : ""); HW_EDIT = j.hw; hwLoad(); mpLoad(); });
+    // 고치는 중인데 제목과 마감이 둘 다 바뀌었으면 → 새 과제를 내려는 건지 물어봐요
+    if (hw.id && HW_EDIT && hw.title !== HW_EDIT.title && hw.due !== HW_EDIT.dueKst && confirm("지금은 「" + HW_EDIT.title + "」을(를) 고치는 중이에요.\n제목과 마감이 둘 다 바뀌었어요.\n\n[확인] 새 과제로 따로 저장 (원래 과제는 그대로)\n[취소] 원래 과제를 이 내용으로 고쳐 저장")) delete hw.id;
+    post({ action: "t_hw_save", hw: hw }).then(function (j) { b.disabled = false; if (!j.ok) { $("hwMsg").innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return; } $("hwMsg").innerHTML = '<span class="ok">저장했어요 ✓ ' + (j.hw && j.hw.hidden ? "학생 화면에는 " + esc(mpMd(j.hw.show)) + "부터 보여요." : "학생 화면 「과제 제출」에 바로 보여요.") + "</span>" + (j.warn ? ' <span class="er">' + esc(j.warn) + "</span>" : "");
+      // 저장 뒤에는 늘 「새 과제」 칸으로 돌아가요 (다음에 쓰는 과제가 방금 저장한 과제를 덮어쓰지 않게)
+      var cls = $("hwCls").value, msg = $("hwMsg").innerHTML, was = hw.id ? "고친" : "새";
+      hwForm(null); $("hwCls").value = cls; hwLinkHint();
+      $("hwMsg").innerHTML = msg.replace("저장했어요 ✓", "「" + esc(j.hw ? j.hw.title : hw.title) + "」 " + was + " 과제 저장 ✓") + ' <span class="hint" style="margin:0">— 칸을 비웠어요. 다음 과제를 바로 쓰세요.</span>';
+      hwLoad(); mpLoad(); });
   };
   $("hwCheck").onclick = function () {
     var b = this; b.disabled = true; b.textContent = "확인하는 중…";
@@ -814,7 +877,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       if (!j.list.length) { $("hwList").innerHTML = '<p class="hint">아직 과제가 없어요. 위에서 첫 과제를 만들어 보세요.</p>'; return; }
       $("hwList").innerHTML = '<div class="tw"><table><thead><tr><th>반</th><th>과제</th><th>마감</th><th>제출</th><th>늦게</th><th>미제출</th><th>상태</th><th></th></tr></thead><tbody>' + j.list.map(function (h, i) {
         var st = !h.active ? "숨김" : h.hidden ? "공개 전 (" + mpMd(h.show) + "부터)" : !h.past ? "진행 중" : h.done ? "마감 확인 끝" + (h.notify ? " · 알림" : "") : "마감 확인 대기";
-        return "<tr><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b></td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button></td></tr>';
+        return "<tr><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b>" + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button></td></tr>';
       }).join("") + "</tbody></table></div>";
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwe]"), function (b) { b.onclick = function () { hwForm(HW_LIST[+b.getAttribute("data-hwe")]); window.scrollTo(0, 0); }; });
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwd]"), function (b) { b.onclick = function () { hwDetail(HW_LIST[+b.getAttribute("data-hwd")]); }; });
@@ -931,7 +994,84 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var o = []; (DATA.catalog || []).filter(function (b) { return b.area === "듣기"; }).forEach(function (b) { b.chapters.forEach(function (c) { c.units.forEach(function (u) { o.push('<option value="' + esc(u.id) + '">' + esc(b.name + " › " + (c.name && c.name !== "단원" ? c.name + " › " : "") + u.name) + "</option>"); }); }); });
     $("hwDictU").innerHTML = o.length ? o.join("") : '<option value="">(아직 「듣기」 회차가 없어요)</option>';
   }
-  function hwTypeUi() { var on = $("hwType").value === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); }
+  function hwTypeUi() { var on = $("hwType").value === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); $("hwLecWrap").style.display = on ? "none" : ""; }
+  // ---------- 🎬 인강 과제: 강의 고르기 ----------
+  var HW_LEC = [];
+  var lecName = function (n) { return String(n || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""); };
+  function lecBooks() { return (DATA.catalog || []).filter(function (b) { return !b.custom && b.chapters.some(function (c) { return c.units.length; }); }); }
+  function lecUnit(id) { var r = null; lecBooks().some(function (b) { return b.chapters.some(function (c) { return c.units.some(function (u) { if (u.id === id) { r = { b: b, c: c, u: u }; return true; } return false; }); }); }); return r; }
+  function hwLecLoad(h) {
+    HW_LEC = h && h.lec ? h.lec.list.map(function (x) { return x.u; }) : [];
+    $("hwLecNp").checked = !!(h && h.lec && h.lec.np); $("hwLecMsg").textContent = "";
+    $("hwLecBox").style.display = HW_LEC.length ? "" : "none"; $("hwLecOpen").style.display = HW_LEC.length ? "none" : "";
+    if (HW_LEC.length) hwLecFill();
+  }
+  function hwLecFill() {
+    var sel = $("hwLecBook");
+    if (!sel.options.length) {
+      var by = {}; lecBooks().forEach(function (b) { (by[b.area || "기타"] = by[b.area || "기타"] || []).push(b); });
+      sel.innerHTML = '<option value="">— 교재 고르기 —</option>' + Object.keys(by).map(function (a) { return '<optgroup label="' + esc(a) + '">' + by[a].map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name) + "</option>"; }).join("") + "</optgroup>"; }).join("");
+      sel.onchange = function () { lsSet("cm-hw-lecbook", sel.value); hwLecList(); };
+    }
+    var first = HW_LEC.length && lecUnit(HW_LEC[0]); sel.value = first ? first.b.id : (lsGet("cm-hw-lecbook") || "");
+    hwLecList(); hwLecChips();
+  }
+  function hwLecList() {
+    var b = lecBooks().filter(function (x) { return x.id === $("hwLecBook").value; })[0], on = {}; HW_LEC.forEach(function (x) { on[x] = 1; });
+    $("hwLecList").innerHTML = !b ? "" : b.chapters.filter(function (c) { return c.units.length; }).map(function (c, ci) {
+      var any = c.units.some(function (u) { return on[u.id]; });
+      return '<details' + (any ? " open" : "") + ' style="margin:3px 0"><summary style="cursor:pointer;font-weight:700;font-size:14px">' + esc(c.name) + ' <span class="hint" style="margin:0" data-lcn="' + ci + '"></span></summary><div style="display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0 6px 14px">' +
+        '<label style="font-size:13px;color:var(--muted)"><input type="checkbox" data-lca="' + ci + '"> 단원 전체</label>' +
+        c.units.map(function (u) { return '<label style="font-size:14px"><input type="checkbox" data-lu="' + esc(u.id) + '" data-lc="' + ci + '"' + (on[u.id] ? " checked" : "") + "> " + esc(lecName(u.name)) + "</label>"; }).join("") + "</div></details>";
+    }).join("");
+    Array.prototype.forEach.call($("hwLecList").querySelectorAll("[data-lu]"), function (x) { x.onchange = function () { var id = x.getAttribute("data-lu"); HW_LEC = HW_LEC.filter(function (y) { return y !== id; }); if (x.checked) HW_LEC.push(id); hwLecChips(); }; });
+    Array.prototype.forEach.call($("hwLecList").querySelectorAll("[data-lca]"), function (a) { a.onchange = function () { Array.prototype.forEach.call($("hwLecList").querySelectorAll('[data-lc="' + a.getAttribute("data-lca") + '"]'), function (x) { if (x.checked !== a.checked) { x.checked = a.checked; x.onchange(); } }); }; });
+  }
+  function hwLecChips() {
+    $("hwLecSel").innerHTML = HW_LEC.length ? HW_LEC.map(function (id) { var x = lecUnit(id); return '<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #CDBDF5;border-radius:999px;padding:3px 6px 3px 10px;font-size:13px">' + (x ? '<span class="hint" style="margin:0">' + esc(x.b.name.slice(0, 12)) + "</span> " + esc(lecName(x.u.name)) : esc(id)) + ' <button type="button" class="sm sub" data-lx="' + esc(id) + '" style="padding:0 6px;min-height:0;line-height:1.4">✕</button></span>'; }).join("") + ' <span class="hint" style="margin:0;align-self:center"><b>' + HW_LEC.length + "개</b></span>"
+      : '<span class="hint" style="margin:0">아직 고른 강의가 없어요.</span>';
+    Array.prototype.forEach.call($("hwLecSel").querySelectorAll("[data-lx]"), function (b) { b.onclick = function () { var id = b.getAttribute("data-lx"); HW_LEC = HW_LEC.filter(function (y) { return y !== id; }); hwLecList(); hwLecChips(); }; });
+  }
+  $("hwLecOpen").onclick = function () { $("hwLecBox").style.display = ""; this.style.display = "none"; hwLecFill(); if (!HW_LEC.length && ($("hwDesc").value + $("hwTitle").value).trim()) $("hwLecFind").click(); };
+  // 🔍 과제명·설명에서 「교재 이름 + 번호」를 읽어 강의를 체크해요 (예: 마법같은 블록구문 유닛45, 46, 47, 48강 / 천일문 그래머 챕터 4~6)
+  function lecFind(text) {
+    var books = lecBooks(), found = [], notes = [];
+    var squash = function (x) { return String(x || "").toLowerCase().replace(/[\s·()\[\]'’"-]/g, ""); };
+    String(text || "").split(/\n|(?=\d\)\s)|(?=[①-⑩])/).forEach(function (line) {
+      var L = squash(line); if (L.length < 4) return;
+      var best = null, bestLen = 0;
+      books.forEach(function (b) { // 교재 이름에서 가장 길게 겹치는 부분(4글자 이상)
+        var n = squash(b.name), len = 0;
+        for (var i = 0; i < n.length; i++) for (var j = n.length; j - i > Math.max(len, 3); j--) if (L.indexOf(n.slice(i, j)) >= 0) { len = j - i; break; }
+        if (len > bestLen || (len === bestLen && best && n.length < squash(best.name).length)) { best = b; bestLen = len; }
+      });
+      if (!best || bestLen < 4) return;
+      var nums = [], seg = line.replace(/^\s*\d+\s*[).]\s*/, " ").replace(/\d+\s*권|(?:level|레벨|lv\.?)\s*\d+/ig, " ");
+      seg.replace(/(\d{1,3})\s*(?:~|-|–|부터)\s*(\d{1,3})|(\d{1,3})/g, function (m, a, b2, c) { if (a) { for (var k = +a; k <= +b2 && k - a < 60; k++) nums.push(k); } else nums.push(+c); return m; });
+      if (!nums.length) return;
+      var chapMode = /챕터|chapter|\bch\b|단원/i.test(line) && !/유닛|unit|강|lesson|레슨/i.test(line);
+      var hit = [];
+      best.chapters.forEach(function (c) {
+        var cn = (c.name.match(/(\d+)/) || [])[1];
+        c.units.forEach(function (u) {
+          if (chapMode) { if (cn && nums.indexOf(+cn) >= 0) hit.push(u.id); return; }
+          var un = (lecName(u.name).match(/(?:unit|lesson|유닛|레슨|day)\s*0*(\d+)/i) || lecName(u.name).match(/^0*(\d+)\b/) || [])[1];
+          if (un && nums.indexOf(+un) >= 0) hit.push(u.id);
+        });
+      });
+      if (hit.length) { found = found.concat(hit); notes.push("「" + best.name + "」 " + (chapMode ? "챕터 " : "") + nums.join("·") + " → " + hit.length + "개"); }
+    });
+    return { ids: found, notes: notes };
+  }
+  $("hwLecFind").onclick = function () {
+    hwLecFill();
+    var r = lecFind($("hwTitle").value + "\n" + $("hwDesc").value);
+    if (!r.ids.length) { $("hwLecMsg").innerHTML = '<span class="er">설명에서 강의를 찾지 못했어요.</span> 교재를 골라 직접 체크해 주세요.'; return; }
+    r.ids.forEach(function (id) { if (HW_LEC.indexOf(id) < 0) HW_LEC.push(id); });
+    var f = lecUnit(r.ids[0]); if (f) { $("hwLecBook").value = f.b.id; lsSet("cm-hw-lecbook", f.b.id); }
+    hwLecList(); hwLecChips();
+    $("hwLecMsg").innerHTML = '<span class="ok">' + esc(r.notes.join(" / ")) + " 체크했어요 ✓</span> 맞는지 확인해 주세요.";
+  };
   $("hwType").onchange = hwTypeUi;
   $("hwDictPv").onclick = function () {
     var u = $("hwDictU").value; if (!u) return; $("hwDictInfo").textContent = "만드는 중…";
@@ -1251,7 +1391,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   var GM_URL = location.origin + "/어휘/";
   function copyText(t, b) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { var o = b.textContent; b.textContent = "✓ 복사됨"; setTimeout(function () { b.textContent = o; }, 1500); }, function () { prompt("복사해서 단톡방에 보내세요", t); }); }
   function gmRender(books) {
-    if (!books.length) { $("gmList").innerHTML = '<p class="hint">아직 📒 단어장이 없어요. 「📚 자료 올리기」에서 단어장 엑셀을 올려 저장하면 여기에 나타나요.</p>'; return; }
+    if (!books.length) { $("gmList").innerHTML = '<p class="hint">아직 📒 단어장이 없어요. 「📚 자료 올리기」에서 단어장을 올려 저장하면 여기에 나타나요. <button class="sm" onclick="cmGoImport(\'word\')">📒 단어장 올리러 가기</button></p>'; return; }
     $("gmList").innerHTML = books.map(function (bk, bi) {
       var all = [], on = 0; bk.chapters.forEach(function (c) { c.units.forEach(function (u) { all.push(u.id); if (!u.hide) on++; }); });
       return '<div style="border-top:1px solid var(--line);padding:12px 0"><div class="row" style="margin:0;justify-content:space-between"><b>📒 ' + esc(bk.name) + (bk.grade ? ' <span class="hint" style="margin:0">' + esc(bk.grade) + "</span>" : "") + '</b><span class="row" style="margin:0"><span class="hint" style="margin:0">학생에게 보임 ' + on + "/" + all.length + '</span><button class="sm sub" data-gall="' + bi + '" data-h="0">모두 보이기</button><button class="sm sub" data-gall="' + bi + '" data-h="1">모두 숨기기</button></span></div>' +
@@ -1578,14 +1718,32 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("rkLoad").onclick = rkLoad; $("rkCls").onchange = rkLoad; $("rkPer").onchange = rkLoad;
   $("gmReload").onclick = gmLoad; $("gmCopy").onclick = function () { copyText(GM_URL, this); };
 
+  // 🎬 인강 이행: 강의마다 ✅(마감 전 인증) 🕓(마감 뒤) ❌(안 함) · 시청률 80% 미만은 ⚠
+  function lecMark(x) { return x.st === "ok" ? "✅" : x.st === "late" ? "🕓" : "❌"; }
+  function lecTip(x) { return x.t + " — " + (x.st === "none" ? "아직 인증 안 함" : (x.st === "late" ? "마감 뒤 " : "") + "인증 " + x.at.slice(5, 16).replace("T", " ") + (x.watch != null ? " · 시청 " + x.watch + "%" : "") + (x.verdict ? " · " + x.verdict : "")); }
+  function lecCell(L) {
+    var col = L.done === L.total ? "#1F6E40" : L.done ? "#8A5300" : "#B3261E";
+    return '<b style="color:' + col + '">' + L.done + "/" + L.total + "</b> <span class=\"hint\" style=\"margin:0\">(" + L.rate + "%)</span><div style=\"font-size:15px;letter-spacing:1px\">" + L.items.map(function (x) { return '<span title="' + esc(lecTip(x)) + '">' + lecMark(x) + (x.st !== "none" && x.watch != null && x.watch < 80 ? "⚠" : "") + "</span>"; }).join("") + "</div>" +
+      (L.miss.length ? '<div class="hint" style="margin:2px 0 0;color:#B3261E">빠짐: ' + esc(L.miss.join(", ")) + "</div>" : "");
+  }
+  function hwLecSummary(j) {
+    var R = j.rows.filter(function (r) { return r.lec; }); if (!R.length) return "";
+    var L0 = R[0].lec, avg = Math.round(R.reduce(function (a, r) { return a + r.lec.rate; }, 0) / R.length), full = R.filter(function (r) { return r.lec.done === r.lec.total; }).length;
+    return '<div style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#F6F2FF;border:1px solid #DCCFFA"><b style="color:#4B2FA3">🎬 인강 이행률 ' + avg + "%</b> · 다 한 학생 <b>" + full + "/" + R.length + "명</b>" + (j.hw.lec.np ? " · 사진 없이 인증만 확인하는 과제" : " · 사진 제출과 함께 확인") +
+      '<div class="tw" style="margin-top:6px"><table><thead><tr><th>강의</th><th>인증한 학생</th><th>아직</th></tr></thead><tbody>' + L0.items.map(function (x, k) {
+        var ok = R.filter(function (r) { return r.lec.items[k].st !== "none"; }), no = R.filter(function (r) { return r.lec.items[k].st === "none"; });
+        return "<tr><td>" + esc(x.t) + '<div class="hint" style="margin:0">' + esc(x.b) + "</div></td><td class=num>" + ok.length + "/" + R.length + "</td><td>" + esc(no.map(function (r) { return r.name; }).join(", ")) + "</td></tr>";
+      }).join("") + '</tbody></table></div><div class="hint" style="margin:4px 0 0">✅ 마감 전 인증 · 🕓 마감 뒤 인증 · ❌ 아직 · ⚠ 시청률 80% 미만 · 공개일(없으면 과제 만든 날) 7일 전부터의 「학습 인증」을 쳐 줘요.</div></div>';
+  }
   function hwDetail(h) {
     $("hwDetailCard").style.display = ""; $("hwDetail").innerHTML = '<p class="hint">불러오는 중…</p>';
     post({ action: "t_hw_detail", id: h.id }).then(function (j) {
       if (!j.ok) { $("hwDetail").innerHTML = '<p class="er">' + esc(j.msg || "불러오지 못했어요.") + "</p>"; return; }
       var badge = function (s) { return s === "제출" ? '<span class="pill go">제출</span>' : s === "지각 제출" ? '<span class="pill m">늦게 제출</span>' : s === "미제출" ? '<span class="pill end">미제출</span>' : '<span class="pill">아직</span>'; };
       $("hwDetail").innerHTML = "<h2>" + esc(j.hw.title) + ' <span class="hint" style="font-size:14px">' + esc(j.hw.cls) + " · 마감 " + esc(j.hw.dueLabel) + "</span></h2>" + (j.hw.desc ? '<p class="hint">' + esc(j.hw.desc) + "</p>" : "") +
-        '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th><th>제출 시각</th><th>사진</th><th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
-          return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td><td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td><td>" +
+        (j.hw.lec ? hwLecSummary(j) : "") +
+        '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th>' + (j.hw.lec ? "<th>🎬 인강</th>" : "") + '<th>제출 시각</th><th>사진</th><th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
+          return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td>" + (r.lec ? "<td>" + lecCell(r.lec) + "</td>" : "") + "<td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td><td>" +
             r.files.map(function (f, k) { return '<a href="' + esc(f.url) + '" target="_blank"><img src="' + esc(f.url) + '" alt="사진 ' + (k + 1) + '" style="width:54px;height:54px;object-fit:cover;border-radius:6px;margin-right:4px;vertical-align:middle"></a>'; }).join("") + "</td><td>" + esc(r.memo) + "</td><td>" + esc(r.notice) + "</td></tr>";
         }).join("") + "</tbody></table></div>" + '<p class="hint">📵 = 학부모 연락처 없음 (노션 학생 DB의 「학부모 연락처」 칸에 넣어 주세요) · 사진은 누르면 크게 보여요. 사진 주소는 1시간 뒤 바뀌니 다시 보려면 「보기」를 다시 누르세요.</p>';
       $("hwDetailCard").scrollIntoView({ behavior: "smooth" });
@@ -1640,12 +1798,13 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var groups = {}; list.forEach(function (p) { var k = p.cls + " · " + (p.period || "시기 없음"); (groups[k] = groups[k] || []).push(p); });
     $("paperList").innerHTML = Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, "ko", { numeric: true }); }).map(function (k) {
       return '<div class="grp"><div class="gh">' + esc(k) + "</div>" + groups[k].map(function (p) {
-        return '<div class="paper"><div class="b"><div class="t">' + esc(p.title) + " " + stPill(p.status) + ' <span class="pill ' + (p.kind === "분기평가" ? "q" : p.kind === "단어시험" ? "v" : p.kind === "주간평가" ? "w" : p.kind === "반배정시험" ? "p" : "m") + '">' + esc(p.kind) + "</span>" + (p.target ? ' <span class="pill go" title="공통 시험">👥 ' + esc(p.targetText || "공통") + "</span>" : "") + (p.cfg && p.cfg.notify ? ' <span class="pill" title="시험이 끝나면 학부모님께 결과를 바로 보내요">📲 학부모 알림</span>' : "") + (p.cfg && p.cfg.loc && p.cfg.loc.wifi ? ' <span class="pill" title="학원 인터넷에서만 응시">🏫 학원에서만</span>' : "") + (p.cfg && p.cfg.loc && p.cfg.loc.code ? ' <span class="pill" title="학생이 넣을 시작 코드">🔑 코드 ' + esc(p.cfg.loc.code) + "</span>" : "") + "</div>" +
-          '<div class="m">' + (p.teacher ? "출제 <b>" + esc(p.teacher) + "</b> · " : "") + esc(p.mode === "choice" ? "학생 선택형" : "선생님 지정") + " · " + esc(p.level) + " · " + p.count + "문항 · " + (p.minutes ? p.minutes + "분" : "시간 제한 없음") + (p.start ? " · " + esc(p.start) + "~" + esc(p.end || "") : "") + "<br>" + esc(p.range || (p.cfg && p.cfg.books ? "" : "")) +
+        return '<div class="paper"' + (p.auto ? ' style="border:2px solid #0E8A8C;background:#F4FBFA"' : "") + '><div class="b"><div class="t">' + esc(p.title) + " " + stPill(p.status) + (p.auto ? ' <span class="pill go" title="선생님이 만들지 않아도 늘 열려 있어요. 학생이 반·단어장·Day를 스스로 골라 보고, 결과는 부모님께 자동으로 가요.">🤖 자동 · 늘 열림</span>' : "") + ' <span class="pill ' + (p.kind === "분기평가" ? "q" : p.kind === "단어시험" ? "v" : p.kind === "주간평가" ? "w" : p.kind === "반배정시험" ? "p" : "m") + '">' + esc(p.kind) + "</span>" + (p.target ? ' <span class="pill go" title="공통 시험">👥 ' + esc(p.targetText || "공통") + "</span>" : "") + ((p.cfg && (p.cfg.notify === "each" || p.cfg.notify === "first")) || (p.kind === "단어시험" && !(p.cfg && p.cfg.notify)) ? ' <span class="pill" title="시험이 끝나면 학부모님께 결과를 바로 보내요">📲 학부모 알림</span>' : "") + (p.cfg && p.cfg.when ? ' <span class="pill" title="이 시간에만 열려요">⏰ ' + esc(whenTxt(p.cfg.when)) + "</span>" : "") + (p.cfg && p.cfg.loc && p.cfg.loc.wifi ? ' <span class="pill" title="학원 인터넷에서만 응시">🏫 학원에서만</span>' : "") + (p.cfg && p.cfg.loc && p.cfg.loc.code ? ' <span class="pill" title="학생이 넣을 시작 코드">🔑 코드 ' + esc(p.cfg.loc.code) + "</span>" : "") + "</div>" +
+          (p.auto ? '<div class="hint" style="margin:4px 0">🤖 학생이 <b>반 → 이름 → 단어장·Day</b>를 스스로 골라 봐요 · 저장된 📒 단어장이 모두 자동으로 들어가요 · 볼 때마다 새 문제 · 결과는 부모님 앱으로 바로 · 따로 할 일 없어요. (끄려면 ■ 마감)</div>' : "") +
+          '<div class="m">' + (p.teacher ? "출제 <b>" + esc(p.teacher) + "</b> · " : "") + esc(p.mode === "choice" ? "학생 선택형" : "선생님 지정") + " · " + esc(p.level) + " · " + (p.auto ? "고른 단어 수만큼(최대 " + p.count + ")" : p.count + "문항") + " · " + (p.minutes ? p.minutes + "분" : "시간 제한 없음") + (p.start ? " · " + esc(p.start) + "~" + esc(p.end || "") : "") + "<br>" + esc(p.range || (p.cfg && p.cfg.books ? "" : "")) +
           '<br>응시 <b>' + (p.takers || 0) + "명</b>" + (p.avg != null ? " · 평균 <b>" + round1(p.avg) + "점</b>" : "") + "</div>" +
           '<div class="copy">학생 링크: ' + esc(studentLink(p)) + "</div></div>" +
           '<div class="row">' + (p.status !== "응시중" ? '<button class="sm" data-st="응시중" data-id="' + p.id + '">▶ 응시 열기</button>' : '<button class="sm warn" data-st="마감" data-id="' + p.id + '">■ 마감</button>') +
-          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button><button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
+          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button>' + (p.omr ? "" : '<button class="sm sub" data-print="' + p.id + '" title="종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button>') + '<button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
           (mayEdit(p) ? '<button class="sm warn" data-pdel="' + p.id + '" title="시험지 지우기">🗑</button>' : "") +
           (p.url ? '<a class="sm" href="' + esc(p.url) + '" target="_blank" style="font-size:13px;color:#0A5F61">노션</a>' : "") + "</div></div>";
       }).join("") + "</div>";
@@ -1681,6 +1840,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         });
       };
     });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-print]"), function (b) { b.onclick = function () { window.open("./paper-print.html?id=" + encodeURIComponent(b.getAttribute("data-print")), "_blank"); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-res]"), function (b) { b.onclick = function () { R_CF = ""; fillResultSelect(b.getAttribute("data-res")); tab("results"); loadResults(); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"), function (b) {
       b.onclick = function () { var t = studentLink(paperById(b.getAttribute("data-copy"))); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "복사됨 ✓"; }, function () { prompt("링크를 복사하세요", t); }); };
@@ -1703,7 +1863,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     $("aiOptBox").style.display = /단어시험|듣기시험/.test($("eKind").value) ? "none" : ""; $("listenHint").style.display = $("eKind").value === "듣기시험" ? "" : "none"; if ($("eKind").value === "듣기시험" && F.area !== "듣기" && DATA.catalog.some(function (b) { return b.area === "듣기"; })) { F.area = "듣기"; buildBookFilters(); renderBooks(); }
     var show = $("eKind").value === "단어시험" || vocabSelected(); $("vtBox").style.display = show ? "" : "none"; if (!show) return;
     if (VT_FRESH && !EDIT && $("eKind").value === "단어시험") { VT = []; VT_FRESH = false; } // 새 단어시험은 빈 칸에서 시작: 원하는 유형만 체크
-    var cnt = {}; DATA.catalog.forEach(function (b) { b.chapters.forEach(function (c) { c.units.forEach(function (u) { if (u.v && (SEL[u.id] || SELB[b.id])) Object.keys(u.v).forEach(function (t) { cnt[t] = (cnt[t] || 0) + u.v[t]; }); }); }); });
+    var allV = !!(EDIT && EDIT.auto && !Object.keys(SEL).length && !Object.keys(SELB).length); // 🤖 자동: 고른 교재가 없으면 모든 단어장 기준
+    var cnt = {}; DATA.catalog.forEach(function (b) { b.chapters.forEach(function (c) { c.units.forEach(function (u) { if (u.v && (allV || SEL[u.id] || SELB[b.id])) Object.keys(u.v).forEach(function (t) { cnt[t] = (cnt[t] || 0) + u.v[t]; }); }); }); });
     var any = Object.keys(cnt).length;
     $("vtList").innerHTML = (DATA.vtypes || []).map(function (t) {
       var on = !VT || VT.indexOf(t.id) >= 0, n = cnt[t.id] || 0;
@@ -1744,7 +1905,14 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("eAudioTry").onclick = function () { var d = $("eAudio").value.trim(); if (!d) { alert("음원 폴더를 먼저 써 주세요."); return; } if (d.slice(-1) !== "/") d += "/"; var a = $("eAudioPv"); a.style.display = ""; a.src = encodeURI(d + "1.mp3"); a.onerror = function () { alert("1.mp3를 찾지 못했어요. 폴더 주소를 확인해 주세요."); }; a.play().catch(function () {}); };
   // ---------- 📲 시험 끝나면 학부모님께 결과 알림 ----------
   var NT_INFO = null;
-  function ntLoad(v) { $("eNt").checked = !!v; var r = document.querySelector('input[name=ntHow][value="' + (v === "first" ? "first" : "each") + '"]'); if (r) r.checked = true; ntUi(); }
+  var NT_TOUCH = false;
+  function ntLoad(v, kind, sms) { // 단어시험은 따로 정하지 않았으면 「볼 때마다 앱 알림」이 기본으로 켜져 있어요
+    NT_TOUCH = false; $("eNt").checked = v === "each" || v === "first" || (!v && kind === "단어시험");
+    var r = document.querySelector('input[name=ntHow][value="' + (v === "first" ? "first" : "each") + '"]'); if (r) r.checked = true;
+    $("eNtSms").checked = sms !== undefined ? !!sms : kind !== "단어시험" && (v === "each" || v === "first"); ntUi();
+  }
+  $("eNt").addEventListener("change", function () { NT_TOUCH = true; });
+  $("eKind").addEventListener("change", function () { if (!NT_TOUCH && !(EDIT && EDIT.cfg && EDIT.cfg.notify)) { $("eNt").checked = $("eKind").value === "단어시험"; $("eNtSms").checked = false; ntUi(); } });
   function ntUi() {
     $("ntIn").style.display = $("eNt").checked ? "" : "none"; if (!$("eNt").checked) return;
     if (NT_INFO) return ntShow(NT_INFO);
@@ -1763,6 +1931,14 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   // ---------- 🏫 응시 장소 제한 (학원 인터넷 · 시작 코드) ----------
   function locUi() { $("locNet").style.display = $("eLocWifi").checked ? "" : "none"; $("locCodeIn").style.display = $("eLocCode").checked ? "" : "none"; if ($("eLocWifi").checked) netLoad(); if ($("eLocCode").checked && !$("eCode").value) $("eCode").value = rndCode(); }
   function rndCode() { return String(1000 + Math.floor(Math.random() * 9000)); }
+  function whenTxt(w) { var D = "일월화수목금토", d = (w.days || []).slice().sort(function (a, b) { return (a || 7) - (b || 7); }); return (d.length && d.length < 7 ? (d.join() === "1,2,3,4,5" ? "월~금" : d.map(function (x) { return D[x]; }).join("·")) : "매일") + (w.from || w.to ? " " + (w.from || "00:00") + "~" + (w.to || "24:00") : ""); }
+  function whenLoad(w) {
+    $("eWhen").checked = !!w; var days = (w && w.days) || [1, 2, 3, 4, 5];
+    Array.prototype.forEach.call(document.querySelectorAll("[data-wd]"), function (x) { x.checked = days.indexOf(+x.getAttribute("data-wd")) >= 0; });
+    $("eFrom").value = (w && w.from) || "15:00"; $("eTo").value = (w && w.to) || "22:00"; $("whenIn").style.display = $("eWhen").checked ? "" : "none";
+  }
+  function whenGet() { if (!$("eWhen").checked) return null; return { days: Array.prototype.filter.call(document.querySelectorAll("[data-wd]"), function (x) { return x.checked; }).map(function (x) { return +x.getAttribute("data-wd"); }), from: $("eFrom").value || "", to: $("eTo").value || "" }; }
+  $("eWhen").addEventListener("change", function () { $("whenIn").style.display = this.checked ? "" : "none"; });
   function locLoad(l) { $("eLocWifi").checked = !!(l && l.wifi); $("eLocCode").checked = !!(l && l.code); $("eCode").value = (l && l.code) || ""; locUi(); }
   function locGet() { return { wifi: $("eLocWifi").checked, code: $("eLocCode").checked ? $("eCode").value.replace(/\D/g, "") : "" }; }
   function netShow(j) {
@@ -1898,12 +2074,23 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   var SEL = {}, SELB = {}, EXCL = [], EDIT = null, RESEED = false, F = { area: "", grade: "", q: "" };
   function mode() { return document.querySelector('input[name=mode]:checked').value; }
   function level() { return +document.querySelector('input[name=lv]:checked').value; }
+  // 📒 단어시험 난이도 = 유형 묶음 (난이도를 누르면 아래 유형 체크가 바뀌어요. 유형을 직접 고쳐도 돼요)
+  var VT_LV = { 1: ["meaning", "unscramble", "blankmc"], 2: ["meaning", "spell", "mwrite"], 3: ["spell", "mwrite", "blank", "synw"] };
+  var VT_LV_TXT = { 1: "기본 = 뜻 고르기 · 철자 순서 맞추기 · 예문 빈칸 고르기 (고르기 위주)", 2: "표준 = 뜻 고르기 · 철자 쓰기 · 뜻 쓰기", 3: "심화 = 철자 쓰기 · 뜻 쓰기 · 예문 빈칸 쓰기 · 동의어·반의어 쓰기 (쓰기만)" };
+  function lvHint() { if (!VT_LV_TXT) return; var w = $("eKind").value === "단어시험"; $("lvHint").style.display = w ? "" : "none"; if (w) $("lvHint").innerHTML = "📒 단어시험은 난이도를 누르면 아래 <b>문제 유형</b>이 그 묶음으로 바뀌어요. (유형은 직접 더 고칠 수 있어요)<br>" + esc(VT_LV_TXT[level()]); }
+  Array.prototype.forEach.call(document.querySelectorAll("input[name=lv]"), function (r) { r.addEventListener("change", function () { if ($("eKind").value === "단어시험") { VT = VT_LV[level()].slice(); VT_FRESH = false; vtUi(); } lvHint(); }); });
+  $("eKind").addEventListener("change", lvHint);
   Array.prototype.forEach.call(document.querySelectorAll("input[name=mode]"), function (r) { r.onchange = function () { modeUi(); renderBooks(); }; });
   function modeUi() {
     var ch = mode() === "choice";
     $("modeHint").innerHTML = ch ? "📚 <b>학생 선택형</b>: 선생님이 고른 교재(또는 과) 안에서 학생이 <b>자기가 배운 과</b>를 직접 골라요. 같은 반이라도 진도가 다른 학생에게 알맞은 시험지가 나와요. 학생마다 문제가 달라요."
       : "🎯 <b>선생님 지정</b>: 고른 과에서 반 전체가 <b>같은 문제</b>를 봐요 (문제·보기 순서만 학생마다 섞여요). 미리보기에서 문제를 빼거나 다시 뽑을 수 있어요.";
-    $("rangeTitle").textContent = ch ? "학생이 고를 수 있는 교재 (교재 전체 체크 또는 일부 과만)" : "출제 범위 (교재 → 챕터 → 과)";
+    var au = !!(EDIT && EDIT.auto), fx = document.querySelector('input[name=mode][value="fixed"]');
+    fx.disabled = au; fx.parentNode.title = au ? "스스로 단어시험(자동)은 학생이 단어장·Day를 고르는 「학생 선택」으로만 써요" : "";
+    $("eCountL").textContent = au ? "최대 문항 수 (고른 단어 수만큼, 이 수까지)" : "문항 수";
+    if (au) $("modeHint").innerHTML = "🤖 <b>스스로 단어시험(자동)</b>은 늘 <b>학생 선택</b>이에요: 학생이 자기 단어장·Day를 골라 보고, 볼 때마다 새 문제가 나와요. 교재를 안 고르면 저장된 📒 단어장이 모두 나와요.";
+    lvHint();
+    $("rangeTitle").textContent = ch ? (EDIT && EDIT.auto ? "🤖 고르지 않으면 모든 📒 단어장이 자동으로 들어가요 (일부만 열고 싶을 때만 고르세요)" : "학생이 고를 수 있는 교재 (교재 전체 체크 또는 일부 과만)") : "출제 범위 (교재 → 챕터 → 과)";
     $("reseed").style.display = ch ? "none" : "";
     $("selfBox").style.display = ch ? "" : "none";
   }
@@ -1971,7 +2158,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     setRadio("mode", "fixed"); setRadio("lv", "2"); $("eCount").value = 20; $("eMin").value = 30; $("eStatus").value = "준비중"; $("eShow").checked = true;
     $("eKind").value = "월간평가"; $("eStart").value = kst(); $("eEnd").value = kst(Date.now() + 6 * 864e5);
     $("aiVar").value = "0"; $("aiExtra").value = "0"; $("aiFill").checked = true;
-    $("ePlace").value = ""; PG = []; passLoad(null); omrLoad(null); $("eKbd").checked = true; locLoad(null); ntLoad(""); $("eSelf").checked = false; $("ePerDay").value = 3; tgtLoad(null); secUi(null, null); buildPeriods(); autoTitle(); modeUi(); buildBookFilters(); renderBooks(); vtUi(); placeUi(); $("pv").innerHTML = ""; $("pvInfo").textContent = ""; $("fillBtn").style.display = "none"; $("saveMsg").textContent = "";
+    $("ePlace").value = ""; PG = []; passLoad(null); omrLoad(null); $("eKbd").checked = true; locLoad(null); whenLoad(null); ntLoad("", "월간평가"); $("eSelf").checked = false; $("ePerDay").value = 3; tgtLoad(null); secUi(null, null); buildPeriods(); autoTitle(); modeUi(); buildBookFilters(); renderBooks(); vtUi(); placeUi(); $("pv").innerHTML = ""; $("pvInfo").textContent = ""; $("fillBtn").style.display = "none"; $("saveMsg").textContent = "";
   }
   function editPaper(p) {
     if (!mayEdit(p)) { alert((p.teacher || "다른 선생님") + "이(가) 만든 시험지예요. 📄 복제해서 써 주세요."); return; }
@@ -1984,7 +2171,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     $("eStart").value = p.start || ""; $("eEnd").value = p.end || ""; $("eStatus").value = p.status; $("eShow").checked = !!p.show;
     (p.cfg.units || []).forEach(function (u) { SEL[u] = 1; }); (p.cfg.books || []).forEach(function (b) { SELB[b] = 1; }); EXCL = (p.cfg.exclude || []).slice();
     var ai = (p.cfg && p.cfg.ai) || {}; $("aiVar").value = String(ai.variant || 0); $("aiExtra").value = String(ai.extra || 0); $("aiFill").checked = ai.fill !== false;
-    passLoad(p.cfg && p.cfg.pass); omrLoad(p.cfg && p.cfg.omr); $("eKbd").checked = !!(p.cfg && p.cfg.kbd); locLoad(p.cfg && p.cfg.loc); ntLoad(p.cfg && p.cfg.notify); $("eSelf").checked = !!(p.cfg && p.cfg.self); $("ePerDay").value = p.cfg && p.cfg.self ? p.cfg.self.perDay : 3; $("ePlace").value = (p.cfg && p.cfg.place) || ""; PG = (p.cfg && p.cfg.grades) || []; secUi(p.cfg && p.cfg.sections, p.cfg); modeUi(); renderBooks(); vtUi(); placeUi(); tab("edit");
+    passLoad(p.cfg && p.cfg.pass); omrLoad(p.cfg && p.cfg.omr); $("eKbd").checked = !!(p.cfg && p.cfg.kbd); locLoad(p.cfg && p.cfg.loc); whenLoad(p.cfg && p.cfg.when); ntLoad(p.cfg && p.cfg.notify, p.kind, p.cfg && p.cfg.notifySms); $("eSelf").checked = !!(p.cfg && p.cfg.self); $("ePerDay").value = p.cfg && p.cfg.self ? p.cfg.self.perDay : 3; $("ePlace").value = (p.cfg && p.cfg.place) || ""; PG = (p.cfg && p.cfg.grades) || []; secUi(p.cfg && p.cfg.sections, p.cfg); modeUi(); renderBooks(); vtUi(); placeUi(); tab("edit");
     if (p.takers) $("saveMsg").innerHTML = '<span class="er">⚠ 이미 ' + p.takers + "명이 응시했어요. 범위·문항을 바꾸면 학생마다 시험지가 달라질 수 있어요.</span>";
   }
   function actbarH() { var a = document.querySelector(".actbar"); if (a) document.documentElement.style.setProperty("--abh", a.offsetHeight + "px"); }
@@ -2001,7 +2188,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     setRadio("mode", p.mode); setRadio("lv", String(["기본", "표준", "심화"].indexOf(p.level) + 1)); $("eCount").value = p.count; $("eMin").value = p.minutes; $("eShow").checked = !!p.show;
     (c.units || []).forEach(function (u) { SEL[u] = 1; }); (c.books || []).forEach(function (b) { SELB[b] = 1; }); EXCL = (c.exclude || []).slice();
     var ai = c.ai || {}; $("aiVar").value = String(ai.variant || 0); $("aiExtra").value = String(ai.extra || 0); $("aiFill").checked = ai.fill !== false;
-    passLoad(c.pass); omrLoad(c.omr); $("eKbd").checked = c.kbd !== false; locLoad(c.loc); ntLoad(c.notify); $("eSelf").checked = !!c.self; $("ePerDay").value = c.self ? c.self.perDay : 3; $("ePlace").value = c.place || ""; PG = (c.grades || []).slice(); secUi(c.sections, c);
+    passLoad(c.pass); omrLoad(c.omr); $("eKbd").checked = c.kbd !== false; locLoad(c.loc); whenLoad(c.when); ntLoad(c.notify, p.kind, c.notifySms); $("eSelf").checked = !!c.self; $("ePerDay").value = c.self ? c.self.perDay : 3; $("ePlace").value = c.place || ""; PG = (c.grades || []).slice(); secUi(c.sections, c);
     PV_SEED = String(c.seed || p.id).replace(/[^\w-]/g, ""); // 원본과 같은 문제
     $("eTitle").value = p.title + " (복제)"; titleTouched = true;
     $("editTitle").textContent = "새 시험지 · 📄 " + p.title + " 복제";
@@ -2040,6 +2227,15 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       $("fillBtn").style.display = empty.length && DATA.ai ? "" : "none";
       $("fillBtn").onclick = function () { fillAi(empty.map(function (s) { return s.u; })); };
       var lvN = ["", "쉬움", "보통", "어려움"];
+      // 🖨 이 미리보기 그대로 종이로 출력 (저장 안 한 시험지도 돼요)
+      $("pvInfo").innerHTML += ' <button type="button" class="sm" id="pvPrint" title="지금 보이는 문제 그대로 종이 시험지(머리말·1단/2단·정답지)로 출력해요">🖨 이대로 출력</button>';
+      $("pvPrint").onclick = function () {
+        var tg = tgtSend();
+        var draft = { title: $("eTitle").value.trim() || ($("eKind").value + " 시험지"), kind: $("eKind").value, cls: tg ? (tg.type === "all" ? "모든 학생" : tg.type === "grade" ? tg.grades.join("·") + " 전체" : tg.classes.join(", ")) : $("eCls").value, minutes: +$("eMin").value || 0, range: j.range, mode: mode(), sections: $("eKind").value === "반배정시험" ? secGet() : undefined, at: Date.now(),
+          items: j.items.map(function (q) { return { type: q.type, q: q.q, sub: q.sub, opts: q.opts, a: q.type === "multi" ? q.anss : q.ans, answer: q.answer, words: q.words, exp: q.exp, unit: q.unit, ch: q.ch, area: q.area, audio: q.audio ? 1 : 0, vt: !!q.vt }; }) };
+        try { localStorage.setItem("cm-print-draft", JSON.stringify(draft)); } catch (e) { alert("이 브라우저에 임시 저장을 못 했어요. 시험지를 저장한 뒤 시험지 목록의 🖨 출력을 써 주세요."); return; }
+        window.open("./paper-print.html?draft=1", "_blank");
+      };
       $("pv").innerHTML = '<div class="hint">초록 글씨가 정답이에요. 마음에 안 드는 문제는 <b>빼기</b>를 누른 뒤 다시 미리보기 하면 다른 문제로 바뀌어요.' + (EXCL.length ? " (뺀 문제 " + EXCL.length + "개 · <a href='#' id='unex'>모두 되살리기</a>)" : "") + "</div>" +
         j.items.map(function (q, i) {
           var body = '<div class="tg">' + esc(q.ch) + " › " + esc(q.unit) + '<span class="lv lv' + q.lv + '">' + lvN[q.lv] + "</span>" + (q.kind === "AI 변형" ? ' <span class="lv" style="background:#EFE6FF;color:#5B2DA0">🧠 AI 변형</span>' : q.ai ? ' <span class="lv" style="background:#EFE6FF;color:#5B2DA0">🧠 AI 새 문제</span>' : "") + (q.custom ? ' <span class="lv lv1">📁 직접 올림</span>' : "") + (q.vt ? ' <span class="lv lv1">📒 ' + esc(((DATA.vtypes || []).filter(function (t) { return t.id === q.vt; })[0] || {}).label || q.vt) + "</span>" : "") + "</div><div><b>" + fmt(q.q) + "</b></div>" + (q.sub ? '<div class="sb">' + fmt(q.sub) + "</div>" : "");
@@ -2147,7 +2343,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var OM = omrOn() ? omrParse($("eOmr").value) : null;
     if (OM && (!OM.items.length || OM.errs.length)) { $("saveMsg").innerHTML = '<span class="er">📝 OMR 정답표를 확인해 주세요. ' + esc(OM.errs.slice(0, 2).join(" / ")) + "</span>"; $("eOmr").focus(); return; }
     if (!OM && m === "fixed" && !units.length) { $("saveMsg").innerHTML = '<span class="er">출제할 과를 골라 주세요.</span>'; return; }
-    if (!OM && m === "choice" && !units.length && !books.length) { $("saveMsg").innerHTML = '<span class="er">학생이 고를 교재를 골라 주세요.</span>'; return; }
+    if (!OM && m === "choice" && !units.length && !books.length && !(EDIT && EDIT.auto)) { $("saveMsg").innerHTML = '<span class="er">학생이 고를 교재를 골라 주세요.</span>'; return; }
     if (!OM && vtNeed()) { $("saveMsg").innerHTML = '<span class="er">📒 단어 문제 유형을 하나 이상 체크해 주세요.</span>'; $("vtBox").scrollIntoView({ block: "center" }); return; }
     if (!OM && !countOk()) { $("saveMsg").innerHTML = '<span class="er">문항 수는 5~100 사이로 넣어 주세요.</span>'; $("eCount").focus(); return; }
     if ($("eStart").value && $("eEnd").value && $("eEnd").value < $("eStart").value) { $("saveMsg").innerHTML = '<span class="er">응시 마감일이 시작일보다 빨라요. 날짜를 확인해 주세요.</span>'; $("eEnd").focus(); return; }
@@ -2155,7 +2351,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       count: +$("eCount").value, minutes: +$("eMin").value, start: $("eStart").value, end: $("eEnd").value, show: $("eShow").checked, units: units, books: books, exclude: EXCL, reseed: RESEED, vtypes: vtSend(), ai: aiSend(), place: $("ePlace").value.trim(), sections: $("eKind").value === "반배정시험" ? secGet() : [], listen: $("eListen").value, audioDir: $("eAudio").value.trim(), grades: $("eKind").value === "반배정시험" ? PG.slice() : [], pass: passSend() };
     if (!paper.title) { autoTitle(); paper.title = $("eTitle").value; }
     paper.self = mode() === "choice" && $("eSelf").checked ? { perDay: +$("ePerDay").value || 0 } : null;
-    paper.kbd = $("eKbd").checked; paper.loc = locGet(); paper.notify = $("eNt").checked ? ((document.querySelector("input[name=ntHow]:checked") || {}).value || "each") : "";
+    paper.kbd = $("eKbd").checked; paper.loc = locGet(); paper.notify = $("eNt").checked ? ((document.querySelector("input[name=ntHow]:checked") || {}).value || "each") : ""; paper.notifySms = $("eNt").checked && $("eNtSms").checked; paper.when = whenGet();
+    if (paper.when && !paper.when.days.length && !paper.when.from && !paper.when.to) paper.when = null;
     if ($("eLocCode").checked && !/^\d{4,6}$/.test(paper.loc.code)) { $("saveMsg").innerHTML = '<span class="er">시작 코드는 숫자 4~6자리로 넣어 주세요.</span>'; return; }
     paper.omr = OM ? { text: $("eOmr").value } : null; if (OM) { paper.sections = []; paper.units = []; paper.mode = "fixed"; }
     if (paper.target && !tgtOk()) { $("saveMsg").innerHTML = '<span class="er">공통 시험을 볼 ' + ($("eTgt").value === "grade" ? "학년을" : "반을") + " 골라 주세요.</span>"; return; }
@@ -2207,12 +2404,24 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         units.push({ meta: meta, questions: qs, text: qs.length >= 2 ? "" : lines.join("\n"), raw: part.q.join("\n"), keyText: Object.keys(key).map(function (k) { return k + ". " + key[k]; }).join(" "), keyCount: Object.keys(key).length });
       }
       if (!units.length) { $("impMsg").innerHTML = '<span class="er">문제지 파일이 없어요. (정답지만 올리셨다면 문제지도 함께 올려 주세요)</span>'; return; }
-      IMP = units; renderImport();
+      IMP = IMP.filter(function (u) { return !u.saved; }).concat(units); renderImport(); // 저장 끝난 카드는 치우고, 아직 저장 안 한 것은 남겨요
       var nq = units.reduce(function (a, u) { return a + u.questions.length; }, 0);
       var nw = units.reduce(function (a, u) { return a + (u.vocab ? u.words.length : 0); }, 0);
       $("impMsg").innerHTML = '<span class="ok">읽었어요: ' + units.length + "개 자료" + (nq ? " · 문항 " + nq + "개" : "") + (nw ? " · 📒 단어 " + nw + "개" : "") + "</span>" + impQuick();
+      // 문제로 못 나눈 파일이 「단어 · 뜻」 목록이면 단어장으로 읽자고 알려 줘요
+      var wl = units.filter(function (u) { return !u.vocab && u.questions.length < 2 && u.text && P.quizletParse(u.text).words.length >= 5; })[0];
+      if (wl) { WORDISH = wl; if (units.length === 1) $("impMsg").innerHTML = ""; $("impMsg").innerHTML += '<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#EEF4FF;color:#1F3F7A">📒 <b>「' + esc(wl.meta.file) + "」은 문제가 아니라 단어 목록 같아요.</b> 단어 시험·단어 게임에 쓰려면 단어장으로 읽어 주세요. " + '<button type="button" class="sm" onclick="cmAsWords()">📒 단어장으로 읽기</button></div>'; }
     } catch (err) { $("impMsg").innerHTML = '<span class="er">파일을 읽지 못했어요: ' + esc(err.message) + "</span><br>한글(.hwp)이 안 읽히면 한글에서 <b>다른 이름으로 저장 → .hwpx 또는 PDF</b>로 저장해서 올려 주세요."; }
   }
+  var WORDISH = null;
+  window.cmAsWords = function () {
+    var u = WORDISH; if (!u) return; WORDISH = null;
+    IMP = IMP.filter(function (x) { return x !== u; }); renderImport(); $("impMsg").innerHTML = "";
+    $("qzText").value = u.text; cmImpPick("word", true); if (window.cmQzFrom) cmQzFrom(u.meta.file);
+    $("qzMsg").innerHTML = '<span class="ok">「' + esc(u.meta.file) + "」의 단어를 아래 칸에 넣었어요.</span> 단어장 이름을 확인하고 <b>📒 단어장으로 읽기</b>를 눌러 주세요.";
+    if (!$("qzBook").value.trim()) $("qzBook").value = String(u.meta.file || "").replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s*(day|unit|lesson)\s*\d+.*$/i, "").trim().slice(0, 60);
+    setTimeout(function () { $("qzBook").focus(); $("qzBook").select(); }, 400);
+  };
   // 읽은 뒤 바로 옆에: 👀 확인하러 가기 · 💾 바로 저장 (아래 카드의 저장 버튼을 대신 눌러요)
   function impQuick() {
     return ' <span class="row" style="display:inline-flex;gap:6px;margin:4px 0 0 6px;vertical-align:middle"><button type="button" class="sm sub" onclick="cmImpGo(0)">👀 확인하러 가기 ↓</button><button type="button" class="sm" onclick="cmImpGo(1)">💾 바로 저장' + (IMP.length > 1 ? " (" + IMP.length + "개 모두)" : "") + "</button></span>";
@@ -2224,6 +2433,42 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     if (!b) { if (first) first.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     b.scrollIntoView({ behavior: "smooth", block: "center" }); // 저장 결과 글씨가 저장 버튼 바로 옆에 나와요
     setTimeout(function () { b.click(); }, 350);
+  };
+  // 맨 위 「무엇을 올릴까요?」: 고른 방법의 카드만 보여요 (마지막에 고른 것을 기억)
+  var IMP_K = "";
+  window.cmImpPick = function (k, scroll) {
+    if (!document.querySelector('#v-import .icard[data-ik="' + k + '"]')) k = "";
+    IMP_K = k; lsSet("cm-imp-k", k);
+    Array.prototype.forEach.call(document.querySelectorAll("#impHome .itile"), function (t) { t.classList.toggle("on", t.getAttribute("data-ik") === k); });
+    Array.prototype.forEach.call(document.querySelectorAll("#v-import .icard"), function (c) { c.style.display = c.getAttribute("data-ik") === k ? "" : "none"; });
+    $("impPick").style.display = k ? "none" : "";
+    if (k === "word" && window.cmQzCheck && DATA && DATA.catalog) cmQzCheck();
+    var c = k && document.querySelector('#v-import .icard[data-ik="' + k + '"]');
+    if (c && scroll) setTimeout(function () { c.scrollIntoView({ behavior: "smooth", block: "start" }); var f = c.querySelector("input:not([type=file]):not([type=checkbox]),select,textarea"); if (f && !f.value && k === "word") f.focus({ preventScroll: true }); }, 30);
+  };
+  window.cmGoImport = function (k) { var t = document.querySelector('.tab[data-tab="import"]'); if (t) t.click(); cmImpPick(k, true); };
+  Array.prototype.forEach.call(document.querySelectorAll("#impHome .itile"), function (t) { t.onclick = function () { cmImpPick(t.getAttribute("data-ik"), true); }; });
+  cmImpPick(lsGet("cm-imp-k"), false);
+  // 아래에 붙는 저장 줄: 읽은 자료가 있으면 늘 화면 아래에 보여요
+  function impBar() {
+    var bar = $("impBar"); if (!bar) return;
+    document.body.classList.toggle("impOn", IMP.length > 0);
+    if (!IMP.length) { bar.style.display = "none"; return; }
+    var left = IMP.filter(function (u) { return !u.saved; }).length, nw = 0, nq = 0;
+    IMP.forEach(function (u) { if (u.vocab) nw += u.words.length; else nq += u.questions.filter(function (q) { return !q.off; }).length; });
+    bar.style.display = "";
+    $("impBarTxt").innerHTML = (left ? "📥 읽은 자료 <b>" + IMP.length + "개</b>" : "✅ <b>" + IMP.length + "개 모두 저장했어요</b>") + (nw ? " · 단어 " + nw : "") + (nq ? " · 문항 " + nq : "") + (left && left < IMP.length ? " · 남은 것 " + left + "개" : "") + (left ? ' <span class="lg" style="opacity:.85">— 확인하고 저장해 주세요</span>' : "");
+    $("impBarSave").style.display = left ? "" : "none"; $("impBarSave").textContent = "💾 " + (left > 1 ? left + "개 모두 " : "") + "저장";
+    $("impBarSee").style.display = left ? "" : "none";
+    $("impBarClr").textContent = left ? "✕ 비우기" : "✕ 닫고 새로 올리기";
+  }
+  $("impBarSee").onclick = function () { var c = $("impUnits").querySelector(".card[data-u]"); for (var i = 0; i < IMP.length; i++) if (!IMP[i].saved) { c = $("impUnits").querySelector('.card[data-u="' + i + '"]') || c; break; } if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("impBarSave").onclick = function () { cmImpGo(1); };
+  $("impBarClr").onclick = function () {
+    var left = IMP.filter(function (u) { return !u.saved; }).length;
+    if (left && !confirm("아직 저장하지 않은 자료 " + left + "개가 있어요. 비울까요?\n(이미 저장한 자료는 그대로 남아요)")) return;
+    IMP = []; renderImport(); if (window.cmQzCheck) cmQzCheck(); $("impMsg").innerHTML = ""; $("qzMsg").innerHTML = ""; if ($("mkMsg")) $("mkMsg").innerHTML = "";
+    $("impHome").scrollIntoView({ behavior: "smooth", block: "start" });
   };
   var TYPES = { mc: "객관식", multi: "모두 고르기", short: "서술형(직접 쓰기)", arrange: "배열" };
   // ---------- 🎧 듣기 문제 만들기 ----------
@@ -2470,18 +2715,70 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var a = $("qzBm"); a.href = "javascript:" + encodeURIComponent(bm);
     a.onclick = function (e) { e.preventDefault(); alert("이 버튼은 누르는 게 아니라 브라우저 북마크바로 끌어다 놓는 버튼이에요.\n북마크바에 놓은 뒤, Quizlet 세트 화면에서 그 북마크를 누르세요."); };
     $("qzBook").value = lsGet("cm-qz-book");
+    // Day 이름 이어 가기: 이미 저장한 단어장이면 마지막 Day 다음부터, 읽고 나면 다음 Day로
+    var qzDayTouched = false;
+    $("qzDay").oninput = function () { qzDayTouched = true; $("qzDayHint").textContent = ""; };
+    function dayPlus(name, k) { var m = String(name || "").match(/^(.*?)(\d+)\s*$/); if (!m) return ""; return m[1] + ("000" + (+m[2] + k)).slice(-Math.max(2, m[2].length)); }
+    function bookDays(book) { // 저장한 Day + 지금 읽어 둔 Day 중 가장 큰 번호
+      var best = null, see = function (name) { var m = String(name || "").match(/(\d+)\s*$/); if (m && (!best || +m[1] > best.n)) best = { n: +m[1], name: name }; };
+      (DATA.catalog || []).forEach(function (b) { if (b.custom && b.name.replace(/^📁 /, "") === book) b.chapters.forEach(function (c) { if (c.units.some(function (u) { return u.v; })) see(c.name); }); });
+      IMP.forEach(function (u) { if (u.vocab && u.meta.book === book) see(u.meta.chapter); });
+      return best;
+    }
+    function qzBookCheck() {
+      if (qzDayTouched) return;
+      var book = $("qzBook").value.trim(), last = book ? bookDays(book) : null, h = $("qzDayHint");
+      if (!last) { $("qzDay").value = "Day 01"; h.textContent = ""; return; }
+      var nx = dayPlus(last.name, 1); $("qzDay").value = nx;
+      h.innerHTML = "「" + esc(last.name) + "」까지 있어요 → <b>" + esc(nx) + "</b>부터 이어요";
+    }
+    window.cmQzCheck = qzBookCheck;
+    function qzDayFromName(n) { var fd = String(n || "").match(/(day|unit|lesson)[\s_-]*0?(\d{1,3})/i); if (!fd) return; $("qzDay").value = fd[1][0].toUpperCase() + fd[1].slice(1).toLowerCase() + " " + ("0" + fd[2]).slice(-2); qzDayTouched = true; $("qzDayHint").textContent = "파일 이름에서 읽었어요"; }
+    window.cmQzFrom = function (name) { qzSrc = name || ""; qzDayFromName(name); };
+    $("qzBook").onchange = qzBookCheck; $("qzBook").onblur = qzBookCheck;
+    // 📎 단어 파일: 단어장 양식이면 그대로 카드로, 아니면 단어·뜻 글로 바꿔 칸에 넣고 읽어요
+    var qzSrc = "", wd = $("wDrop"), wf = $("wFiles");
+    wd.onclick = function () { wf.click(); };
+    wd.ondragover = function (e) { e.preventDefault(); wd.classList.add("on"); };
+    wd.ondragleave = function () { wd.classList.remove("on"); };
+    wd.ondrop = function (e) { e.preventDefault(); wd.classList.remove("on"); wordFile(e.dataTransfer.files[0]); };
+    wf.onchange = function () { wordFile(this.files[0]); this.value = ""; };
+    $("qzText").addEventListener("input", function () { if (!this.value.trim()) qzSrc = ""; });
+    async function wordFile(f) {
+      if (!f) return; var m = $("qzMsg"); m.textContent = "「" + f.name + "」 읽는 중…";
+      try {
+        var r = await window.ImportParser.wordFile(f), book = $("qzBook").value.trim(), g = $("qzGrade").value;
+        if (r.units && r.units.length) {
+          r.units.forEach(function (u) { if (book && !u.meta.bookFromCol) u.meta.book = book; if (g) u.meta.grade = g; });
+          IMP = IMP.filter(function (u) { return !u.saved; }); var n0 = IMP.length, nw = r.units.reduce(function (a, u) { return a + u.words.length; }, 0); IMP = IMP.concat(r.units); renderImport(); qzDayTouched = false; qzBookCheck();
+          var c0 = $("impUnits").querySelector('.card[data-u="' + n0 + '"]'); if (c0) c0.scrollIntoView({ behavior: "smooth", block: "start" });
+          m.innerHTML = '<span class="ok">📒 단어장 양식에서 단어 ' + nw + "개 → " + r.units.length + "개 묶음으로 읽었어요 ✓ 아래에서 확인하고 💾 저장하세요.</span>"; return;
+        }
+        var text = String(r.text || "").trim();
+        if (!text) { m.innerHTML = '<span class="er">파일에서 글을 찾지 못했어요.</span> 엑셀에서 단어·뜻 칸을 복사해 아래 칸에 붙여넣어 보세요.'; return; }
+        $("qzText").value = text; qzSrc = f.name;
+        qzDayFromName(f.name); // 파일 이름에 Day 3이 있으면 그 Day로
+        if (!book) {
+          $("qzBook").value = f.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s*(day|unit|lesson)\s*\d+.*$/i, "").trim().slice(0, 60);
+          $("qzBook").focus(); $("qzBook").select();
+          m.innerHTML = '<span class="ok">파일 내용을 아래 칸에 넣었어요.</span> 단어장 이름이 맞는지 확인하고 <b>📒 단어장으로 읽기</b>를 눌러 주세요.'; return;
+        }
+        $("qzGo").click();
+      } catch (err) { m.innerHTML = '<span class="er">파일을 읽지 못했어요: ' + esc(err.message) + "</span> 엑셀에서 단어·뜻 칸을 복사해 아래 칸에 붙여넣어도 돼요."; }
+    }
     $("qzGo").onclick = function () {
       var P = window.ImportParser, text = $("qzText").value, m = $("qzMsg");
       if (!text.trim()) { m.innerHTML = '<span class="er">붙여 넣은 글이 없어요.</span>'; return; }
-      var book = $("qzBook").value.trim(); if (!book) { m.innerHTML = '<span class="er">교재(단어장 이름)를 써 주세요.</span>'; $("qzBook").focus(); return; }
-      var r = P.quizletUnits(text, { book: book, day: $("qzDay").value, per: +$("qzPer").value, grade: $("qzGrade").value });
+      var book = $("qzBook").value.trim(); if (!book) { m.innerHTML = '<span class="er">맨 위 「단어장 이름」을 써 주세요.</span> (예: 능률 VOCA 중등 기본)'; $("qzBook").focus(); return; }
+      var r = P.quizletUnits(text, { book: book, day: $("qzDay").value, per: +$("qzPer").value, grade: $("qzGrade").value, file: qzSrc || "붙여넣은 단어" });
       if (!r.words) { m.innerHTML = '<span class="er">단어·뜻 짝을 찾지 못했어요.</span> 한 줄에 「단어 [탭] 뜻」, 또는 영어 줄 다음 한글 줄로 되어 있는지 확인해 주세요.'; return; }
       lsSet("cm-qz-book", book);
-      var n0 = IMP.length; IMP = IMP.concat(r.units); renderImport();
+      IMP = IMP.filter(function (u) { return !u.saved; }); var n0 = IMP.length; IMP = IMP.concat(r.units); renderImport();
+      qzDayTouched = false; qzBookCheck(); // 다음에 읽는 단어는 다음 Day로
       var c = $("impUnits").querySelectorAll('.card[data-u="' + n0 + '"]')[0]; if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
       m.innerHTML = '<span class="ok">단어 ' + r.words + "개 → " + r.units.length + "개 묶음으로 읽었어요 ✓</span>" + (r.dup.length ? " · 겹친 단어 " + r.dup.length + "개 뺐어요" : "") +
         (r.skipped.length ? '<br><span class="er">못 읽은 줄 ' + r.skipped.length + "개</span>: " + r.skipped.slice(0, 5).map(function (x) { return "「" + esc(String(x).slice(0, 40)) + "」"; }).join(" ") + (r.skipped.length > 5 ? " …" : "") + " — 필요하면 고쳐서 다시 읽어 주세요." : "");
-      $("qzText").value = "";
+      $("qzText").value = ""; qzSrc = "";
     };
   })();
   // ---------- 🧠 문맥 5지선다 (AI) ----------
@@ -2531,10 +2828,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var sel = $("mkLoadSel"), books = (DATA.catalog || []).filter(function (b) { return b.custom; });
     $("bookList").innerHTML = books.map(function (b) { return '<option value="' + esc(b.name.replace(/^📁 /, "")) + '">'; }).join("");
     ctxFill();
-    sel.innerHTML = '<option value="">— 저장한 자료 불러와 고치기 —</option>' + books.map(function (b) {
+    sel.innerHTML = '<option value="">— 저장한 자료 고르기 —</option>' + books.map(function (b) {
       var opts = []; b.chapters.forEach(function (c) { c.units.forEach(function (u) { if (!u.v) opts.push('<option value="' + esc(u.id) + '">' + esc(c.name + " › " + u.name + " (" + u.n + "문항)") + "</option>"); }); });
       return opts.length ? '<optgroup label="' + esc(b.name) + '">' + opts.join("") + "</optgroup>" : "";
     }).join("");
+    if (window.cmQzCheck) cmQzCheck();
   }
   $("mkBlank").onclick = function () { mkAdd({ manual: true, meta: mkMeta(), questions: [blankQ()], text: "", raw: "" }); };
   $("mkPasteOpen").onclick = function () { var p = $("mkPaste"); p.style.display = p.style.display === "none" ? "" : "none"; if (p.style.display === "") $("mkText").focus(); };
@@ -2556,14 +2854,20 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     Array.prototype.forEach.call($("impUnits").querySelectorAll(".card[data-u]"), function (c) { if (c.__sync) c.__sync(); }); // 다시 그리기 전에 손본 내용 보존
     var areas = ["문법", "구문", "독해", "교과서", "어휘", "듣기", "기타"], grades = ["", "초등", "중1", "중2", "중3", "고등"];
     var VLAB = { w: "단어", pos: "품사", m: "뜻", ex: "예문", exk: "해석", def: "영영정의", syn: "동의어", ant: "반의어" };
+    function sameKey(a) { return [a.book, a.chapter, a.unit].map(function (x) { return String(x || "").trim(); }).join("|"); }
     function vocabCard(u, ui) {
+      var key = sameKey(u.meta), twin = !u.saved && IMP.some(function (o, oi) { return oi !== ui && !o.saved && o.vocab && sameKey(o.meta) === key; });
+      var old = !u.saved && (DATA.catalog || []).some(function (b) { return b.custom && b.name.replace(/^📁 /, "") === u.meta.book && b.chapters.some(function (c) { return c.name === u.meta.chapter && c.units.some(function (x) { return x.v && x.name === u.meta.unit; }); }); });
       var has = function (k) { return u.words.filter(function (x) { return x[k]; }).length; }, n = u.words.length, miss = ["m", "ex", "def", "syn", "ant"].filter(function (k) { return has(k) < n; });
       return '<div class="card" data-u="' + ui + '" data-vocab="1"><h2>📒 ' + (u.drive ? "📂 " : "") + esc(u.meta.file || "단어장") + " · 단어 " + n + "개</h2>" +
-        '<div class="grid"><div><label class="l">교재(단어장 이름)</label><input data-m="book" value="' + esc(u.meta.book) + '"></div>' +
-        '<div><label class="l">단원 (Day·Unit)</label><input data-m="chapter" value="' + esc(u.meta.chapter) + '"></div>' +
-        '<div><label class="l">과 이름</label><input data-m="unit" value="' + esc(u.meta.unit) + '"></div>' +
-        '<div><label class="l">영역</label><select data-m="area">' + areas.map(function (a) { return "<option" + (a === (u.meta.area || "어휘") ? " selected" : "") + ">" + a + "</option>"; }).join("") + "</select></div>" +
+        '<div class="grid"><div><label class="l">단어장 이름</label><input data-m="book" list="bookList" value="' + esc(u.meta.book) + '"></div>' +
+        '<div><label class="l">Day (Unit)</label><input data-m="chapter" value="' + esc(u.meta.chapter) + '"></div>' +
         '<div><label class="l">학년</label><select data-m="grade">' + grades.map(function (g) { return '<option value="' + g + '"' + (g === (u.meta.grade || "") ? " selected" : "") + ">" + (g || "고르지 않음") + "</option>"; }).join("") + "</select></div></div>" +
+        '<details style="margin:4px 0 0"><summary class="hint" style="cursor:pointer;margin:0">그 밖의 설정 (과 이름 · 영역) — 보통은 그대로 두세요</summary><div class="grid" style="margin-top:6px">' +
+        '<div><label class="l">과 이름</label><input data-m="unit" value="' + esc(u.meta.unit) + '"></div>' +
+        '<div><label class="l">영역</label><select data-m="area">' + areas.map(function (a) { return "<option" + (a === (u.meta.area || "어휘") ? " selected" : "") + ">" + a + "</option>"; }).join("") + "</select></div></div></details>" +
+        (twin ? '<p class="er" style="margin:6px 0">⚠ 아래(또는 위)에 <b>단어장 이름·Day가 똑같은 카드</b>가 또 있어요. 그대로 저장하면 나중 것이 앞의 것을 덮어써요 → 「Day (Unit)」 칸을 바꿔 주세요.</p>' : "") +
+        (old && !twin ? '<p class="hint" style="margin:6px 0;color:#9A5B00">ⓘ 「' + esc(u.meta.book) + " › " + esc(u.meta.chapter) + "」는 이미 저장돼 있어요. 저장하면 <b>새 내용으로 바뀌어요</b>. (새 Day로 넣으려면 「Day (Unit)」 칸을 바꿔 주세요)</p>" : "") +
         '<div class="chips2">' + ["m", "ex", "def", "syn", "ant"].map(function (k) { var h = k === "syn" ? u.words.filter(function (x) { return x.syn || x.ant; }).length : has(k); return k === "ant" ? "" : '<span class="pill' + (h === n ? " go" : h ? "" : " end") + '">' + (k === "syn" ? "동의어·반의어" : VLAB[k]) + " " + h + "/" + n + "</span>"; }).join("") + "</div>" +
         (miss.length ? '<p class="hint">빈 칸이 있으면 그 유형은 그 단어에서 빠져요. ' + (DATA.ai ? "<b>🧠 빈 칸 AI로 채우기</b>로 예문·해석·영영정의·동의어·반의어를 채울 수 있어요. (AI가 쓴 내용은 꼭 훑어보세요)" : "엑셀에서 채워서 다시 올려도 돼요.") + "</p>" : "") +
         '<div class="row" style="margin-top:8px">' + (DATA.ai && miss.length ? '<button class="sm sub" data-act="vfill">🧠 빈 칸 AI로 채우기</button>' : "") + '<button data-act="save">💾 단어장 저장 (문제 자동 생성)</button>' + (DATA.ai ? '<button class="sm sub" data-act="ctx">🧠 문맥 5지선다 만들기 (AI)</button><button class="sm sub" data-act="spellmc">🔤 철자 고르기 만들기 (AI)</button>' : "") + '<span class="msg" data-msg style="margin:0"></span></div>' +
@@ -2589,6 +2893,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     }).join("");
     Array.prototype.forEach.call($("impUnits").querySelectorAll(".card[data-u]"), function (c) { if (c.getAttribute("data-vocab")) bindVocab(c); else bindUnit(c); });
     if ($("bulkSave")) bindBulk();
+    impBar();
   }
   // 📒 단어장 카드: 이름 고치기 · AI로 빈 칸 채우기 · 저장(서버가 8가지 유형 문항을 만들어요)
   function bindVocab(card) {
@@ -2621,7 +2926,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       return post({ action: "t_import_save", meta: u.meta, words: u.words, drive: u.drive || [] }).then(function (j) {
         btn.disabled = false;
         if (!j.ok) { msg.innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return { ok: false, why: j.msg }; }
-        DATA.catalog = j.catalog || DATA.catalog; u.saved = true; u.uid = j.uid; if (u.manual && u.meta.book) lsSet("cm-mk-book", u.meta.book); mkFill();
+        DATA.catalog = j.catalog || DATA.catalog; u.saved = true; u.uid = j.uid; if (u.manual && u.meta.book) lsSet("cm-mk-book", u.meta.book); mkFill(); impBar();
         var t = (j.vocab && j.vocab.types) || {}, lab = {}; (DATA.vtypes || []).forEach(function (x) { lab[x.id] = x.label; });
         msg.innerHTML = '<span class="ok">저장했어요 ✓ 단어 ' + (j.vocab ? j.vocab.words : "") + "개로 문제 " + j.n + "개를 만들었어요</span>" + (j.vocab && j.vocab.words < 5 ? ' <span class="hint" style="margin:0">(단어가 5개보다 적으면 고르기 문제의 보기가 줄거나 빠져요. 같은 Day에 단어를 더 넣으면 좋아요)</span>' : "") + " · " + Object.keys(t).map(function (k) { return esc(lab[k] || k) + " " + t[k]; }).join(" · ") + ' · <a href="' + esc(j.url) + '" target="_blank">노션</a>';
         return { ok: true, n: j.n };
@@ -2757,7 +3062,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       return post({ action: "t_import_save", meta: u.meta, questions: qs.filter(function (q) { return bad.indexOf(q) < 0; }), text: u.text || "", replace: card.querySelector("[data-replace]").checked, drive: u.drive || [] }).then(function (j) {
         btn.disabled = false;
         if (!j.ok) { msg.innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return { ok: false, why: j.msg || "저장 실패" }; }
-        DATA.catalog = j.catalog || DATA.catalog; u.saved = true; if (u.manual && u.meta.book) lsSet("cm-mk-book", u.meta.book); mkFill();
+        DATA.catalog = j.catalog || DATA.catalog; u.saved = true; if (u.manual && u.meta.book) lsSet("cm-mk-book", u.meta.book); mkFill(); impBar();
         msg.innerHTML = '<span class="ok">저장했어요 ✓ 이 과의 문항 ' + j.n + "개" + (j.skipped && j.skipped.length ? " (건너뜀 " + j.skipped.length + "개)" : "") + (bad.length ? " (정답 없는 " + bad.length + "개는 뺐어요)" : "") + '</span> · <a href="' + esc(j.url) + '" target="_blank">노션</a> · 이제 <b>➕ 새 시험지</b>의 출제 범위에 📁 ' + esc(u.meta.book) + "로 보여요.";
         return { ok: true, n: j.n, dropped: bad.length };
       });
