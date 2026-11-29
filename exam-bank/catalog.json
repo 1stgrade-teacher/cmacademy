@@ -1,5 +1,5 @@
 {
- "built": "2026-11-29T13:54:53.041Z",
+ "built": "2026-11-29T23:30:19.305Z",
  "books": [
   {
    "id": "b3f6961d3",
@@ -3628,352 +3628,452 @@
    ]
   },
   {
-   "id": "bdff58c1a",
+   "id": "b46e49c1a",
    "area": "구문",
    "grade": "중등",
    "name": "플러스구문 Basic",
    "path": "구문/plus-syntax-basic",
-   "n": 348,
+   "n": 692,
+   "chapters": [
+    {
+     "key": "chapter01",
+     "name": "Chapter 1 문장의 기본 구조와 동사",
+     "units": [
+      {
+       "id": "u06341166",
+       "name": "U01 주어+동사",
+       "n": 12,
+       "lv": 1.7
+      },
+      {
+       "id": "ud4e7cc53",
+       "name": "U02 주어+동사+보어",
+       "n": 13,
+       "lv": 1.6
+      },
+      {
+       "id": "u66d06efe",
+       "name": "U03 주어+동사+목적어",
+       "n": 13,
+       "lv": 1.6
+      },
+      {
+       "id": "u1b5c022f",
+       "name": "U04 주어+동사+간접목적어+직접목적어",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u71ad4b5d",
+       "name": "U05 주어+동사+목적어+보어",
+       "n": 13,
+       "lv": 1.7
+      }
+     ]
+    },
+    {
+     "key": "chapter02",
+     "name": "Chapter 2 동사를 통해 드러나는 시제",
+     "units": [
+      {
+       "id": "u045142ef",
+       "name": "U06 현재시제가 나타내는 때·의미",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u41b0493e",
+       "name": "U07 과거시제·미래시제",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u32690052",
+       "name": "U08 현재진행형이 나타내는 때·의미",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "u7c8e8dc8",
+       "name": "U09 과거진행형·미래진행형",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "ubbceafae",
+       "name": "U10 현재완료형의 개념과 의미",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter03",
+     "name": "Chapter 3 동사에 의미를 더하는 조동사",
+     "units": [
+      {
+       "id": "u4dbf0014",
+       "name": "U11 can / may",
+       "n": 13,
+       "lv": 1.6
+      },
+      {
+       "id": "u2c93f2cf",
+       "name": "U12 must / should",
+       "n": 12,
+       "lv": 1.7
+      },
+      {
+       "id": "uaf85481c",
+       "name": "U13 will / would / used to",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "ua23b7459",
+       "name": "U14 조동사 + have p.p.",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter04",
+     "name": "Chapter 4 주어와 동사의 관계를 보여주는 태",
+     "units": [
+      {
+       "id": "u66717621",
+       "name": "U15 주어가 동작을 받는 표현, be p.p.",
+       "n": 11,
+       "lv": 1.7
+      },
+      {
+       "id": "u7306ec05",
+       "name": "U16 시제 형태에 주의할 수동태",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u20a31be5",
+       "name": "U17 주의해야 할 수동태",
+       "n": 11,
+       "lv": 1.7
+      },
+      {
+       "id": "u756c929a",
+       "name": "U18 주어+be p.p.+목적어",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "uac3c1b3a",
+       "name": "U19 주어+be p.p.+명사/형용사 보어",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter05",
+     "name": "Chapter 5 명사 역할을 하는 to-v, v-ing",
+     "units": [
+      {
+       "id": "uec4afe0c",
+       "name": "U20 주어로 쓰이는 to-v와 v-ing",
+       "n": 13,
+       "lv": 1.5
+      },
+      {
+       "id": "u8ca8604a",
+       "name": "U21 목적어로 쓰이는 to-v와 v-ing I",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "u3de4e843",
+       "name": "U22 목적어로 쓰이는 to-v와 v-ing II",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u4641e0b0",
+       "name": "U23 주어를 보충 설명하는 to-v와 v-ing",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u28f8b3f2",
+       "name": "U24 의문사+to-v",
+       "n": 13,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter06",
+     "name": "Chapter 6 명사를 수식하는 to-v, v-ing, p.p.",
+     "units": [
+      {
+       "id": "u181ee2d1",
+       "name": "U25 명사를 수식하는 to-v",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u1545ce94",
+       "name": "U26 명사를 수식하는 v-ing, p.p.",
+       "n": 11,
+       "lv": 1.9
+      },
+      {
+       "id": "u0c588f93",
+       "name": "U27 감정을 나타내는 v-ing, p.p.",
+       "n": 13,
+       "lv": 1.5
+      },
+      {
+       "id": "u81669601",
+       "name": "U28 목적어를 보충 설명하는 to-v, v, v-ing, p.p.",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter07",
+     "name": "Chapter 7 부사 역할을 하는 to-v / 분사구문",
+     "units": [
+      {
+       "id": "u6f79d388",
+       "name": "U29 부사 역할을 하는 to-v의 해석 I",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u8cbd74aa",
+       "name": "U30 부사 역할을 하는 to-v의 해석 II",
+       "n": 12,
+       "lv": 1.7
+      },
+      {
+       "id": "u79f6674c",
+       "name": "U31 분사구문의 해석",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u53ed62f2",
+       "name": "U32 주의할 분사구문의 형태",
+       "n": 12,
+       "lv": 1.9
+      }
+     ]
+    },
+    {
+     "key": "chapter08",
+     "name": "Chapter 8 주어/목적어/보어로 쓰이는 명사절",
+     "units": [
+      {
+       "id": "u9c2c9468",
+       "name": "U33 that절",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u64ee3c18",
+       "name": "U34 whether/if절",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "uae2adf9f",
+       "name": "U35 의문사절 I",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "ud108de3a",
+       "name": "U36 의문사절 II",
+       "n": 12,
+       "lv": 1.7
+      }
+     ]
+    },
+    {
+     "key": "chapter09",
+     "name": "Chapter 9 관계사절 I",
+     "units": [
+      {
+       "id": "ud7c8f4cc",
+       "name": "U37 주격 관계대명사 who, which, that",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "u9d8049f0",
+       "name": "U38 목적격 관계대명사 who(m), which, that",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u2654ae1a",
+       "name": "U39 관계대명사 whose",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u948a8bd6",
+       "name": "U40 전치사 + 관계대명사",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u5d142490",
+       "name": "U41 관계부사 when, where, why, how",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter10",
+     "name": "Chapter 10 관계사절 II·부사절",
+     "units": [
+      {
+       "id": "uf24c9af1",
+       "name": "U42 콤마(,) 뒤의 관계대명사절",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "u29f2ee46",
+       "name": "U43 콤마(,) 뒤의 관계부사절",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u6be228bf",
+       "name": "U44 관계대명사 what",
+       "n": 12,
+       "lv": 1.6
+      },
+      {
+       "id": "ucf57bf2b",
+       "name": "U45 시간/조건의 부사절",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "u22293aba",
+       "name": "U46 원인/목적/결과의 부사절",
+       "n": 12,
+       "lv": 1.7
+      },
+      {
+       "id": "u77d2a17d",
+       "name": "U47 대조의 부사절",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter11",
+     "name": "Chapter 11 부정/비교/가정법",
+     "units": [
+      {
+       "id": "u6b7cee02",
+       "name": "U48 부정구문",
+       "n": 13,
+       "lv": 1.7
+      },
+      {
+       "id": "u4d7896d6",
+       "name": "U49 비교구문 I",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "ued1e5f5d",
+       "name": "U50 비교구문 II",
+       "n": 12,
+       "lv": 1.7
+      },
+      {
+       "id": "u8ef9f5e0",
+       "name": "U51 가정법",
+       "n": 12,
+       "lv": 1.8
+      }
+     ]
+    },
+    {
+     "key": "chapter12",
+     "name": "Chapter 12 it/특수 구문",
+     "units": [
+      {
+       "id": "u27e8d021",
+       "name": "U52 it I",
+       "n": 13,
+       "lv": 1.6
+      },
+      {
+       "id": "u4b2dc41d",
+       "name": "U53 it II",
+       "n": 13,
+       "lv": 1.8
+      },
+      {
+       "id": "u5d98d11f",
+       "name": "U54 도치구문",
+       "n": 12,
+       "lv": 1.8
+      },
+      {
+       "id": "ue2696718",
+       "name": "U55 생략/공통구문",
+       "n": 11,
+       "lv": 1.8
+      },
+      {
+       "id": "ud89ecad5",
+       "name": "U56 삽입/동격구문",
+       "n": 11,
+       "lv": 1.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b91f6e220",
+   "area": "구문",
+   "grade": "중등",
+   "name": "플러스구문 Buildup",
+   "path": "구문/plus-syntax-buildup",
+   "n": 34,
    "chapters": [
     {
      "key": "_",
      "name": "단원",
      "units": [
       {
-       "id": "ub62bf312",
-       "name": "플러스구문 Start UNIT 01 — Syntax",
-       "n": 12,
-       "lv": 1.7
+       "id": "u4d356ec1",
+       "name": "플러스구문 Build-up UNIT 01 — Syntax",
+       "n": 10,
+       "lv": 1.4
       },
       {
-       "id": "u443363dd",
-       "name": "플러스구문 Start UNIT 02 — Syntax",
-       "n": 13,
-       "lv": 1.6
-      },
-      {
-       "id": "u3a9a6b3e",
-       "name": "플러스구문 Start UNIT 03 — Syntax",
-       "n": 13,
-       "lv": 1.6
-      },
-      {
-       "id": "u93a5e5ad",
-       "name": "플러스구문 Start UNIT 04 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "ud1e12f05",
-       "name": "플러스구문 Start UNIT 05 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "u1fbe3df6",
-       "name": "플러스구문 Start UNIT 06 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "uabbca2cf",
-       "name": "플러스구문 Start UNIT 07 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "uebb59db9",
-       "name": "플러스구문 Start UNIT 08 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u87efa8f2",
-       "name": "플러스구문 Start UNIT 09 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "ue1afa1e7",
-       "name": "플러스구문 Start UNIT 10 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u2363b312",
-       "name": "플러스구문 Start UNIT 11 — Syntax",
-       "n": 13,
-       "lv": 1.6
-      },
-      {
-       "id": "u237fe3f4",
-       "name": "플러스구문 Start UNIT 12 — Syntax",
-       "n": 12,
-       "lv": 1.7
-      },
-      {
-       "id": "u8467deeb",
-       "name": "플러스구문 Start UNIT 13 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "uc7c82137",
-       "name": "플러스구문 Start UNIT 14 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u0dc6ea85",
-       "name": "플러스구문 Start UNIT 15 — Syntax",
+       "id": "u79f9c660",
+       "name": "플러스구문 Build-up UNIT 02 — Syntax",
        "n": 11,
        "lv": 1.7
       },
       {
-       "id": "u9423dccd",
-       "name": "플러스구문 Start UNIT 16 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u07a472bd",
-       "name": "플러스구문 Start UNIT 17 — Syntax",
-       "n": 11,
-       "lv": 1.7
-      },
-      {
-       "id": "u4b0cc4e6",
-       "name": "플러스구문 Start UNIT 18 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u7d5a4dbb",
-       "name": "플러스구문 Start UNIT 19 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "uaebda8cf",
-       "name": "플러스구문 Start UNIT 20 — Syntax",
-       "n": 13,
-       "lv": 1.5
-      },
-      {
-       "id": "u176b6b6e",
-       "name": "플러스구문 Start UNIT 21 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u38c10b6b",
-       "name": "플러스구문 Start UNIT 22 — Syntax",
+       "id": "u62d06ab6",
+       "name": "플러스구문 Build-up UNIT 03 — Syntax",
        "n": 13,
        "lv": 1.7
-      },
-      {
-       "id": "u4175843c",
-       "name": "플러스구문 Start UNIT 23 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "u90887287",
-       "name": "플러스구문 Start UNIT 24 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u6d358bd5",
-       "name": "플러스구문 Start UNIT 25 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "ucc011b1a",
-       "name": "플러스구문 Start UNIT 26 — Syntax",
-       "n": 11,
-       "lv": 1.9
-      },
-      {
-       "id": "u490341d1",
-       "name": "플러스구문 Start UNIT 27 — Syntax",
-       "n": 13,
-       "lv": 1.5
-      },
-      {
-       "id": "u8429538d",
-       "name": "플러스구문 Start UNIT 28 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u6851014c",
-       "name": "플러스구문 Start UNIT 29 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u22d46cd8",
-       "name": "플러스구문 Start UNIT 30 — Syntax",
-       "n": 12,
-       "lv": 1.7
-      },
-      {
-       "id": "ud1693666",
-       "name": "플러스구문 Start UNIT 31 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u6f99ec58",
-       "name": "플러스구문 Start UNIT 32 — Syntax",
-       "n": 12,
-       "lv": 1.9
-      },
-      {
-       "id": "u4eda9b79",
-       "name": "플러스구문 Start UNIT 33 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "uc27594ee",
-       "name": "플러스구문 Start UNIT 34 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u2d7e49d6",
-       "name": "플러스구문 Start UNIT 35 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "u99c21355",
-       "name": "플러스구문 Start UNIT 36 — Syntax",
-       "n": 12,
-       "lv": 1.7
-      },
-      {
-       "id": "u29fe812c",
-       "name": "플러스구문 Start UNIT 37 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u6dce0dc0",
-       "name": "플러스구문 Start UNIT 38 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u60100ae9",
-       "name": "플러스구문 Start UNIT 39 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u92e8894a",
-       "name": "플러스구문 Start UNIT 40 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u240a472b",
-       "name": "플러스구문 Start UNIT 41 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "ua75501c3",
-       "name": "플러스구문 Start UNIT 42 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u4b70d12a",
-       "name": "플러스구문 Start UNIT 43 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u107569ad",
-       "name": "플러스구문 Start UNIT 44 — Syntax",
-       "n": 12,
-       "lv": 1.6
-      },
-      {
-       "id": "ub1cf55f2",
-       "name": "플러스구문 Start UNIT 45 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u6d8db0d9",
-       "name": "플러스구문 Start UNIT 46 — Syntax",
-       "n": 12,
-       "lv": 1.7
-      },
-      {
-       "id": "u5df79a95",
-       "name": "플러스구문 Start UNIT 47 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u69e0bf34",
-       "name": "플러스구문 Start UNIT 48 — Syntax",
-       "n": 13,
-       "lv": 1.7
-      },
-      {
-       "id": "ufd03210d",
-       "name": "플러스구문 Start UNIT 49 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "u6c827eee",
-       "name": "플러스구문 Start UNIT 50 — Syntax",
-       "n": 12,
-       "lv": 1.7
-      },
-      {
-       "id": "udf1f59c9",
-       "name": "플러스구문 Start UNIT 51 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u9aad9784",
-       "name": "플러스구문 Start UNIT 52 — Syntax",
-       "n": 13,
-       "lv": 1.6
-      },
-      {
-       "id": "u40e7fc4a",
-       "name": "플러스구문 Start UNIT 53 — Syntax",
-       "n": 13,
-       "lv": 1.8
-      },
-      {
-       "id": "ub6a5d045",
-       "name": "플러스구문 Start UNIT 54 — Syntax",
-       "n": 12,
-       "lv": 1.8
-      },
-      {
-       "id": "u38d47ced",
-       "name": "플러스구문 Start UNIT 55 — Syntax",
-       "n": 11,
-       "lv": 1.8
-      },
-      {
-       "id": "u8d4a31db",
-       "name": "플러스구문 Start UNIT 56 — Syntax",
-       "n": 11,
-       "lv": 1.8
       }
      ]
     }
