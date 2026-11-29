@@ -611,6 +611,17 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <div class="row" style="margin-top:8px"><button class="sub sm" id="hwDictPv">👀 빈칸 미리보기</button><span class="hint" id="hwDictInfo" style="margin:0"></span></div>
         <div id="hwDictOut"></div>
       </div>
+      <div id="hwLecWrap" style="margin-top:10px">
+        <button type="button" class="sub sm" id="hwLecOpen">🎬 인강 과제 넣기 (학습 인증 기록과 자동 대조)</button>
+        <div id="hwLecBox" style="display:none;padding:10px 12px;border:1px dashed #B9A6F0;border-radius:10px;background:#F6F2FF">
+          <div class="row" style="justify-content:space-between"><b style="color:#4B2FA3">🎬 인강 과제</b><span class="hint" style="margin:0">학생이 강의를 보고 「학습 인증」을 했는지 자동으로 맞춰 → 이행률·빠진 강의를 선생님·학생·부모님 화면에 보여 줘요</span></div>
+          <div id="hwLecSel" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+          <div class="row"><button type="button" class="sm" id="hwLecFind" title="과제명·설명에 쓴 교재 이름과 번호(예: 블록구문 유닛 45, 46, 47, 48강)로 강의를 찾아 체크해요">🔍 설명에서 강의 찾기</button><span class="hint" style="margin:0">또는 아래에서 교재를 골라 직접 체크</span><span class="msg" id="hwLecMsg" style="margin:0"></span></div>
+          <div class="row" style="margin-top:8px"><select id="hwLecBook" style="width:auto;max-width:100%"></select></div>
+          <div id="hwLecList" style="max-height:280px;overflow:auto;margin-top:6px"></div>
+          <label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="hwLecNp"> 사진 제출 없이 <b>인강 인증만</b>으로 끝나는 과제 <span class="hint" style="margin:0">(끄면: 사진도 내고 인강도 인증)</span></label>
+        </div>
+      </div>
       <label class="l" style="margin-top:10px">설명 (학생에게 보여요)</label><textarea id="hwDesc" rows="2" placeholder="예: 공책에 3번씩 쓰고 한 페이지씩 사진 찍어 올리기"></textarea>
       <div class="grid" style="margin-top:10px"><div><label class="l">학생에게 보이는 날 (비우면 바로)</label><input id="hwShow" type="date"></div></div>
       <div class="row" style="margin-top:10px"><label><input type="checkbox" id="hwNotify" checked> 마감까지 안 내면 학부모님께 알림 보내기 (🔔 앱 알림)</label><label><input type="checkbox" id="hwActive" checked> 학생에게 보이기</label></div>
@@ -797,7 +808,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function hwForm(h) {
     HW_EDIT = h || null; $("hwFormTitle").textContent = h ? "✏️ 과제 수정 · " + h.title : "📸 새 과제";
     $("hwCls").value = h ? h.cls : (lsGet("cm-teacher-cls") || $("hwCls").value); $("hwTitle").value = h ? h.title : ""; $("hwDue").value = h ? h.dueKst : hwDefaultDue();
-    $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.dict ? "dict" : ""; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
+    $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.dict ? "dict" : ""; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); hwLecLoad(h); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
   }
   function hwLinkHint() { var c = $("hwCls").value; $("hwLink").innerHTML = c ? '학생 링크: <b>' + esc(location.origin + "/과제/?c=" + c) + '</b> <button class="sm sub" id="hwCopy">링크 복사</button>' : ""; var b = $("hwCopy"); if (b) b.onclick = function () { var t = location.origin + "/과제/?c=" + encodeURIComponent(c); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "✓ 복사됨"; }, function () { prompt("복사해서 단톡방에 보내세요", t); }); }; }
   function hwOpen() {
@@ -829,7 +840,9 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("hwReload").onclick = hwLoad; $("hwFilter").onchange = hwLoad;
   $("hwSave").onclick = function () {
     var b = this, hw = { id: HW_EDIT && HW_EDIT.id, cls: $("hwCls").value, title: $("hwTitle").value.trim(), due: $("hwDue").value, desc: $("hwDesc").value.trim(), showFrom: $("hwShow").value || "", notify: $("hwNotify").checked, active: $("hwActive").checked, dict: $("hwType").value === "dict" ? { u: $("hwDictU").value, r: +$("hwDictR").value } : null,
-      targets: $("hwTgt").value === "some" ? Array.prototype.map.call(document.querySelectorAll("#hwTgtList input:checked"), function (x) { return x.value; }) : [] };
+      targets: $("hwTgt").value === "some" ? Array.prototype.map.call(document.querySelectorAll("#hwTgtList input:checked"), function (x) { return x.value; }) : [],
+      lec: $("hwType").value === "dict" ? { u: [] } : { u: HW_LEC.slice(), np: HW_LEC.length && $("hwLecNp").checked ? 1 : 0 } };
+    if (hw.lec.u.length > 40) { $("hwMsg").innerHTML = '<span class="er">인강은 한 과제에 40개까지 고를 수 있어요.</span>'; return; }
     if ($("hwTgt").value === "some" && !hw.targets.length) { $("hwMsg").innerHTML = '<span class="er">추가과제를 받을 학생을 골라 주세요.</span>'; return; }
     if (hw.targets.length > 25) { $("hwMsg").innerHTML = '<span class="er">추가과제는 한 번에 25명까지 고를 수 있어요.</span>'; return; }
     if (hw.dict && !hw.dict.u) { $("hwMsg").innerHTML = '<span class="er">듣기 회차를 골라 주세요. (「듣기」 영역에 대본이 든 회차가 있어야 해요)</span>'; return; }
@@ -856,7 +869,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       if (!j.list.length) { $("hwList").innerHTML = '<p class="hint">아직 과제가 없어요. 위에서 첫 과제를 만들어 보세요.</p>'; return; }
       $("hwList").innerHTML = '<div class="tw"><table><thead><tr><th>반</th><th>과제</th><th>마감</th><th>제출</th><th>늦게</th><th>미제출</th><th>상태</th><th></th></tr></thead><tbody>' + j.list.map(function (h, i) {
         var st = !h.active ? "숨김" : h.hidden ? "공개 전 (" + mpMd(h.show) + "부터)" : !h.past ? "진행 중" : h.done ? "마감 확인 끝" + (h.notify ? " · 알림" : "") : "마감 확인 대기";
-        return "<tr><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b></td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button></td></tr>';
+        return "<tr><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b>" + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button></td></tr>';
       }).join("") + "</tbody></table></div>";
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwe]"), function (b) { b.onclick = function () { hwForm(HW_LIST[+b.getAttribute("data-hwe")]); window.scrollTo(0, 0); }; });
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwd]"), function (b) { b.onclick = function () { hwDetail(HW_LIST[+b.getAttribute("data-hwd")]); }; });
@@ -973,7 +986,84 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var o = []; (DATA.catalog || []).filter(function (b) { return b.area === "듣기"; }).forEach(function (b) { b.chapters.forEach(function (c) { c.units.forEach(function (u) { o.push('<option value="' + esc(u.id) + '">' + esc(b.name + " › " + (c.name && c.name !== "단원" ? c.name + " › " : "") + u.name) + "</option>"); }); }); });
     $("hwDictU").innerHTML = o.length ? o.join("") : '<option value="">(아직 「듣기」 회차가 없어요)</option>';
   }
-  function hwTypeUi() { var on = $("hwType").value === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); }
+  function hwTypeUi() { var on = $("hwType").value === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); $("hwLecWrap").style.display = on ? "none" : ""; }
+  // ---------- 🎬 인강 과제: 강의 고르기 ----------
+  var HW_LEC = [];
+  var lecName = function (n) { return String(n || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""); };
+  function lecBooks() { return (DATA.catalog || []).filter(function (b) { return !b.custom && b.chapters.some(function (c) { return c.units.length; }); }); }
+  function lecUnit(id) { var r = null; lecBooks().some(function (b) { return b.chapters.some(function (c) { return c.units.some(function (u) { if (u.id === id) { r = { b: b, c: c, u: u }; return true; } return false; }); }); }); return r; }
+  function hwLecLoad(h) {
+    HW_LEC = h && h.lec ? h.lec.list.map(function (x) { return x.u; }) : [];
+    $("hwLecNp").checked = !!(h && h.lec && h.lec.np); $("hwLecMsg").textContent = "";
+    $("hwLecBox").style.display = HW_LEC.length ? "" : "none"; $("hwLecOpen").style.display = HW_LEC.length ? "none" : "";
+    if (HW_LEC.length) hwLecFill();
+  }
+  function hwLecFill() {
+    var sel = $("hwLecBook");
+    if (!sel.options.length) {
+      var by = {}; lecBooks().forEach(function (b) { (by[b.area || "기타"] = by[b.area || "기타"] || []).push(b); });
+      sel.innerHTML = '<option value="">— 교재 고르기 —</option>' + Object.keys(by).map(function (a) { return '<optgroup label="' + esc(a) + '">' + by[a].map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name) + "</option>"; }).join("") + "</optgroup>"; }).join("");
+      sel.onchange = function () { lsSet("cm-hw-lecbook", sel.value); hwLecList(); };
+    }
+    var first = HW_LEC.length && lecUnit(HW_LEC[0]); sel.value = first ? first.b.id : (lsGet("cm-hw-lecbook") || "");
+    hwLecList(); hwLecChips();
+  }
+  function hwLecList() {
+    var b = lecBooks().filter(function (x) { return x.id === $("hwLecBook").value; })[0], on = {}; HW_LEC.forEach(function (x) { on[x] = 1; });
+    $("hwLecList").innerHTML = !b ? "" : b.chapters.filter(function (c) { return c.units.length; }).map(function (c, ci) {
+      var any = c.units.some(function (u) { return on[u.id]; });
+      return '<details' + (any ? " open" : "") + ' style="margin:3px 0"><summary style="cursor:pointer;font-weight:700;font-size:14px">' + esc(c.name) + ' <span class="hint" style="margin:0" data-lcn="' + ci + '"></span></summary><div style="display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0 6px 14px">' +
+        '<label style="font-size:13px;color:var(--muted)"><input type="checkbox" data-lca="' + ci + '"> 단원 전체</label>' +
+        c.units.map(function (u) { return '<label style="font-size:14px"><input type="checkbox" data-lu="' + esc(u.id) + '" data-lc="' + ci + '"' + (on[u.id] ? " checked" : "") + "> " + esc(lecName(u.name)) + "</label>"; }).join("") + "</div></details>";
+    }).join("");
+    Array.prototype.forEach.call($("hwLecList").querySelectorAll("[data-lu]"), function (x) { x.onchange = function () { var id = x.getAttribute("data-lu"); HW_LEC = HW_LEC.filter(function (y) { return y !== id; }); if (x.checked) HW_LEC.push(id); hwLecChips(); }; });
+    Array.prototype.forEach.call($("hwLecList").querySelectorAll("[data-lca]"), function (a) { a.onchange = function () { Array.prototype.forEach.call($("hwLecList").querySelectorAll('[data-lc="' + a.getAttribute("data-lca") + '"]'), function (x) { if (x.checked !== a.checked) { x.checked = a.checked; x.onchange(); } }); }; });
+  }
+  function hwLecChips() {
+    $("hwLecSel").innerHTML = HW_LEC.length ? HW_LEC.map(function (id) { var x = lecUnit(id); return '<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #CDBDF5;border-radius:999px;padding:3px 6px 3px 10px;font-size:13px">' + (x ? '<span class="hint" style="margin:0">' + esc(x.b.name.slice(0, 12)) + "</span> " + esc(lecName(x.u.name)) : esc(id)) + ' <button type="button" class="sm sub" data-lx="' + esc(id) + '" style="padding:0 6px;min-height:0;line-height:1.4">✕</button></span>'; }).join("") + ' <span class="hint" style="margin:0;align-self:center"><b>' + HW_LEC.length + "개</b></span>"
+      : '<span class="hint" style="margin:0">아직 고른 강의가 없어요.</span>';
+    Array.prototype.forEach.call($("hwLecSel").querySelectorAll("[data-lx]"), function (b) { b.onclick = function () { var id = b.getAttribute("data-lx"); HW_LEC = HW_LEC.filter(function (y) { return y !== id; }); hwLecList(); hwLecChips(); }; });
+  }
+  $("hwLecOpen").onclick = function () { $("hwLecBox").style.display = ""; this.style.display = "none"; hwLecFill(); if (!HW_LEC.length && ($("hwDesc").value + $("hwTitle").value).trim()) $("hwLecFind").click(); };
+  // 🔍 과제명·설명에서 「교재 이름 + 번호」를 읽어 강의를 체크해요 (예: 마법같은 블록구문 유닛45, 46, 47, 48강 / 천일문 그래머 챕터 4~6)
+  function lecFind(text) {
+    var books = lecBooks(), found = [], notes = [];
+    var squash = function (x) { return String(x || "").toLowerCase().replace(/[\s·()\[\]'’"-]/g, ""); };
+    String(text || "").split(/\n|(?=\d\)\s)|(?=[①-⑩])/).forEach(function (line) {
+      var L = squash(line); if (L.length < 4) return;
+      var best = null, bestLen = 0;
+      books.forEach(function (b) { // 교재 이름에서 가장 길게 겹치는 부분(4글자 이상)
+        var n = squash(b.name), len = 0;
+        for (var i = 0; i < n.length; i++) for (var j = n.length; j - i > Math.max(len, 3); j--) if (L.indexOf(n.slice(i, j)) >= 0) { len = j - i; break; }
+        if (len > bestLen || (len === bestLen && best && n.length < squash(best.name).length)) { best = b; bestLen = len; }
+      });
+      if (!best || bestLen < 4) return;
+      var nums = [], seg = line.replace(/^\s*\d+\s*[).]\s*/, " ").replace(/\d+\s*권|(?:level|레벨|lv\.?)\s*\d+/ig, " ");
+      seg.replace(/(\d{1,3})\s*(?:~|-|–|부터)\s*(\d{1,3})|(\d{1,3})/g, function (m, a, b2, c) { if (a) { for (var k = +a; k <= +b2 && k - a < 60; k++) nums.push(k); } else nums.push(+c); return m; });
+      if (!nums.length) return;
+      var chapMode = /챕터|chapter|\bch\b|단원/i.test(line) && !/유닛|unit|강|lesson|레슨/i.test(line);
+      var hit = [];
+      best.chapters.forEach(function (c) {
+        var cn = (c.name.match(/(\d+)/) || [])[1];
+        c.units.forEach(function (u) {
+          if (chapMode) { if (cn && nums.indexOf(+cn) >= 0) hit.push(u.id); return; }
+          var un = (lecName(u.name).match(/(?:unit|lesson|유닛|레슨|day)\s*0*(\d+)/i) || lecName(u.name).match(/^0*(\d+)\b/) || [])[1];
+          if (un && nums.indexOf(+un) >= 0) hit.push(u.id);
+        });
+      });
+      if (hit.length) { found = found.concat(hit); notes.push("「" + best.name + "」 " + (chapMode ? "챕터 " : "") + nums.join("·") + " → " + hit.length + "개"); }
+    });
+    return { ids: found, notes: notes };
+  }
+  $("hwLecFind").onclick = function () {
+    hwLecFill();
+    var r = lecFind($("hwTitle").value + "\n" + $("hwDesc").value);
+    if (!r.ids.length) { $("hwLecMsg").innerHTML = '<span class="er">설명에서 강의를 찾지 못했어요.</span> 교재를 골라 직접 체크해 주세요.'; return; }
+    r.ids.forEach(function (id) { if (HW_LEC.indexOf(id) < 0) HW_LEC.push(id); });
+    var f = lecUnit(r.ids[0]); if (f) { $("hwLecBook").value = f.b.id; lsSet("cm-hw-lecbook", f.b.id); }
+    hwLecList(); hwLecChips();
+    $("hwLecMsg").innerHTML = '<span class="ok">' + esc(r.notes.join(" / ")) + " 체크했어요 ✓</span> 맞는지 확인해 주세요.";
+  };
   $("hwType").onchange = hwTypeUi;
   $("hwDictPv").onclick = function () {
     var u = $("hwDictU").value; if (!u) return; $("hwDictInfo").textContent = "만드는 중…";
@@ -1620,14 +1710,32 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("rkLoad").onclick = rkLoad; $("rkCls").onchange = rkLoad; $("rkPer").onchange = rkLoad;
   $("gmReload").onclick = gmLoad; $("gmCopy").onclick = function () { copyText(GM_URL, this); };
 
+  // 🎬 인강 이행: 강의마다 ✅(마감 전 인증) 🕓(마감 뒤) ❌(안 함) · 시청률 80% 미만은 ⚠
+  function lecMark(x) { return x.st === "ok" ? "✅" : x.st === "late" ? "🕓" : "❌"; }
+  function lecTip(x) { return x.t + " — " + (x.st === "none" ? "아직 인증 안 함" : (x.st === "late" ? "마감 뒤 " : "") + "인증 " + x.at.slice(5, 16).replace("T", " ") + (x.watch != null ? " · 시청 " + x.watch + "%" : "") + (x.verdict ? " · " + x.verdict : "")); }
+  function lecCell(L) {
+    var col = L.done === L.total ? "#1F6E40" : L.done ? "#8A5300" : "#B3261E";
+    return '<b style="color:' + col + '">' + L.done + "/" + L.total + "</b> <span class=\"hint\" style=\"margin:0\">(" + L.rate + "%)</span><div style=\"font-size:15px;letter-spacing:1px\">" + L.items.map(function (x) { return '<span title="' + esc(lecTip(x)) + '">' + lecMark(x) + (x.st !== "none" && x.watch != null && x.watch < 80 ? "⚠" : "") + "</span>"; }).join("") + "</div>" +
+      (L.miss.length ? '<div class="hint" style="margin:2px 0 0;color:#B3261E">빠짐: ' + esc(L.miss.join(", ")) + "</div>" : "");
+  }
+  function hwLecSummary(j) {
+    var R = j.rows.filter(function (r) { return r.lec; }); if (!R.length) return "";
+    var L0 = R[0].lec, avg = Math.round(R.reduce(function (a, r) { return a + r.lec.rate; }, 0) / R.length), full = R.filter(function (r) { return r.lec.done === r.lec.total; }).length;
+    return '<div style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#F6F2FF;border:1px solid #DCCFFA"><b style="color:#4B2FA3">🎬 인강 이행률 ' + avg + "%</b> · 다 한 학생 <b>" + full + "/" + R.length + "명</b>" + (j.hw.lec.np ? " · 사진 없이 인증만 확인하는 과제" : " · 사진 제출과 함께 확인") +
+      '<div class="tw" style="margin-top:6px"><table><thead><tr><th>강의</th><th>인증한 학생</th><th>아직</th></tr></thead><tbody>' + L0.items.map(function (x, k) {
+        var ok = R.filter(function (r) { return r.lec.items[k].st !== "none"; }), no = R.filter(function (r) { return r.lec.items[k].st === "none"; });
+        return "<tr><td>" + esc(x.t) + '<div class="hint" style="margin:0">' + esc(x.b) + "</div></td><td class=num>" + ok.length + "/" + R.length + "</td><td>" + esc(no.map(function (r) { return r.name; }).join(", ")) + "</td></tr>";
+      }).join("") + '</tbody></table></div><div class="hint" style="margin:4px 0 0">✅ 마감 전 인증 · 🕓 마감 뒤 인증 · ❌ 아직 · ⚠ 시청률 80% 미만 · 공개일(없으면 과제 만든 날) 7일 전부터의 「학습 인증」을 쳐 줘요.</div></div>';
+  }
   function hwDetail(h) {
     $("hwDetailCard").style.display = ""; $("hwDetail").innerHTML = '<p class="hint">불러오는 중…</p>';
     post({ action: "t_hw_detail", id: h.id }).then(function (j) {
       if (!j.ok) { $("hwDetail").innerHTML = '<p class="er">' + esc(j.msg || "불러오지 못했어요.") + "</p>"; return; }
       var badge = function (s) { return s === "제출" ? '<span class="pill go">제출</span>' : s === "지각 제출" ? '<span class="pill m">늦게 제출</span>' : s === "미제출" ? '<span class="pill end">미제출</span>' : '<span class="pill">아직</span>'; };
       $("hwDetail").innerHTML = "<h2>" + esc(j.hw.title) + ' <span class="hint" style="font-size:14px">' + esc(j.hw.cls) + " · 마감 " + esc(j.hw.dueLabel) + "</span></h2>" + (j.hw.desc ? '<p class="hint">' + esc(j.hw.desc) + "</p>" : "") +
-        '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th><th>제출 시각</th><th>사진</th><th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
-          return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td><td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td><td>" +
+        (j.hw.lec ? hwLecSummary(j) : "") +
+        '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th>' + (j.hw.lec ? "<th>🎬 인강</th>" : "") + '<th>제출 시각</th><th>사진</th><th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
+          return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td>" + (r.lec ? "<td>" + lecCell(r.lec) + "</td>" : "") + "<td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td><td>" +
             r.files.map(function (f, k) { return '<a href="' + esc(f.url) + '" target="_blank"><img src="' + esc(f.url) + '" alt="사진 ' + (k + 1) + '" style="width:54px;height:54px;object-fit:cover;border-radius:6px;margin-right:4px;vertical-align:middle"></a>'; }).join("") + "</td><td>" + esc(r.memo) + "</td><td>" + esc(r.notice) + "</td></tr>";
         }).join("") + "</tbody></table></div>" + '<p class="hint">📵 = 학부모 연락처 없음 (노션 학생 DB의 「학부모 연락처」 칸에 넣어 주세요) · 사진은 누르면 크게 보여요. 사진 주소는 1시간 뒤 바뀌니 다시 보려면 「보기」를 다시 누르세요.</p>';
       $("hwDetailCard").scrollIntoView({ behavior: "smooth" });

@@ -25,6 +25,10 @@
   .hw:hover{border-color:var(--accent-light)}
   .hw .b{flex:1;min-width:0}.hw .t{font-weight:700;font-size:16px}.hw .m{font-size:13px;color:var(--muted);margin-top:3px}
   .tag{flex:0 0 auto;font:700 12.5px var(--font);padding:6px 10px;border-radius:8px;background:var(--accent-bg);color:var(--accent-ink)}
+  .lecb{margin-top:12px;padding:12px 14px;border-radius:12px;background:#F6F2FF;border:1px solid #DCCFFA}.lech{font-weight:800;color:#4B2FA3}
+  .lecbar{height:8px;border-radius:99px;background:#E4DAFB;margin:8px 0 4px;overflow:hidden}.lecbar i{display:block;height:100%;background:#6C4BD8;border-radius:99px}
+  .leci{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #E4DAFB}.leci .b{flex:1;min-width:0}.leci .t{font-weight:700;font-size:15px}.leci .m{font-size:12.5px;color:var(--muted)}
+  a.tag{text-decoration:none}.tag.go{background:#6C4BD8;color:#fff}
   .tag.ok{background:#DFF5E8;color:#1E7A45}.tag.late{background:#FFF1D6;color:#8A5A00}.tag.miss{background:#FDE3E1;color:#A2342A}.tag.past{background:#EEF1F3;color:var(--muted)}
   .who{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--muted)}
   .who button{border:0;background:none;color:var(--accent-ink);font:600 13.5px var(--font);text-decoration:underline;cursor:pointer}
@@ -163,7 +167,7 @@
   function upcomingBox(L) { return L && L.length ? '<div class="evs"><h3>📅 다가오는 일정 <span style="font-weight:500;color:var(--muted);font-size:12.5px">3주 · 더 뒤의 일정은 🗓 달력에서</span></h3>' + L.map(function (e) { return evRow(e, true); }).join("") + "</div>" : ""; }
   function hwRow(h, i, key) {
     if (h.hidden) return '<div class="hw lock"><div class="b"><div class="t">🔒 ' + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + "</div></div>" + '<span class="tag lock">' + esc(md(h.show)) + "에 열려요</span></div>";
-    return '<div class="hw" data-' + key + '="' + i + '"><div class="b"><div class="t">' + (h.only ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-right:5px;vertical-align:2px">⭐ 나만의 추가과제</span>' : "") + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + " · " + (h.dict ? "🎧 받아쓰기 · " : "") + (h.status ? esc(h.status) + (h.score ? " " + esc(h.score) : h.n ? " (사진 " + h.n + "장)" : "") : esc(left(h.due))) + "</div></div>" + tagOf(h) + "</div>";
+    return '<div class="hw" data-' + key + '="' + i + '"><div class="b"><div class="t">' + (h.only ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-right:5px;vertical-align:2px">⭐ 나만의 추가과제</span>' : "") + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + " · " + (h.dict ? "🎧 받아쓰기 · " : "") + (h.lec ? "🎬 인강 " + h.lec.done + "/" + h.lec.total + " · " : "") + (h.status ? esc(h.status) + (h.score ? " " + esc(h.score) : h.n ? " (사진 " + h.n + "장)" : "") : esc(left(h.due))) + "</div></div>" + tagOf(h) + "</div>";
   }
   function showList() {
     app.innerHTML = whoBar() + viewBar() + '<div class="box"><p class="sub">과제를 불러오는 중…</p></div>'; bindWho(); bindView();
@@ -228,7 +232,23 @@
   }
 
   // ================= 🎧 받아쓰기 숙제 =================
-  function openHw(h) { if (h.dict) showDict(h); else showHw(h); }
+  function openHw(h) { if (h.dict) showDict(h); else if (h.lec && h.lec.np) showLec(h); else showHw(h); }
+  // 🎬 인강 과제: 강의마다 「학습 인증」을 했는지 (선생님이 고른 강의와 내 인증 기록을 자동으로 맞춰 봐요)
+  function lecHref(f) { return "/" + String(f).split("/").map(encodeURIComponent).join("/"); }
+  function lecBox(L) {
+    if (!L) return "";
+    var all = L.done === L.total;
+    return '<div class="lecb"><div class="lech">🎬 인강 과제 <b>' + L.done + " / " + L.total + "</b>" + (all ? " · 다 했어요 👏" : " · 남은 강의 " + (L.total - L.done) + "개") + '</div><div class="lecbar"><i style="width:' + L.rate + '%"></i></div>' +
+      L.items.map(function (x) {
+        var st = x.st === "ok" ? '<span class="tag ok">✓ 인증</span>' : x.st === "late" ? '<span class="tag late">늦게 인증</span>' : '<a class="tag go" href="' + esc(lecHref(x.f)) + '">강의 보러 가기 →</a>';
+        return '<div class="leci"><div class="b"><div class="t">' + esc(x.t) + '</div><div class="m">' + esc(x.b) + (x.at ? " · " + esc(x.at.slice(5, 16).replace("T", " ")) : "") + (x.watch != null && x.st !== "none" ? " · 시청 " + x.watch + "%" + (x.watch < 80 ? " ⚠" : "") : "") + "</div></div>" + st + "</div>";
+      }).join("") + '<p class="sub" style="margin:6px 0 0">강의를 끝까지 보고 오른쪽 아래 <b>「학습 인증」</b>까지 해야 ✓ 로 바뀌어요.</p></div>';
+  }
+  function showLec(h) {
+    app.innerHTML = whoBar() + '<div class="box"><h2>🎬 ' + esc(h.title) + '</h2><p class="sub">마감 <b>' + esc(h.dueLabel) + "</b> · " + esc(left(h.due)) + "</p>" + (h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") +
+      lecBox(h.lec) + '<p class="sub" style="margin-top:10px">이 과제는 <b>사진을 내지 않아요.</b> 강의를 다 인증하면 저절로 「제출」이 돼요.</p><div class="row"><button class="btn ghost" id="bk">← 돌아가기</button></div></div>';
+    bindWho(); document.getElementById("bk").onclick = showMain;
+  }
   function showDict(h) {
     app.innerHTML = whoBar() + '<div class="box"><p class="sub">받아쓰기를 불러오는 중…</p></div>'; bindWho();
     post({ action: "s_dict", token: ME.token, id: h.id }).then(function (j) {
@@ -294,7 +314,7 @@
     var shots = [];
     var again = h.status === "제출" || h.status === "지각 제출";
     app.innerHTML = whoBar() + '<div class="box"><h2>' + esc(h.title) + "</h2>" +
-      '<p class="sub">마감 <b>' + esc(h.dueLabel) + "</b> · " + esc(left(h.due)) + "</p>" + (h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") +
+      '<p class="sub">마감 <b>' + esc(h.dueLabel) + "</b> · " + esc(left(h.due)) + "</p>" + (h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") + lecBox(h.lec) +
       (again ? '<p class="sub" style="margin-top:10px">✓ 이미 냈어요' + (h.at ? " (" + esc(h.at.slice(5, 16).replace("T", " ")) + ")" : "") + '. <b>다시 내면 사진이 새로 바뀌어요.</b></p>' : "") +
       (h.past ? '<p class="err">마감이 지났어요. 지금 내면 「늦게 제출」로 기록돼요.</p>' : "") +
       '<div class="shots" id="shots"></div><input type="file" id="pick" accept="image/*" multiple style="display:none">' +

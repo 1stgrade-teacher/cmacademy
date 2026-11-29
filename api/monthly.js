@@ -981,7 +981,15 @@ async function studentClasses() {
   return stuCls.list;
 }
 let _game = null; const GAME = () => _game || (_game = require("./_game.js")({ notion, queryAll, P, rt, sel, clip, uuid, normId, id32, getLastErr: () => lastErr }));
-const HW = () => _hw || (_hw = require("./_homework.js")({ ALERT: () => ALERT(), notion, queryAll, P, rt, sel, clip, uuid, normId, id32, roster, STUDENT_DB, listenUnit, getLastErr: () => lastErr }));
+const HW = () => _hw || (_hw = require("./_homework.js")({ ALERT: () => ALERT(), notion, queryAll, P, rt, sel, clip, uuid, normId, id32, roster, STUDENT_DB, listenUnit, getLastErr: () => lastErr,
+  CERT_DB: () => id32(process.env.NOTION_DB_ID || "d6164dec4d2e461aa2f102de18814b7d"), lecInfo }));
+// 🎬 인강 과제에 고를 수 있는 강의(문제은행 기본 교재의 과 = 강의 페이지 하나) → { u, f: 파일 경로, t: 강의 이름, b: 교재, c: 단원 }
+function lecInfo(uid) {
+  if (!/^u[0-9a-f]{8}$/.test(uid || "") || !loadCatalog()) return null;
+  const x = unitIndex.get(uid); if (!x || custom.data.has(uid)) return null;
+  const d = unitData(uid); if (!d || !d.file) return null;
+  return { u: uid, f: d.file, t: String(x.name || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""), b: x.book, c: x.chapter };
+}
 // 🎧 받아쓰기 숙제용: 듣기 회차의 문항별 음성 + 대본
 function listenUnit(uid) { const d = unitData(uid); if (!d || d.area !== "듣기") return null; const items = (d.qs || []).filter((q) => q.script).map((q) => ({ id: q.id, audio: q.audio || "", script: q.script })); return items.length ? { name: d.name, book: d.book, items } : null; }
 let _lib = null; const LIB = () => _lib || (_lib = require("./_library.js")({ notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, getLastErr: () => lastErr }));

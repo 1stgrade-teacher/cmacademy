@@ -188,9 +188,20 @@
       return '<div class="ev1"><span class="d">' + Number(e.date.slice(5, 7)) + "/" + Number(e.date.slice(8, 10)) + "(" + W[new Date(e.date + "T00:00:00Z").getUTCDay()] + ')</span><span class="t"><b>' + (EVI[e.kind] || "📌") + " " + esc(e.title) + "</b>" + (e.range && e.title.indexOf(e.range) < 0 ? '<span class="r">범위: ' + esc(e.range) + "</span>" : "") + (e.memo ? '<span class="r">' + esc(e.memo) + "</span>" : "") + "</span>" + (dd ? '<span class="dd' + (n === 0 ? " t0" : "") + '">' + dd + "</span>" : "") + "</div>";
     }).join("") + "</div>";
   }
+  // 🎬 인강 과제: 선생님이 고른 강의를 아이가 보고 「학습 인증」까지 했는지
+  function lecPart(L, mini) {
+    if (!L) return "";
+    var col = L.done === L.total ? "#1F6E40" : L.done ? "#8A5300" : "#B3261E";
+    var head = '<div class="m2" style="color:var(--ink)">🎬 인강 <b style="color:' + col + '">' + L.done + "/" + L.total + "</b> (" + L.rate + "%)" + (L.done === L.total ? " · 다 했어요" : "") + "</div>";
+    if (mini) return head + (L.miss.length ? '<div class="m2" style="color:#B3261E">빠진 강의: ' + esc(L.miss.slice(0, 3).join(", ")) + (L.miss.length > 3 ? " 외 " + (L.miss.length - 3) + "개" : "") + "</div>" : "");
+    return head + '<div style="height:7px;border-radius:99px;background:#E4DAFB;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:' + L.rate + '%;background:#6C4BD8"></i></div>' +
+      '<div style="font-size:13.5px;line-height:1.7">' + L.items.map(function (x) {
+        return (x.st === "ok" ? "✅ " : x.st === "late" ? "🕓 " : "❌ ") + esc(x.t) + ' <span style="color:var(--mut,#66707C);font-size:12.5px">' + (x.st === "none" ? "아직 안 함" : (x.st === "late" ? "마감 뒤 " : "") + esc(x.at.slice(5, 16).replace("T", " ").replace("-", "/")) + (x.watch != null ? " · 시청 " + x.watch + "%" : "") + (x.verdict ? " · " + esc(String(x.verdict).replace(/^[^가-힣]+/, "")) : "")) + "</span>";
+      }).join("<br>") + "</div>";
+  }
   function hwCard(h, i, mini) {
     return '<div class="box"><div class="row"><div class="t">' + (h.only ? "⭐ " : "") + (h.dict ? "🎧 " : "") + esc(h.title) + (h.only ? ' <span style="font-size:12px;font-weight:700;color:#8A5300">추가과제</span>' : "") + "</div>" + tagHw(h) + '</div><div class="m2">마감 ' + esc(h.dueLabel) + (h.at ? " · 제출 " + esc(h.at.slice(5, 16).replace("T", " ").replace("-", "/")) : "") + (h.checked ? " · ✓ 선생님 확인" : "") + "</div>" +
-      (!mini && h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") + (h.dict ? (h.score ? '<div class="m2" style="color:var(--ink)">🎧 받아쓰기 점수 <b>' + esc(h.score) + "</b></div>" : "") + (h.memo && /틀린 곳/.test(h.memo) ? '<div class="m2">' + esc(h.memo.replace(/^.*?·\s*/, "")) + "</div>" : "") : h.memo ? '<div class="m2">💬 아이가 남긴 말: ' + esc(h.memo) + "</div>" : "") +
+      (!mini && h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") + lecPart(h.lec, mini) + (h.dict ? (h.score ? '<div class="m2" style="color:var(--ink)">🎧 받아쓰기 점수 <b>' + esc(h.score) + "</b></div>" : "") + (h.memo && /틀린 곳/.test(h.memo) ? '<div class="m2">' + esc(h.memo.replace(/^.*?·\s*/, "")) + "</div>" : "") : h.memo ? '<div class="m2">💬 아이가 남긴 말: ' + esc(h.memo) + "</div>" : "") +
       (h.photos.length ? '<div class="shots">' + h.photos.slice(0, mini ? 4 : 100).map(function (u, k) { return '<button data-h="' + i + '" data-k="' + k + '" aria-label="사진 ' + (k + 1) + ' 크게 보기"><img loading="lazy" src="' + esc(u) + '" alt="' + esc(h.title) + " 사진 " + (k + 1) + '"></button>'; }).join("") + "</div>" + (mini && h.photos.length > 4 ? '<div class="m2">사진 ' + h.photos.length + "장 · 📸 과제에서 모두 보기</div>" : "") : "") + "</div>";
   }
   var SHOW = 10;
