@@ -624,6 +624,22 @@ async function ensureAutoPaper(rowsAll) { // 자동 시험지가 없으면 만�
   if (pg) autoSeen = Date.now();
   return pg || null;
 }
+// 학생 선택형: 고를 수 있는 교재 → 단원 → 과 (내 학년 단어장을 위로)
+function chooseOf(pp, grade) {
+  const ok = allowFn(pp);
+  const out = allBooks().map((bk) => ({
+    id: bk.id, name: bk.name, area: bk.area, grade: bk.grade || "",
+    chapters: bk.chapters.map((c) => ({ name: c.name, units: c.units.filter((u) => ok(u.id)).map((u) => ({ id: u.id, name: u.name })) })).filter((c) => c.units.length),
+  })).filter((bk) => bk.chapters.length);
+  if (isAuto(pp) && grade) out.sort((x, y) => (y.grade === grade) - (x.grade === grade));
+  return out;
+}
+// 🤖 자동 단어시험: 고른 Day의 단어 수만큼 (단어마다 한 번씩, 최대 문항 수까지)
+function autoRun(pp, uids) {
+  if (!isAuto(pp)) return pp;
+  const nw = new Set(); uids.forEach((u) => { const d = unitData(u); if (d) d.qs.forEach((q) => { if (q.vt && q.w) nw.add(u + "|" + q.w); }); });
+  return nw.size ? Object.assign({}, pp, { count: Math.max(1, Math.min(pp.count || 50, nw.size)) }) : pp;
+}
 // 학생이 고를 수 있는 과인가요? (자동 시험지는 고른 교재가 없으면 숨기지 않은 📒 단어장 전체)
 function allowFn(pp) {
   const allowU = new Set(pp.cfg.units || []), allowB = new Set(pp.cfg.books || []);
@@ -1179,6 +1195,28 @@ module.exports = async function handler(req, res) {
       if (rows) { const ap = await ensureAutoPaper(rows).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 스스로 단어시험(자동)이 없으면 만들어 둬요
       if (!rows) return send(502, { error: "notion", msg: "🗓 월간·분기 시험지 DB를 읽지 못했어요. 노션에서 이 DB에 'cmacademy 학습인증' 연결을 추가했는지 확인해 주세요.", debug: lastErr });
       return send(200, { ok: true, me: { name: me.name, master: me.master, contact: me.contact, reportUrl: me.reportUrl }, classes: (classes || []).concat((classes || []).includes(PLACE_CLS()) ? [] : [PLACE_CLS()]), papers: rows.map((p) => Object.assign(pub(readPaper(p)), { cfg: readPaper(p).cfg, show: P.chk(p, "결과 공개"), takers: P.rollup(p, "응시 인원"), avg: P.rollup(p, "평균 점수"), url: p.url })), catalog: allBooks(), ai: aiOn(), ais: AI.list(), aiDefault: AI.defaultId(), vtypes: V.VTYPES });
+    }
+    if (act === "t_paper_print") { // 🖨 종이 시험지: 학생이 받는 것과 같은 방식으로 한 벌 뽑기 (정답·해설 포함, A형·B형은 순서만 달라요)
+      const pp = await getPaper(b.id); if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
+      const tg = targetOf(pp);
+      const paper = { id: pp.id, title: pp.title, kind: pp.kind, cls: tg ? targetText(tg) : pp.cls, period: pp.period, mode: pp.mode, auto: isAuto(pp), minutes: pp.minutes, count: pp.count, level: pp.level, range: pp.range, sections: hasSections(pp) ? pp.cfg.sections : undefined };
+      if (omrOf(pp)) return send(400, { error: "omr", msg: "📝 종이 시험지 + OMR 답 입력 시험이에요. 문제는 원래 종이 시험지를 출력해 주세요." });
+      let uids = pp.cfg.units || [], pr = pp;
+      const ver = Math.max(0, Math.min(25, parseInt(b.ver, 10) || 0));
+      if (pp.mode === "choice") { // 학생 선택형: 선생님이 출력할 범위를 골라요 (뽑을 때마다 seed로 새 문제)
+        const ok = allowFn(pp);
+        uids = [...new Set((Array.isArray(b.units) ? b.units : []).filter((u) => ok(u)))].slice(0, 120);
+        if (!uids.length) return send(200, { ok: true, paper, need: "units", choose: chooseOf(pp, gradeOfCls(pp.cls)) });
+        pr = autoRun(pp, uids);
+        const cnt = parseInt(b.count, 10); if (cnt >= 1 && cnt <= 100) pr = Object.assign({}, pr, { count: isAuto(pp) ? Math.min(cnt, pr.count) : cnt });
+        pr = Object.assign({}, pr, { mode: "fixed", cfg: Object.assign({}, pp.cfg, { seed: clip(b.seed, 40) || crypto.randomBytes(6).toString("hex") }) });
+      }
+      const { picked, keep, lack } = await makeSheet(pr, uids, "print");
+      if (!picked.length) return send(409, { error: "few", msg: "고른 범위에 문제가 없어요." + (lack && lack.length ? " (" + lack.join(", ") + ")" : "") });
+      const sheet = buildSheet(picked, rngOf((pr.cfg.seed || pp.id) + "|print|" + ver), keep);
+      if (hasSections(pp)) assignPoints(sheet, pp.cfg.sections);
+      const items = sheet.view.map((v, i) => { const k = sheet.key[i] || {}; return { type: v.type, q: v.q, sub: v.sub, opts: v.opts, words: v.words, img: v.img, audio: v.audio ? 1 : 0, area: v.area, unit: k.unit || v.unit, ch: k.ch, vt: !!v.hint, hint: v.hint, a: k.a, answer: k.answer, exp: k.exp, pt: k.pt }; });
+      return send(200, { ok: true, paper, range: pp.mode === "choice" ? rangeText(uids) : pp.range, units: uids, seed: pr.cfg.seed, ver, items, lack: lack && lack.length ? lack : undefined, choose: pp.mode === "choice" && b.withChoose ? chooseOf(pp, gradeOfCls(pp.cls)) : undefined });
     }
     if (act === "t_preview") { // 선생님 지정형: 실제 학생이 받을 문항(정답 포함)을 미리 보기
       const uids = (Array.isArray(b.units) ? b.units : []).filter((u) => unitIndex.has(u)).slice(0, 300);
@@ -1958,14 +1996,7 @@ module.exports = async function handler(req, res) {
     let closed = openNow(pp);
     const lc = await locCheck(pp, req, "", true); if (!closed && lc) closed = lc.msg; // 🏫 학원 와이파이가 아니면 시작 화면에서 바로 알려 줘요
     let choose = null;
-    if (pp.mode === "choice") { // 학생이 고를 수 있는 교재·과
-      const ok = allowFn(pp);
-      choose = allBooks().map((bk) => ({
-        id: bk.id, name: bk.name, area: bk.area, grade: bk.grade || "",
-        chapters: bk.chapters.map((c) => ({ name: c.name, units: c.units.filter((u) => ok(u.id)).map((u) => ({ id: u.id, name: u.name })) })).filter((c) => c.units.length),
-      })).filter((bk) => bk.chapters.length);
-      if (isAuto(pp)) { const g = who.grade || gradeOfCls(who.cls); if (g) choose.sort((x, y) => (y.grade === g) - (x.grade === g)); } // 내 학년 단어장을 위로
-    }
+    if (pp.mode === "choice") choose = chooseOf(pp, who.grade || gradeOfCls(who.cls)); // 학생이 고를 수 있는 교재·과
     return send(200, { ok: true, paper: pub(pp), closed, choose, name: who.name, selfInfo });
   }
 
@@ -1987,11 +2018,7 @@ module.exports = async function handler(req, res) {
       uids = [...new Set((Array.isArray(b.units) ? b.units : []).filter((u) => ok(u)))].slice(0, 80);
       if (!uids.length) return send(400, { error: "input", msg: "공부한 교재와 과를 골라 주세요." });
     }
-    let ppRun = pp;
-    if (isAuto(pp)) { // 🤖 자동: 고른 Day의 단어 수만큼 (단어마다 한 번씩, 최대 문항 수까지)
-      const nw = new Set(); uids.forEach((u) => { const d = unitData(u); if (d) d.qs.forEach((q) => { if (q.vt && q.w) nw.add(u + "|" + q.w); }); });
-      if (nw.size) ppRun = Object.assign({}, pp, { count: Math.max(1, Math.min(pp.count || 50, nw.size)) });
-    }
+    const ppRun = autoRun(pp, uids);
     if (omrOf(pp)) { // 📝 종이 시험지 + OMR 답만 입력
       const sheet = omrSheet(omrOf(pp)), t0 = Date.now(), dl = pp.minutes ? t0 + pp.minutes * 60000 : 0;
       const key = seal({ sid: who.sid, pid: pp.id, t0, dl, units: [], items: sheet.key });

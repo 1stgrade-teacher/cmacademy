@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>시험지 출력 · 청명</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/check-favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style id="pageSize">@page{size:A4;margin:0}</style>
+<style>
+/* 🖨 시험지 출력: 머리말 · 1단/2단 · 글자 크기 · 정답지 — 화면에 보이는 쪽 그대로 인쇄돼요 */
+:root{--ac:#0E8A8C;--ac2:#0A5F61;--ink:#14305A;--line:#DCE3EA;--mut:#66707C;--soft:#F4FBFA}
+*{box-sizing:border-box}
+body{margin:0;background:#E5E9EE;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:#1B2733}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:var(--ac);color:#fff}
+button.sub{background:#E6F2F1;color:var(--ac2)}button:disabled{opacity:.5;cursor:default}
+input[type=text],input:not([type]),textarea,select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;width:100%;background:#fff}
+textarea{resize:vertical}
+.app{display:grid;grid-template-columns:372px minmax(0,1fr);gap:18px;padding:14px;align-items:start;max-width:1320px;margin:0 auto}
+@media(max-width:1100px){.app{grid-template-columns:minmax(0,1fr)}.ctl{position:static!important;max-height:none!important}}
+.ctl{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.top{display:flex;align-items:center;gap:8px}.top h1{font-size:19px;margin:0;color:var(--ink);flex:1}.top a{font-size:13px;color:var(--mut);text-decoration:none}
+.card{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(20,48,90,.07)}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--ac2)}
+.l{display:block;font-size:12.5px;color:var(--mut);font-weight:700;margin:6px 0 3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg label{padding:6px 11px;font-size:13.5px;cursor:pointer;border-right:1px solid var(--line);user-select:none}.seg label:last-child{border-right:0}
+.seg input{display:none}.seg label.on{background:var(--ac);color:#fff;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.ck{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;cursor:pointer}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.55;margin:6px 0 0}
+.go{position:sticky;bottom:0;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 -2px 14px rgba(20,48,90,.12)}
+.go button{width:100%;font-size:16px;padding:12px}
+.msg{font-size:13.5px;margin-top:6px;line-height:1.5}.er{color:#C0392B}.ok{color:#1F6E40}
+.chs details{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff}.chs summary{padding:8px 10px;cursor:pointer;font-weight:700;font-size:14px}
+.chs .ch{padding:2px 12px 6px}.chs .ch b{font-size:13.5px}.chs .us{display:flex;flex-wrap:wrap;gap:2px 12px;padding:2px 0 4px 18px}
+.wait{padding:60px 20px;text-align:center;color:var(--mut);font-size:15px}
+/* ---------- 종이 ---------- */
+#pages{display:flex;flex-direction:column;align-items:center;gap:16px;overflow-x:auto;padding-bottom:30px}
+.page{flex:0 0 auto;background:#fff;width:var(--pw,210mm);height:var(--ph,296.6mm);padding:11mm 12.5mm 7mm;display:flex;flex-direction:column;box-shadow:0 3px 16px rgba(0,0,0,.16);font-family:var(--pf);font-size:var(--fs,10.5pt);line-height:1.55;color:#111;overflow:hidden}
+.page *{font-family:inherit}
+.hd1{border-top:2.2pt solid #111;border-bottom:.8pt solid #111;padding:2.2mm 0 2.6mm;margin-bottom:3.5mm}
+.hd1 .tp{display:flex;justify-content:space-between;font-size:.86em;color:#333}
+.hd1 .tt{text-align:center;font-size:1.75em;font-weight:700;letter-spacing:-.3px;margin:1mm 0 .6mm;line-height:1.3}
+.hd1 .tt .ver{display:inline-block;border:1pt solid #111;border-radius:1.2mm;font-size:.55em;padding:0 2mm;vertical-align:middle;margin-left:2mm}
+.hd1 .sb{text-align:center;font-size:.9em;color:#333}
+.hd1 table{border-collapse:collapse;margin:2.4mm auto 0;font-size:.92em}.hd1 th,.hd1 td{border:.7pt solid #111;padding:1.2mm 2.4mm;height:8mm}.hd1 th{background:#F1F1F1;font-weight:700;white-space:nowrap}.hd1 td{min-width:24mm}.hd1 td.w{min-width:34mm}
+.hd1 .nt{margin-top:2.2mm;font-size:.88em;text-align:center;color:#222}
+.hd2{display:flex;justify-content:space-between;font-size:.8em;color:#444;border-bottom:.6pt solid #777;padding-bottom:1.2mm;margin-bottom:3mm}
+.pb{flex:1 1 auto;min-height:0;display:flex}
+.col{flex:1 1 0;min-width:0;height:100%;overflow:hidden}
+.pb.c2 .col:first-child{padding-right:4.5mm;border-right:.6pt solid #888}.pb.c2 .col+.col{padding-left:4.5mm}
+.pf{flex:0 0 auto;height:5.5mm;line-height:5.5mm;text-align:center;font-size:.8em;color:#555;padding-top:.6mm;overflow:hidden}
+.qi{margin-bottom:var(--qg,4.5mm);break-inside:avoid}
+.qi.c{margin-bottom:calc(var(--qg,4.5mm) * .55)}
+.qh{display:flex;gap:1.6mm;align-items:baseline}.qn{flex:0 0 auto;font-weight:700;min-width:5.5mm}
+.qt{flex:1 1 auto;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.qi:not(.c) .qt{font-weight:700}
+.pt{font-weight:400;font-size:.9em;color:#333}
+.qsub{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;border:.6pt solid #777;padding:1.8mm 2.4mm;margin:1.5mm 0 0 7mm;line-height:1.6}
+.qsub.s{border:0;padding:0;margin:.8mm 0 0 7mm}
+.qimg{margin:1.5mm 0 0 7mm}.qimg img{max-width:100%;max-height:70mm}
+.ops{display:grid;gap:.6mm 3mm;margin:1.4mm 0 0 7mm}
+.op{display:flex;gap:1.4mm;word-break:keep-all;overflow-wrap:anywhere}.op b{font-weight:400;flex:0 0 auto}
+.aline{margin:2mm 0 0 7mm;display:flex;gap:2mm;align-items:flex-end;min-height:6.5mm}.aline span{flex:1;border-bottom:.6pt solid #333;height:6mm}
+.ainl{flex:1 1 22mm;min-width:22mm;border-bottom:.6pt solid #333;height:5mm;margin-left:2mm;align-self:flex-end}
+.wds{margin:1.4mm 0 0 7mm;border:.6pt dashed #777;padding:1.2mm 2.4mm;word-break:keep-all}
+.ins{font-weight:700;margin:0 0 2mm;white-space:pre-wrap;word-break:keep-all}
+.psg.cont,.qsub.cont{border-top-style:dashed}
+.psg{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;border:.6pt solid #777;padding:2mm 2.6mm;margin:0 0 2.6mm;line-height:1.65}
+.sec{font-weight:700;font-size:1.06em;border-bottom:.9pt solid #111;padding-bottom:.8mm;margin:0 0 2.6mm}
+.blk{margin:0}
+.lsn{color:#333;font-size:.86em}
+/* 정답지 */
+.kr{display:grid;gap:0;margin-bottom:1.6mm;border-left:.6pt solid #999;border-top:.6pt solid #999}
+.kc{border-right:.6pt solid #999;border-bottom:.6pt solid #999;padding:1mm 2mm;display:flex;gap:2mm;word-break:keep-all;overflow-wrap:anywhere}.kc b{flex:0 0 auto;min-width:6mm}
+.ke{margin-bottom:2.4mm}.ke .kx{color:#333;font-size:.92em;margin:.6mm 0 0 7mm;white-space:pre-wrap}
+@media screen{.page.key{background:#FFFEF7}}
+@media print{
+  body{background:#fff}.ctl,.noprint{display:none!important}.app{display:block;padding:0;max-width:none}
+  #pages{display:block;gap:0;padding:0;overflow:visible}.page{box-shadow:none;margin:0;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}
+}
+</style></head><body>
+<div class="app">
+  <div class="ctl noprint">
+    <div class="top"><h1>🖨 시험지 출력</h1><a href="./monthly.html#list">← 시험지 목록</a></div>
+    <div class="card" id="loginBox" style="display:none"><h3>선생님 코드</h3><div class="row"><input id="tcode" type="password" placeholder="선생님 전용 코드" style="flex:1"><button id="loginBtn">확인</button></div><div class="msg" id="loginMsg"></div></div>
+    <div class="card" id="srcBox" style="display:none"></div>
+    <div class="card" id="chooseBox" style="display:none">
+      <h3>📚 출력할 범위 고르기</h3>
+      <p class="hint" style="margin-top:0">학생이 범위를 고르는 시험이라, 종이로 낼 범위를 골라 주세요.</p>
+      <div class="chs" id="chs"></div>
+      <div class="row" style="margin-top:8px"><span class="l" style="margin:0">문항 수</span><input id="cCount" type="number" min="1" max="100" style="width:80px"><span class="hint" id="cCountH" style="margin:0"></span></div>
+      <div class="row" style="margin-top:8px"><button id="cGo">이 범위로 시험지 만들기</button><span class="msg" id="cMsg" style="margin:0"></span></div>
+    </div>
+    <div id="setBox" style="display:none;flex-direction:column;gap:10px">
+      <div class="card">
+        <h3>① 머리말</h3>
+        <div class="g2"><div><label class="l">학원 이름</label><input id="hAca"></div><div><label class="l">날짜</label><input id="hDate"></div></div>
+        <label class="l">시험 제목</label><input id="hTitle">
+        <label class="l">부제 (범위 등)</label><input id="hSub">
+        <label class="l">이름 칸</label>
+        <div class="row"><label class="ck"><input type="checkbox" data-s="fSchool">학교</label><label class="ck"><input type="checkbox" data-s="fCls">반</label><label class="ck"><input type="checkbox" data-s="fNo">번호</label><label class="ck"><input type="checkbox" data-s="fName">이름</label><label class="ck"><input type="checkbox" data-s="fScore">점수</label><input id="hExtra" placeholder="칸 더 (예: 확인)" style="width:120px;padding:4px 8px"></div>
+        <label class="ck" style="margin-top:6px"><input type="checkbox" data-s="showMeta">제한시간 · 문항 수 표시</label>
+        <label class="l">안내 문구 (머리말 아래 한 줄)</label><input id="hNote" placeholder="예: 답은 정자로 바르게 쓰세요.">
+      </div>
+      <div class="card">
+        <h3>② 레이아웃</h3>
+        <label class="l">단</label><div class="seg" data-k="cols"><label data-v="1">1단</label><label data-v="2">2단</label></div>
+        <label class="l">글자 크기</label><div class="seg" data-k="fs"><label data-v="s">작게</label><label data-v="m">보통</label><label data-v="l">크게</label></div>
+        <label class="l">문항 사이 간격 (답 쓸 공간)</label><div class="seg" data-k="gap"><label data-v="s">좁게</label><label data-v="m">보통</label><label data-v="l">넓게</label></div>
+        <label class="l">보기 ①~⑤ 배열</label><div class="seg" data-k="opt"><label data-v="auto">자동 (짧으면 한 줄에 여러 개)</label><label data-v="1">한 줄에 하나</label></div>
+        <div class="g2"><div><label class="l">글꼴</label><div class="seg" data-k="font"><label data-v="sans">고딕</label><label data-v="serif">명조</label></div></div><div><label class="l">용지</label><div class="seg" data-k="paper"><label data-v="A4">A4</label><label data-v="B4">B4</label></div></div></div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">
+          <label class="ck"><input type="checkbox" data-s="groupIns">같은 지시문은 한 번만 <span class="hint" style="margin:0">(예: [1~10] 다음 단어의 뜻을 쓰시오.)</span></label>
+          <label class="ck"><input type="checkbox" data-s="groupPsg">같은 지문은 한 번만 <span class="hint" style="margin:0">(예: [3~5] 다음 글을 읽고…)</span></label>
+          <label class="ck"><input type="checkbox" data-s="showPt">배점 표시 <span class="hint" style="margin:0">(영역별 배점이 있을 때)</span></label>
+          <label class="ck"><input type="checkbox" data-s="showUnit">문항마다 단원 이름 표시</label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>③ 정답지 · 버전</h3>
+        <label class="l">정답지</label><div class="seg" data-k="key"><label data-v="end">맨 뒤에 붙이기</label><label data-v="none">넣지 않기</label><label data-v="only">정답지만</label></div>
+        <label class="ck" style="margin-top:6px"><input type="checkbox" data-s="exp">해설도 함께</label>
+        <label class="l">버전 (문제 순서·보기 순서만 달라요 → 옆자리와 다른 시험지)</label><div class="seg" data-k="ver"><label data-v="">표시 안 함</label><label data-v="A">A형</label><label data-v="B">B형</label><label data-v="C">C형</label></div>
+        <div class="row" id="reBox" style="margin-top:8px;display:none"><button class="sub" id="reDraw">🔀 문제 새로 뽑기</button><button class="sub" id="reRange">📚 범위 바꾸기</button></div>
+      </div>
+      <div class="go"><button id="printBtn">🖨 인쇄하기 · PDF로 저장</button><div class="hint" id="sum" style="text-align:center"></div><div class="hint" style="text-align:center;margin-top:2px">PDF는 인쇄 창의 「대상」에서 <b>PDF로 저장</b>을 고르세요.</div></div>
+    </div>
+  </div>
+  <div><div id="pages"><div class="wait" id="wait">시험지를 불러오는 중…</div></div></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var API = "/api/monthly", CODE = "", $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var fmt = function (s) { return esc(paperize(s)).replace(/⟪([^⟫]*)⟫/g, "<u>$1</u>"); };
+  function paperize(s) { return String(s == null ? "" : s).replace(/\s*터치하여/g, " 배열하여").replace(/화면(의|에서)\s+/g, ""); } // 종이에 맞는 말로
+  var plain = function (s) { return String(s == null ? "" : s).replace(/[⟪⟫]/g, ""); };
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function post(b) {
+    b.code = CODE;
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); })
+      .catch(function () { return { _s: 0, msg: "인터넷 연결을 확인해 주세요." }; });
+  }
+  var NUM = "①②③④⑤⑥⑦⑧";
+  var qs = new URLSearchParams(location.search), PID = qs.get("id") || "", DRAFT = qs.get("draft") === "1";
+
+  // ---------- 설정 (이 기기에 기억) ----------
+  var DEF = { aca: "청명학원", cols: "2", fs: "m", gap: "m", opt: "auto", font: "sans", paper: "A4", fSchool: false, fCls: true, fNo: false, fName: true, fScore: true, extra: "", showMeta: true, note: "",
+    groupIns: true, groupPsg: true, showPt: true, showUnit: false, key: "end", exp: false, ver: "" };
+  var S = {}; try { S = JSON.parse(lsGet("cm-pp-set") || "{}"); } catch (e) { S = {}; }
+  Object.keys(DEF).forEach(function (k) { if (S[k] === undefined) S[k] = DEF[k]; });
+  function saveS() { var o = {}; Object.keys(DEF).forEach(function (k) { o[k] = S[k]; }); lsSet("cm-pp-set", JSON.stringify(o)); }
+
+  var INFO = null, BASE = [], CHOOSE = null, SEED = "", UNITS = [];
+
+  // ---------- 불러오기 ----------
+  function today() { var d = new Date(Date.now() + 9 * 3600e3); return d.getUTCFullYear() + ". " + (d.getUTCMonth() + 1) + ". " + d.getUTCDate() + "."; }
+  function norm(x) {
+    var t = x.type || "mc", o = { type: t, q: x.q || "", sub: x.sub || "", opts: x.opts || [], a: x.a, answer: x.answer || "", words: x.words || [], exp: x.exp || "", unit: x.unit || "", ch: x.ch || "", area: x.area || "", pt: x.pt || 0, img: x.img || "", audio: !!x.audio, vt: !!x.vt };
+    if ((t === "mc") && !o.answer && o.a >= 0) o.answer = o.opts[o.a] || "";
+    return o;
+  }
+  function startWith(info, items) {
+    INFO = info; BASE = items.map(norm);
+    $("hTitle").value = String(info.title || "").replace(/^[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}️\s]+/u, "");
+    $("hSub").value = [info.range, info.kind].filter(Boolean).join(" · ");
+    $("hDate").value = today();
+    $("setBox").style.display = "flex"; $("chooseBox").style.display = "none";
+    $("reBox").style.display = INFO.mode === "choice" && !DRAFT ? "" : "none";
+    document.title = ($("hTitle").value || "시험지") + " · 출력";
+    render();
+  }
+  function load(extra) {
+    $("wait").style.display = ""; $("wait").textContent = "시험지를 만드는 중…";
+    return post(Object.assign({ action: "t_paper_print", id: PID, withChoose: 1 }, extra || {})).then(function (j) {
+      if (j._s === 401 || j.error === "auth") { $("loginBox").style.display = ""; $("loginMsg").innerHTML = CODE ? '<span class="er">' + esc(j.msg || "선생님 코드가 맞지 않아요.") + "</span>" : ""; $("wait").textContent = "선생님 코드를 넣어 주세요."; return; }
+      if (!j.ok) { $("wait").innerHTML = '<span class="er">' + esc(j.msg || "시험지를 만들지 못했어요.") + "</span>"; return; }
+      if (j.choose) CHOOSE = j.choose;
+      if (j.need === "units") { INFO = j.paper; showChoose(); $("wait").textContent = "왼쪽에서 출력할 범위를 골라 주세요."; return; }
+      SEED = j.seed || SEED; UNITS = j.units || UNITS;
+      $("srcBox").style.display = ""; $("srcBox").innerHTML = "<b>" + esc(j.paper.title) + "</b><div class=\"hint\" style=\"margin:2px 0 0\">" + esc([j.paper.kind, j.paper.cls, j.paper.mode === "choice" ? "학생 선택형 → 고른 범위로 한 벌" : "선생님 지정 → 학생들이 받는 문제와 같아요"].filter(Boolean).join(" · ")) + "</div>" + (j.lack ? '<div class="msg er">⚠ 문제가 모자라는 곳: ' + esc(j.lack.join(", ")) + "</div>" : "");
+      startWith(Object.assign({}, j.paper, { range: j.range }), j.items);
+    });
+  }
+  function showChoose() {
+    var box = $("chooseBox"); box.style.display = ""; $("setBox").style.display = "none";
+    $("srcBox").style.display = ""; $("srcBox").innerHTML = "<b>" + esc(INFO.title) + "</b><div class=\"hint\" style=\"margin:2px 0 0\">" + esc([INFO.kind, INFO.cls, "학생 선택형"].join(" · ")) + "</div>";
+    var on = {}; UNITS.forEach(function (u) { on[u] = 1; });
+    $("chs").innerHTML = !CHOOSE || !CHOOSE.length ? '<p class="hint er">고를 수 있는 자료가 없어요.</p>' : CHOOSE.map(function (b, bi) {
+      return "<details" + (bi === 0 || b.chapters.some(function (c) { return c.units.some(function (u) { return on[u.id]; }); }) ? " open" : "") + "><summary>📁 " + esc(b.name) + (b.grade ? ' <span class="hint">' + esc(b.grade) + "</span>" : "") + "</summary>" +
+        b.chapters.map(function (c) {
+          if (c.units.length === 1 && c.units[0].name === "단어") return '<div class="ch"><label class="ck"><input type="checkbox" data-u="' + esc(c.units[0].id) + '"' + (on[c.units[0].id] ? " checked" : "") + "><b>" + esc(c.name) + "</b></label></div>";
+          return '<div class="ch"><label class="ck"><input type="checkbox" data-all><b>' + esc(c.name) + '</b></label><div class="us">' + c.units.map(function (u) { return '<label class="ck"><input type="checkbox" data-u="' + esc(u.id) + '"' + (on[u.id] ? " checked" : "") + ">" + esc(u.name) + "</label>"; }).join("") + "</div></div>";
+        }).join("") + "</details>";
+    }).join("");
+    Array.prototype.forEach.call($("chs").querySelectorAll("[data-all]"), function (a) { a.onchange = function () { Array.prototype.forEach.call(a.closest(".ch").querySelectorAll("[data-u]"), function (x) { x.checked = a.checked; }); }; });
+    $("cCount").value = INFO.auto ? "" : (INFO.count || 20);
+    $("cCount").placeholder = INFO.auto ? "단어 수만큼" : "";
+    $("cCountH").textContent = INFO.auto ? "비우면 고른 단어 수만큼 (최대 " + (INFO.count || 50) + ")" : "";
+  }
+  $("cGo").onclick = function () {
+    var us = Array.prototype.filter.call($("chs").querySelectorAll("[data-u]"), function (x) { return x.checked; }).map(function (x) { return x.getAttribute("data-u"); });
+    if (!us.length) { $("cMsg").innerHTML = '<span class="er">과를 하나 이상 골라 주세요.</span>'; return; }
+    $("cMsg").textContent = ""; UNITS = us; SEED = Math.random().toString(36).slice(2, 10);
+    load({ units: us, seed: SEED, count: +$("cCount").value || undefined });
+  };
+  $("reDraw").onclick = function () { SEED = Math.random().toString(36).slice(2, 10); load({ units: UNITS, seed: SEED, count: +$("cCount").value || undefined }); };
+  $("reRange").onclick = function () { showChoose(); };
+  $("loginBtn").onclick = function () { CODE = $("tcode").value.trim(); if (!CODE) return; lsSet("cm-teacher-code", CODE); $("loginBox").style.display = "none"; load(); };
+  $("tcode").onkeydown = function (e) { if (e.key === "Enter") $("loginBtn").onclick(); };
+
+  // ---------- 설정 화면 ----------
+  function bindUi() {
+    $("hAca").value = S.aca; $("hNote").value = S.note; $("hExtra").value = S.extra;
+    Array.prototype.forEach.call(document.querySelectorAll(".seg"), function (sg) {
+      var k = sg.getAttribute("data-k");
+      var paint = function () { Array.prototype.forEach.call(sg.querySelectorAll("label"), function (l) { l.classList.toggle("on", l.getAttribute("data-v") === String(S[k])); }); };
+      Array.prototype.forEach.call(sg.querySelectorAll("label"), function (l) { l.onclick = function () { S[k] = l.getAttribute("data-v"); paint(); saveS(); render(); }; });
+      paint();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-s]"), function (c) { var k = c.getAttribute("data-s"); c.checked = !!S[k]; c.onchange = function () { S[k] = c.checked; saveS(); render(); }; });
+    var tm = 0, later = function () { clearTimeout(tm); tm = setTimeout(render, 280); };
+    $("hAca").oninput = function () { S.aca = this.value; saveS(); later(); };
+    $("hNote").oninput = function () { S.note = this.value; saveS(); later(); };
+    $("hExtra").oninput = function () { S.extra = this.value; saveS(); later(); };
+    ["hTitle", "hSub", "hDate"].forEach(function (id) { $(id).oninput = function () { if (id === "hTitle") document.title = (this.value || "시험지") + " · 출력"; later(); }; });
+    $("printBtn").onclick = function () { window.print(); };
+  }
+
+  // ---------- 버전: 순서·보기만 섞기 ----------
+  function rngOf(str) { var h = 1779033703 ^ str.length; for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return function () { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+  function shuffle(a, r) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var isListen = function () { return INFO && (INFO.kind === "듣기시험" || BASE.some(function (q) { return q.audio || q.area === "듣기"; })); };
+  function version(list) {
+    var v = S.ver; if (!v || v === "A" || isListen()) return list.map(function (q) { return Object.assign({}, q); });
+    var r = rngOf(v + "|" + (INFO.title || "") + "|" + list.length), groups = [], at = {};
+    list.forEach(function (q) { var k = (q.area || "") + "|" + q.type; if (!(k in at)) { at[k] = groups.length; groups.push([]); } groups[at[k]].push(q); });
+    var out = []; groups.forEach(function (g) { out = out.concat(shuffle(g, r)); });
+    return out.map(function (q0) {
+      var q = Object.assign({}, q0);
+      if ((q.type === "mc" || q.type === "multi") && q.opts.length > 1 && !q.opts.every(function (o) { return /^[①-⑤]$/.test(String(o).trim()); })) {
+        var ord = shuffle(q.opts.map(function (_, i) { return i; }), r); q.opts = ord.map(function (i) { return q0.opts[i]; });
+        q.a = q.type === "mc" ? ord.indexOf(q0.a) : (q0.a || []).map(function (x) { return ord.indexOf(x); }).sort(function (x, y) { return x - y; });
+      }
+      if (q.type === "arrange" && q.words.length > 1) q.words = shuffle(q.words, r);
+      return q;
+    });
+  }
+  // ---------- 같은 지문·지시문끼리 모으기 ----------
+  function arrange(list) {
+    if (isListen()) return list.map(function (q) { return { kind: "one", items: [q] }; });
+    var cl = [], at = {};
+    list.forEach(function (q, i) {
+      var longSub = q.sub && plain(q.sub).length >= 120;
+      var k = S.groupPsg && longSub ? "P|" + (q.area || "") + "|" + q.sub : S.groupIns && !longSub ? "Q|" + (q.area || "") + "|" + q.type + "|" + q.q : "I|" + i;
+      if (!(k in at)) { at[k] = cl.length; cl.push({ kind: k[0] === "P" ? "psg" : k[0] === "Q" ? "ins" : "one", items: [] }); }
+      cl[at[k]].items.push(q);
+    });
+    // 섹션(영역) 순서는 처음 나온 순서대로 유지
+    return cl.map(function (c) { if (c.items.length < 2) c.kind = "one"; return c; });
+  }
+
+  // ---------- 문항 HTML ----------
+  var MM = 96 / 25.4, PT = 0.3528; // mm 환산
+  var FS = { s: 9.5, m: 10.5, l: 12 }, GAP = { s: "2.4mm", m: "4.5mm", l: "8mm" };
+  function colWidthMm() { var pw = S.paper === "B4" ? 257 : 210, inner = pw - 25; return S.cols === "2" ? (inner - 9) / 2 : inner; }
+  function optCols(opts) {
+    var n = opts.length; if (S.opt === "1" || n <= 1) return 1;
+    var em = FS[S.fs] * PT, w = 0;
+    opts.forEach(function (o) { var t = plain(o), x = 0; for (var i = 0; i < t.length; i++) x += /[ᄀ-ᇿ㄰-㆏가-힣一-鿿①-⑳]/.test(t[i]) ? 1 : 0.5; w = Math.max(w, x); });
+    if (opts.some(function (o) { return /\n/.test(o); })) return 1;
+    var need = (w + 2) * em + 2.5, cw = colWidthMm() - 7;
+    var cand = [n, 3, 2, 1].filter(function (k, i, a) { return k <= n && a.indexOf(k) === i; });
+    for (var i = 0; i < cand.length; i++) if (cand[i] * need <= cw) return cand[i];
+    return 1;
+  }
+  function ptTxt(q) { if (!S.showPt || !q.pt) return ""; var p = Math.round(q.pt * 10) / 10; return ' <span class="pt">[' + p + "점]</span>"; }
+  function optsHtml(q) {
+    var k = optCols(q.opts), bare = q.opts.every(function (o) { return /^[①-⑧]$/.test(String(o).trim()); }); // 🎧 듣기: 보기 = ①~⑤만
+    if (bare) return '<div class="ops" style="grid-template-columns:repeat(' + q.opts.length + ',max-content);gap:0 6mm">' + q.opts.map(function (o) { return '<div class="op"><span>' + esc(o) + "</span></div>"; }).join("") + "</div>";
+    return '<div class="ops" style="grid-template-columns:repeat(' + k + ',minmax(0,1fr))">' + q.opts.map(function (o, i) { return '<div class="op"><b>' + NUM[i] + "</b><span>" + fmt(o) + "</span></div>"; }).join("") + "</div>";
+  }
+  function itemHtml(q, compact, hideSub, grouped) {
+    var h = '<div class="qi' + (compact ? " c" : "") + '">';
+    var unit = S.showUnit && q.unit ? ' <span class="pt">(' + esc(q.ch && q.ch !== q.unit ? q.ch + " " + q.unit : q.unit) + ")</span>" : "";
+    var multi = q.type === "multi" ? " (정답을 모두 고르시오)" : "";
+    var lsn = q.audio || q.area === "듣기" ? '<span class="lsn">🎧 </span>' : "";
+    if (compact) {
+      var main = q.sub || (grouped ? "" : q.q), inl = q.type === "short" && plain(main).length <= 42 && !/\n/.test(main);
+      h += '<div class="qh"><span class="qn">' + q.n + '.</span><div class="qt" style="flex:0 1 auto">' + lsn + fmt(main) + ptTxt(q) + unit + "</div>" + (inl ? '<span class="ainl"></span>' : "") + "</div>";
+      if (q.img) h += '<div class="qimg"><img src="' + esc(q.img) + '" alt=""></div>';
+      if (q.type === "mc" || q.type === "multi") h += optsHtml(q);
+      else if (q.type === "short" && !inl) h += '<div class="aline"><span></span></div>';
+      else if (q.type === "arrange") h += '<div class="wds">( ' + q.words.map(esc).join(" / ") + ' )</div><div class="aline"><span></span></div>';
+      return h + "</div>";
+    }
+    h += '<div class="qh"><span class="qn">' + q.n + '.</span><div class="qt">' + lsn + fmt(q.q) + multi + ptTxt(q) + unit + "</div></div>";
+    if (q.sub && !hideSub) h += '<div class="qsub" data-raw="' + esc(q.sub) + '">' + fmt(q.sub) + "</div>";
+    if (q.img) h += '<div class="qimg"><img src="' + esc(q.img) + '" alt=""></div>';
+    if (q.type === "mc" || q.type === "multi") h += optsHtml(q);
+    else if (q.type === "short") { var lines = plain(q.answer).length > 28 ? 2 : 1; for (var i = 0; i < lines; i++) h += '<div class="aline">' + (i ? "" : "답:") + "<span></span></div>"; }
+    else if (q.type === "arrange") h += '<div class="wds">( ' + q.words.map(esc).join(" / ") + ' )</div><div class="aline">답:<span></span></div>';
+    return h + "</div>";
+  }
+  function el(html) { var d = document.createElement("div"); d.className = "blk"; d.innerHTML = html; return d; }
+  function range(c) { var a = c.items[0].n, b = c.items[c.items.length - 1].n; return a === b ? "[" + a + "]" : "[" + a + "~" + b + "]"; }
+  function questionBlocks(list) {
+    var clusters = arrange(list), n = 0, blocks = [], secOf = {}, lastArea = null;
+    clusters.forEach(function (c) { c.items.forEach(function (q) { q.n = ++n; }); });
+    var secs = INFO.sections || [], secInfo = {}; secs.forEach(function (x, i) { secInfo[x.area] = { i: i, n: x.n, pts: x.pts }; });
+    var roman = "ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ";
+    clusters.forEach(function (c) {
+      var head = "", ar = c.items[0].area || "";
+      if (secs.length && ar !== lastArea) { lastArea = ar; var si = secInfo[ar]; head = '<div class="sec">' + (si ? roman[si.i] + ". " : "") + esc(ar || "기타") + (si ? ' <span class="pt">(' + si.n + "문항" + (si.pts ? " · " + si.pts + "점" : "") + ")</span>" : "") + "</div>"; }
+      if (c.kind === "psg") {
+        blocks.push(el(head + '<div class="ins">' + range(c) + " 다음 글을 읽고 물음에 답하시오.</div>" + '<div class="psg" data-raw="' + esc(c.items[0].sub) + '">' + fmt(c.items[0].sub) + "</div>" + itemHtml(c.items[0], false, true)));
+        c.items.slice(1).forEach(function (q) { blocks.push(el(itemHtml(q, false, true))); });
+      } else if (c.kind === "ins") {
+        blocks.push(el(head + '<div class="ins">' + range(c) + " " + fmt(c.items[0].q) + (c.items[0].type === "multi" ? " (정답을 모두 고르시오)" : "") + "</div>" + itemHtml(c.items[0], true, false, true)));
+        c.items.slice(1).forEach(function (q) { blocks.push(el(itemHtml(q, true, false, true))); });
+      } else blocks.push(el(head + itemHtml(c.items[0], false)));
+    });
+    return { blocks: blocks, items: clusters.reduce(function (a, c) { return a.concat(c.items); }, []) };
+  }
+  function ansTxt(q) {
+    if (q.type === "mc") return q.a >= 0 ? NUM[q.a] : "-";
+    if (q.type === "multi") return (q.a || []).map(function (x) { return NUM[x]; }).join(", ") || "-";
+    return fmt(q.answer || "-");
+  }
+  function keyBlocks(items) {
+    var out = [], perRow = S.paper === "B4" ? 6 : 5, row = [];
+    var flush = function () { if (!row.length) return; out.push(el('<div class="kr" style="grid-template-columns:repeat(' + perRow + ',minmax(0,1fr))">' + row.join("") + "</div>")); row = []; };
+    if (S.exp) { items.forEach(function (q) { out.push(el('<div class="ke"><div class="qh"><span class="qn">' + q.n + '.</span><div class="qt" style="font-weight:700">' + ansTxt(q) + (q.type === "mc" && q.answer ? ' <span class="pt">' + fmt(q.answer) + "</span>" : "") + "</div></div>" + (q.exp ? '<div class="kx">' + fmt(q.exp) + "</div>" : "") + "</div>")); }); return out; }
+    items.forEach(function (q) {
+      var t = ansTxt(q), long = plain(q.type === "mc" || q.type === "multi" ? "①" : q.answer).length > 14;
+      if (long) { flush(); out.push(el('<div class="kr" style="grid-template-columns:1fr"><div class="kc"><b>' + q.n + "</b><span>" + t + "</span></div></div>")); return; }
+      row.push('<div class="kc"><b>' + q.n + "</b><span>" + t + "</span></div>"); if (row.length === perRow) flush();
+    });
+    flush(); return out;
+  }
+
+  // ---------- 쪽 나누기 ----------
+  function header1() {
+    var meta = []; if (S.showMeta) { if (INFO.minutes) meta.push("제한시간 " + INFO.minutes + "분"); meta.push(COUNT + "문항"); }
+    var sub = [$("hSub").value.trim()].concat(meta).filter(Boolean).join(" · ");
+    var cells = []; if (S.fSchool) cells.push(["학교", "w"]); if (S.fCls) cells.push(["반", ""]); if (S.fNo) cells.push(["번호", ""]); if (S.fName) cells.push(["이름", "w"]); if (S.fScore) cells.push(["점수", ""]);
+    String(S.extra || "").split(/[,·]/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3).forEach(function (x) { cells.push([x, ""]); });
+    var ver = S.ver ? '<span class="ver">' + esc(S.ver) + "형</span>" : "";
+    return '<div class="hd1"><div class="tp"><span>' + esc(S.aca) + "</span><span>" + esc($("hDate").value) + "</span></div>" +
+      '<div class="tt">' + esc($("hTitle").value || "시험지") + ver + "</div>" + (sub ? '<div class="sb">' + esc(sub) + "</div>" : "") +
+      (cells.length ? "<table><tr>" + cells.map(function (c) { return "<th>" + esc(c[0]) + '</th><td class="' + c[1] + '"></td>'; }).join("") + "</tr></table>" : "") +
+      (S.note ? '<div class="nt">' + esc(S.note) + "</div>" : "") + "</div>";
+  }
+  function header2(key) { return '<div class="hd2"><span>' + esc(S.aca) + " · " + esc($("hTitle").value || "시험지") + (S.ver ? " (" + esc(S.ver) + "형)" : "") + "</span><span>" + (key ? "정답" + (S.exp ? "과 해설" : "") : esc($("hSub").value.trim())) + "</span></div>"; }
+  function keyHeader() { return '<div class="hd1" style="padding-bottom:1.6mm"><div class="tp"><span>' + esc(S.aca) + "</span><span>" + esc($("hDate").value) + '</span></div><div class="tt" style="font-size:1.4em">' + esc($("hTitle").value || "시험지") + (S.ver ? ' <span class="ver">' + esc(S.ver) + "형</span>" : "") + ' — 정답' + (S.exp ? "과 해설" : "") + "</div></div>"; }
+  function newPage(host, head, cols, cls) {
+    var p = document.createElement("div"); p.className = "page" + (cls ? " " + cls : "");
+    p.innerHTML = head + '<div class="pb' + (cols === 2 ? " c2" : "") + '">' + (cols === 2 ? '<div class="col"></div><div class="col"></div>' : '<div class="col"></div>') + '</div><div class="pf"></div>';
+    host.appendChild(p); return { el: p, cols: p.querySelectorAll(".col") };
+  }
+  var over = function (c) { return c.scrollHeight > c.clientHeight + 1; };
+  function fitAlone(b, col) { // 한 단보다 긴 문항: 글자를 조금씩 줄여서 넣어요 (잘려서 안 보이는 일이 없게)
+    var f = 1; while (over(col) && f > 0.62) { f -= 0.06; b.style.fontSize = f + "em"; }
+  }
+  // 한 단보다 긴 지문: 단어 단위로 잘라 다음 단·다음 쪽으로 이어 가요
+  function split(b, col) {
+    var P = b.querySelector("[data-raw]"); if (!P) return null;
+    var raw = P.getAttribute("data-raw"), toks = raw.split(/(\s+)/), tail = [], n = P;
+    while (n && n !== b) { var sib = n.nextSibling; while (sib) { tail.push(sib); sib = sib.nextSibling; } n = n.parentNode; }
+    tail.forEach(function (x) { x.parentNode.removeChild(x); });
+    var put = function (k) { P.innerHTML = fmt(toks.slice(0, k).join("").replace(/\s+$/, "")); };
+    var lo = 0, hi = toks.length; // 들어가는 가장 긴 앞부분 찾기
+    while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); put(mid); if (over(col)) hi = mid - 1; else lo = mid; }
+    while (lo > 0 && !/\S/.test(toks[lo - 1] || "")) lo--;
+    if (lo < 2) { put(toks.length); tail.forEach(function (x) { (P.parentNode === b ? b : P.parentNode).appendChild(x); }); return null; }
+    put(lo);
+    var restTxt = toks.slice(lo).join("").replace(/^\s+/, ""), c = document.createElement("div"); c.className = "blk";
+    var p2 = P.cloneNode(false); p2.setAttribute("data-raw", restTxt); p2.innerHTML = fmt(restTxt); p2.classList.add("cont"); c.appendChild(p2);
+    var wrap = P.parentNode !== b ? P.parentNode.cloneNode(false) : null; // 문항(.qi) 안의 지문이면 그 틀도 이어 가요
+    if (wrap) { wrap.appendChild(p2); c.appendChild(wrap); }
+    tail.forEach(function (x) { (wrap || c).appendChild(x); });
+    return c;
+  }
+  function flow(host, blocks, firstHead, contHead, cols, cls) {
+    var pages = [], pg = newPage(host, firstHead, cols, cls), ci = 0; pages.push(pg);
+    var next = function () { ci++; if (ci >= pg.cols.length) { pg = newPage(host, contHead, cols, cls); pages.push(pg); ci = 0; } return pg.cols[ci]; };
+    var place = function (b, guard) {
+      var col = pg.cols[ci]; col.appendChild(b);
+      if (!over(col)) return;
+      if (col.children.length > 1) { col.removeChild(b); col = next(); col.appendChild(b); if (!over(col)) return; }
+      var rest = guard < 40 ? split(b, col) : null;
+      if (rest) { next(); place(rest, guard + 1); } else if (over(col)) fitAlone(b, col);
+    };
+    blocks.forEach(function (b) { place(b, 0); });
+    return pages;
+  }
+  var COUNT = 0, RT = 0;
+  function render() {
+    if (!INFO) return;
+    clearTimeout(RT); RT = setTimeout(doRender, 10);
+  }
+  function doRender() {
+    var host = $("pages"), pw = S.paper === "B4" ? "257mm" : "210mm", ph = S.paper === "B4" ? "363.6mm" : "296.6mm";
+    $("pageSize").textContent = "@page{size:" + (S.paper === "B4" ? "257mm 364mm" : "A4") + ";margin:0}";
+    host.style.setProperty("--pw", pw); host.style.setProperty("--ph", ph);
+    host.style.setProperty("--fs", FS[S.fs] + "pt"); host.style.setProperty("--qg", GAP[S.gap]);
+    host.style.setProperty("--pf", S.font === "serif" ? "'Noto Serif KR','Batang','바탕',serif" : "'Noto Sans KR','Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif");
+    host.innerHTML = "";
+    if (!BASE.length) { host.innerHTML = '<div class="wait">문항이 없어요.</div>'; return; }
+    var list = version(BASE); COUNT = list.length;
+    var qb = questionBlocks(list), cols = S.cols === "2" ? 2 : 1, qp = [], kp = [];
+    if (S.key !== "only") qp = flow(host, qb.blocks, header1(), header2(false), cols, "");
+    if (S.key !== "none") kp = flow(host, keyBlocks(qb.items), keyHeader(), header2(true), 1, "key");
+    qp.forEach(function (p, i) { p.el.querySelector(".pf").textContent = (i + 1) + " / " + qp.length; });
+    kp.forEach(function (p, i) { p.el.querySelector(".pf").textContent = "정답 " + (i + 1) + (kp.length > 1 ? " / " + kp.length : ""); });
+    $("sum").innerHTML = "문항 <b>" + COUNT + "</b>개 · 시험지 <b>" + qp.length + "</b>쪽" + (kp.length ? " + 정답 <b>" + kp.length + "</b>쪽" : "");
+    // 그림이 늦게 뜨면 다시 나눠요
+    Array.prototype.forEach.call(host.querySelectorAll("img"), function (im) { if (!im.complete) im.onload = im.onerror = function () { render(); }; });
+  }
+
+  // ---------- 시작 ----------
+  bindUi();
+  var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  var startP;
+  if (DRAFT) {
+    var d = null; try { d = JSON.parse(lsGet("cm-print-draft") || "null"); } catch (e) { d = null; }
+    if (!d || !d.items || !d.items.length) { $("wait").innerHTML = '<span class="er">출력할 미리보기가 없어요.</span> 시험지 만들기 화면에서 👀 미리보기 → 🖨 이대로 출력을 눌러 주세요.'; }
+    else {
+      $("srcBox").style.display = ""; $("srcBox").innerHTML = "<b>" + esc(d.title) + '</b><div class="hint" style="margin:2px 0 0">' + esc([d.kind, d.cls].filter(Boolean).join(" · ")) + " · 방금 본 미리보기 그대로" + (d.mode === "choice" ? " (학생 선택형 예시)" : "") + "</div>";
+      var r0 = rngOf("draft|" + d.at);
+      startP = fontsReady.then(function () { startWith({ title: d.title, kind: d.kind, cls: d.cls, minutes: d.minutes, range: d.range, mode: d.mode, sections: d.sections }, d.items.map(function (x) { if (x.type === "arrange" && x.words && x.words.length > 1) x.words = shuffle(x.words, r0); return x; })); });
+    }
+  } else if (!PID) { $("wait").innerHTML = '<span class="er">어떤 시험지를 출력할지 몰라요.</span> 시험지 목록에서 🖨 출력을 눌러 주세요.'; }
+  else {
+    CODE = lsGet("cm-teacher-code");
+    if (!CODE) { $("loginBox").style.display = ""; $("wait").textContent = "선생님 코드를 넣어 주세요."; }
+    else startP = fontsReady.then(function () { return load(); });
+  }
+  window.addEventListener("beforeprint", function () { document.title = ($("hTitle").value || "시험지") + (S.ver ? " " + S.ver + "형" : "") + (S.key === "only" ? " 정답" : ""); });
+})();
+</script>
+</body></html>

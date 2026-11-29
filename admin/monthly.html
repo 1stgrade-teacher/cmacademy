@@ -1688,7 +1688,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
           '<br>응시 <b>' + (p.takers || 0) + "명</b>" + (p.avg != null ? " · 평균 <b>" + round1(p.avg) + "점</b>" : "") + "</div>" +
           '<div class="copy">학생 링크: ' + esc(studentLink(p)) + "</div></div>" +
           '<div class="row">' + (p.status !== "응시중" ? '<button class="sm" data-st="응시중" data-id="' + p.id + '">▶ 응시 열기</button>' : '<button class="sm warn" data-st="마감" data-id="' + p.id + '">■ 마감</button>') +
-          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button><button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
+          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button>' + (p.omr ? "" : '<button class="sm sub" data-print="' + p.id + '" title="종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button>') + '<button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
           (mayEdit(p) ? '<button class="sm warn" data-pdel="' + p.id + '" title="시험지 지우기">🗑</button>' : "") +
           (p.url ? '<a class="sm" href="' + esc(p.url) + '" target="_blank" style="font-size:13px;color:#0A5F61">노션</a>' : "") + "</div></div>";
       }).join("") + "</div>";
@@ -1724,6 +1724,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         });
       };
     });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-print]"), function (b) { b.onclick = function () { window.open("./paper-print.html?id=" + encodeURIComponent(b.getAttribute("data-print")), "_blank"); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-res]"), function (b) { b.onclick = function () { R_CF = ""; fillResultSelect(b.getAttribute("data-res")); tab("results"); loadResults(); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"), function (b) {
       b.onclick = function () { var t = studentLink(paperById(b.getAttribute("data-copy"))); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "복사됨 ✓"; }, function () { prompt("링크를 복사하세요", t); }); };
@@ -2110,6 +2111,15 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       $("fillBtn").style.display = empty.length && DATA.ai ? "" : "none";
       $("fillBtn").onclick = function () { fillAi(empty.map(function (s) { return s.u; })); };
       var lvN = ["", "쉬움", "보통", "어려움"];
+      // 🖨 이 미리보기 그대로 종이로 출력 (저장 안 한 시험지도 돼요)
+      $("pvInfo").innerHTML += ' <button type="button" class="sm" id="pvPrint" title="지금 보이는 문제 그대로 종이 시험지(머리말·1단/2단·정답지)로 출력해요">🖨 이대로 출력</button>';
+      $("pvPrint").onclick = function () {
+        var tg = tgtSend();
+        var draft = { title: $("eTitle").value.trim() || ($("eKind").value + " 시험지"), kind: $("eKind").value, cls: tg ? (tg.type === "all" ? "모든 학생" : tg.type === "grade" ? tg.grades.join("·") + " 전체" : tg.classes.join(", ")) : $("eCls").value, minutes: +$("eMin").value || 0, range: j.range, mode: mode(), sections: $("eKind").value === "반배정시험" ? secGet() : undefined, at: Date.now(),
+          items: j.items.map(function (q) { return { type: q.type, q: q.q, sub: q.sub, opts: q.opts, a: q.type === "multi" ? q.anss : q.ans, answer: q.answer, words: q.words, exp: q.exp, unit: q.unit, ch: q.ch, area: q.area, audio: q.audio ? 1 : 0, vt: !!q.vt }; }) };
+        try { localStorage.setItem("cm-print-draft", JSON.stringify(draft)); } catch (e) { alert("이 브라우저에 임시 저장을 못 했어요. 시험지를 저장한 뒤 시험지 목록의 🖨 출력을 써 주세요."); return; }
+        window.open("./paper-print.html?draft=1", "_blank");
+      };
       $("pv").innerHTML = '<div class="hint">초록 글씨가 정답이에요. 마음에 안 드는 문제는 <b>빼기</b>를 누른 뒤 다시 미리보기 하면 다른 문제로 바뀌어요.' + (EXCL.length ? " (뺀 문제 " + EXCL.length + "개 · <a href='#' id='unex'>모두 되살리기</a>)" : "") + "</div>" +
         j.items.map(function (q, i) {
           var body = '<div class="tg">' + esc(q.ch) + " › " + esc(q.unit) + '<span class="lv lv' + q.lv + '">' + lvN[q.lv] + "</span>" + (q.kind === "AI 변형" ? ' <span class="lv" style="background:#EFE6FF;color:#5B2DA0">🧠 AI 변형</span>' : q.ai ? ' <span class="lv" style="background:#EFE6FF;color:#5B2DA0">🧠 AI 새 문제</span>' : "") + (q.custom ? ' <span class="lv lv1">📁 직접 올림</span>' : "") + (q.vt ? ' <span class="lv lv1">📒 ' + esc(((DATA.vtypes || []).filter(function (t) { return t.id === q.vt; })[0] || {}).label || q.vt) + "</span>" : "") + "</div><div><b>" + fmt(q.q) + "</b></div>" + (q.sub ? '<div class="sb">' + fmt(q.sub) + "</div>" : "");
