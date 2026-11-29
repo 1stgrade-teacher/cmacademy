@@ -135,7 +135,7 @@ textarea{resize:vertical}
   var API = "/api/monthly", CODE = "", $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var fmt = function (s) { return esc(paperize(s)).replace(/⟪([^⟫]*)⟫/g, "<u>$1</u>"); };
-  function paperize(s) { return String(s == null ? "" : s).replace(/\s*터치하여/g, " 배열하여").replace(/화면(의|에서)\s+/g, ""); } // 종이에 맞는 말로
+  function paperize(s) { return String(s == null ? "" : s).replace(/\s*터치하여/g, " 배열하여").replace(/순서대로 눌러\s*/g, "순서대로 ").replace(/누르세요/g, "쓰세요").replace(/ · 괄호 안에서 하나를 눌러요| · 빈칸을 눌러 써요/g, "").replace(/화면(의|에서)\s+/g, ""); } // 종이에 맞는 말로
   var plain = function (s) { return String(s == null ? "" : s).replace(/[⟪⟫]/g, ""); };
   function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
@@ -160,7 +160,7 @@ textarea{resize:vertical}
   // ---------- 불러오기 ----------
   function today() { var d = new Date(Date.now() + 9 * 3600e3); return d.getUTCFullYear() + ". " + (d.getUTCMonth() + 1) + ". " + d.getUTCDate() + "."; }
   function norm(x) {
-    var t = x.type || "mc", o = { type: t, q: x.q || "", sub: x.sub || "", opts: x.opts || [], a: x.a, answer: x.answer || "", words: x.words || [], exp: x.exp || "", unit: x.unit || "", ch: x.ch || "", area: x.area || "", pt: x.pt || 0, img: x.img || "", audio: !!x.audio, vt: !!x.vt };
+    var t = x.type || "mc", o = { bt: x.bt || "", pg: x.pg || null, type: t, q: x.q || "", sub: x.sub || "", opts: x.opts || [], a: x.a, answer: x.answer || "", words: x.words || [], exp: x.exp || "", unit: x.unit || "", ch: x.ch || "", area: x.area || "", pt: x.pt || 0, img: x.img || "", audio: !!x.audio, vt: !!x.vt };
     if ((t === "mc") && !o.answer && o.a >= 0) o.answer = o.opts[o.a] || "";
     return o;
   }
@@ -253,15 +253,18 @@ textarea{resize:vertical}
   // ---------- 같은 지문·지시문끼리 모으기 ----------
   function arrange(list) {
     if (isListen()) return list.map(function (q) { return { kind: "one", items: [q] }; });
-    var cl = [], at = {};
+    var cl = [], at = {}, PT = {};
+    list.forEach(function (q) { if (q.pg && q.pg.text) PT[q.pg.id] = q.pg; });
     list.forEach(function (q, i) {
+      if (q.pg && PT[q.pg.id]) { var kp = "G|" + q.pg.id; if (!(kp in at)) { at[kp] = cl.length; cl.push({ kind: "pgx", pg: PT[q.pg.id], items: [] }); } cl[at[kp]].items.push(q); return; } // 📖 본문테스트: 본문 속 괄호·빈칸
       var longSub = q.sub && plain(q.sub).length >= 120;
       var k = S.groupPsg && longSub ? "P|" + (q.area || "") + "|" + q.sub : S.groupIns && !longSub ? "Q|" + (q.area || "") + "|" + q.type + "|" + q.q : "I|" + i;
       if (!(k in at)) { at[k] = cl.length; cl.push({ kind: k[0] === "P" ? "psg" : k[0] === "Q" ? "ins" : "one", items: [] }); }
       cl[at[k]].items.push(q);
     });
     // 섹션(영역) 순서는 처음 나온 순서대로 유지
-    return cl.map(function (c) { if (c.items.length < 2) c.kind = "one"; return c; });
+    cl.forEach(function (c) { if (c.kind === "pgx") c.items.sort(function (a, b) { return a.pg.at - b.pg.at; }); });
+    return cl.map(function (c) { if (c.items.length < 2 && c.kind !== "pgx") c.kind = "one"; return c; });
   }
 
   // ---------- 문항 HTML ----------
@@ -313,8 +316,18 @@ textarea{resize:vertical}
     clusters.forEach(function (c) { c.items.forEach(function (q) { q.n = ++n; }); });
     var secs = INFO.sections || [], secInfo = {}; secs.forEach(function (x, i) { secInfo[x.area] = { i: i, n: x.n, pts: x.pts }; });
     var roman = "ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ";
+    var BT_T = { gram: "어법 고르기", voc: "어휘 고르기", arr: "해석 보고 배열", write: "본문 빈칸 쓰기", order: "문장 순서", tf: "내용 O / X" }, lastBt = "", btNo = 0;
     clusters.forEach(function (c) {
-      var head = "", ar = c.items[0].area || "";
+      var head = "", ar = c.items[0].area || "", bt = c.items[0].bt;
+      if (bt && bt !== lastBt) { lastBt = bt; var nB = clusters.filter(function (z) { return z.items[0].bt === bt; }).reduce(function (a, z) { return a + z.items.length; }, 0); head += '<div class="sec">' + roman[btNo++] + ". " + esc(BT_T[bt] || "") + ' <span class="pt">(' + nB + "문항)</span></div>"; }
+      if (c.kind === "pgx") { // 본문 한 번 + 괄호 [ A / B / C ] · 빈칸 ______ (힌트)
+        var idx = {}; c.items.forEach(function (q) { idx[q.pg.at] = q; });
+        var t = c.pg.text, re = /⟦(\d+)\|([^⟧]*)⟧/g, m, last = 0, out = "";
+        while ((m = re.exec(t))) { out += fmt(t.slice(last, m.index)); var q = idx[+m[1]]; out += !q ? "<b>" + esc(m[2]) + "</b>" : q.type === "short" ? "<b>(" + q.n + ")</b> ________ " + esc(q.pg.h || "") : "<b>(" + q.n + ")</b> [ " + q.opts.map(fmt).join(" / ") + " ]"; last = re.lastIndex; }
+        out += fmt(t.slice(last));
+        blocks.push(el(head + '<div class="ins">' + range(c) + " " + esc(c.pg.head || "") + '</div><div class="psg" style="line-height:1.9">' + out + "</div>"));
+        return;
+      }
       if (secs.length && ar !== lastArea) { lastArea = ar; var si = secInfo[ar]; head = '<div class="sec">' + (si ? roman[si.i] + ". " : "") + esc(ar || "기타") + (si ? ' <span class="pt">(' + si.n + "문항" + (si.pts ? " · " + si.pts + "점" : "") + ")</span>" : "") + "</div>"; }
       if (c.kind === "psg") {
         blocks.push(el(head + '<div class="ins">' + range(c) + " 다음 글을 읽고 물음에 답하시오.</div>" + '<div class="psg" data-raw="' + esc(c.items[0].sub) + '">' + fmt(c.items[0].sub) + "</div>" + itemHtml(c.items[0], false, true)));
@@ -327,7 +340,7 @@ textarea{resize:vertical}
     return { blocks: blocks, items: clusters.reduce(function (a, c) { return a.concat(c.items); }, []) };
   }
   function ansTxt(q) {
-    if (q.type === "mc") return q.a >= 0 ? NUM[q.a] : "-";
+    if (q.type === "mc") return q.a >= 0 ? (q.pg ? fmt(q.opts[q.a]) : NUM[q.a]) : "-"; // 본문 속 괄호는 단어로
     if (q.type === "multi") return (q.a || []).map(function (x) { return NUM[x]; }).join(", ") || "-";
     return fmt(q.answer || "-");
   }
