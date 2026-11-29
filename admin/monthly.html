@@ -806,7 +806,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   var hwPad = function (n) { return ("0" + n).slice(-2); };
   function hwDefaultDue() { var d = new Date(Date.now() + 9 * 3600e3 + 2 * 864e5); return d.toISOString().slice(0, 10) + "T21:00"; }
   function hwForm(h) {
-    HW_EDIT = h || null; $("hwFormTitle").textContent = h ? "✏️ 과제 수정 · " + h.title : "📸 새 과제";
+    HW_EDIT = h || null; $("hwFormTitle").innerHTML = h ? '✏️ 과제 수정 중 · ' + esc(h.title) + ' <span class="hint" style="margin:0;font-weight:400">— 저장하면 <b>이 과제가 바뀌어요</b>. 다른 과제를 내려면 「새로 쓰기」</span>' : "📸 새 과제";
+    $("hwSave").textContent = h ? "💾 이 과제 고쳐 저장" : "💾 새 과제 저장"; $("hwSave").parentNode.parentNode.style.outline = h ? "2px solid #F0A500" : "";
     $("hwCls").value = h ? h.cls : (lsGet("cm-teacher-cls") || $("hwCls").value); $("hwTitle").value = h ? h.title : ""; $("hwDue").value = h ? h.dueKst : hwDefaultDue();
     $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.dict ? "dict" : ""; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); hwLecLoad(h); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
   }
@@ -849,7 +850,14 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     if (hw.dict && !hw.title) { hw.title = "받아쓰기 · " + ($("hwDictU").selectedOptions[0] || {}).textContent; $("hwTitle").value = hw.title; }
     if (!hw.title || !hw.due) { $("hwMsg").innerHTML = '<span class="er">과제명과 마감을 넣어 주세요.</span>'; return; }
     b.disabled = true; $("hwMsg").textContent = "저장하는 중…"; lsSet("cm-teacher-cls", hw.cls);
-    post({ action: "t_hw_save", hw: hw }).then(function (j) { b.disabled = false; if (!j.ok) { $("hwMsg").innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return; } $("hwMsg").innerHTML = '<span class="ok">저장했어요 ✓ ' + (j.hw && j.hw.hidden ? "학생 화면에는 " + esc(mpMd(j.hw.show)) + "부터 보여요." : "학생 화면 「과제 제출」에 바로 보여요.") + "</span>" + (j.warn ? ' <span class="er">' + esc(j.warn) + "</span>" : ""); HW_EDIT = j.hw; hwLoad(); mpLoad(); });
+    // 고치는 중인데 제목과 마감이 둘 다 바뀌었으면 → 새 과제를 내려는 건지 물어봐요
+    if (hw.id && HW_EDIT && hw.title !== HW_EDIT.title && hw.due !== HW_EDIT.dueKst && confirm("지금은 「" + HW_EDIT.title + "」을(를) 고치는 중이에요.\n제목과 마감이 둘 다 바뀌었어요.\n\n[확인] 새 과제로 따로 저장 (원래 과제는 그대로)\n[취소] 원래 과제를 이 내용으로 고쳐 저장")) delete hw.id;
+    post({ action: "t_hw_save", hw: hw }).then(function (j) { b.disabled = false; if (!j.ok) { $("hwMsg").innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return; } $("hwMsg").innerHTML = '<span class="ok">저장했어요 ✓ ' + (j.hw && j.hw.hidden ? "학생 화면에는 " + esc(mpMd(j.hw.show)) + "부터 보여요." : "학생 화면 「과제 제출」에 바로 보여요.") + "</span>" + (j.warn ? ' <span class="er">' + esc(j.warn) + "</span>" : "");
+      // 저장 뒤에는 늘 「새 과제」 칸으로 돌아가요 (다음에 쓰는 과제가 방금 저장한 과제를 덮어쓰지 않게)
+      var cls = $("hwCls").value, msg = $("hwMsg").innerHTML, was = hw.id ? "고친" : "새";
+      hwForm(null); $("hwCls").value = cls; hwLinkHint();
+      $("hwMsg").innerHTML = msg.replace("저장했어요 ✓", "「" + esc(j.hw ? j.hw.title : hw.title) + "」 " + was + " 과제 저장 ✓") + ' <span class="hint" style="margin:0">— 칸을 비웠어요. 다음 과제를 바로 쓰세요.</span>';
+      hwLoad(); mpLoad(); });
   };
   $("hwCheck").onclick = function () {
     var b = this; b.disabled = true; b.textContent = "확인하는 중…";
