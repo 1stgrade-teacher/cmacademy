@@ -1760,6 +1760,8 @@ module.exports = async function handler(req, res) {
     // 📦 시험지 보관함 (모든 선생님이 함께 쓰는 시험지 틀)
     if (act === "t_lib_list") { const r = await LIB().list(); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
     if (act === "t_lib_save") { const r = await LIB().save(me, b.item); return r.status === 200 ? send(200, { ok: true, item: r.item }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
+    if (act === "t_lib_move") { const r = await LIB().move(me, b.id, b.folder); return send(r.status, r.status === 200 ? { ok: true } : { ok: false, msg: r.msg }); }
+    if (act === "t_lib_folder") { const r = await LIB().folderOp(me, b.from, b.to, !!b.drop); return send(r.status, r.status === 200 ? { ok: true, done: r.done, skipped: r.skipped } : { ok: false, msg: r.msg }); }
     if (act === "t_lib_del") { const r = await LIB().del(me, b.id); return r.status === 200 ? send(200, { ok: true }) : send(r.status, { ok: false, msg: r.msg }); }
     // 📅 반 일정 (단어시험·평가·휴원 …)
     if (act === "t_sched_month") { const r = await SC().month(clip(b.cls, 40), String(b.ym || ""), false); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
