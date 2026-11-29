@@ -194,7 +194,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       <div class="grid">
         <div><label class="l">대상</label><select id="eTgt"><option value="">반 하나</option><option value="grade">👥 학년 전체 (공통 시험)</option><option value="classes">👥 여러 반 (공통 시험)</option><option value="all">👥 모든 학생 (공통 시험)</option></select></div>
         <div id="eClsWrap"><label class="l">반</label><select id="eCls"></select></div>
-        <div><label class="l">종류</label><select id="eKind"><option>월간평가</option><option>분기평가</option><option>주간평가</option><option>단어시험</option><option>듣기시험</option><option>반배정시험</option></select></div>
+        <div><label class="l">종류</label><select id="eKind"><option>월간평가</option><option>분기평가</option><option>주간평가</option><option>단어시험</option><option>듣기시험</option><option>반배정시험</option><option>본문테스트</option></select></div>
         <div><label class="l">시기</label><select id="ePeriod"></select></div>
         <div style="grid-column:span 2"><label class="l">시험명</label><input id="eTitle" placeholder="자동으로 채워져요"></div>
       </div>
@@ -304,6 +304,38 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       </div>
     </div>
 
+    <div class="card" id="btCard" style="display:none;border:2px solid #C9B6E8">
+      <h2 style="margin-bottom:2px">📖 본문테스트 만들기</h2>
+      <p class="hint" style="margin:0 0 8px">교과서·독해 본문을 공부했는지 확인하는 시험이에요. 본문을 넣고 <b>🧠 본문테스트 만들기</b>를 누르면 AI가 문제를 만들어 아래 「출제 범위」에 저장·선택까지 해 줘요.</p>
+      <div class="steps" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px"><span class="pill">① 본문 넣기</span><span class="pill">② 유형·개수</span><span class="pill">③ 🧠 만들기</span><span class="pill">④ 미리보기 → 저장</span></div>
+      <div style="padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:#FBFAFF">
+        <b>① 본문 넣기</b>
+        <div class="row" style="margin-top:6px;gap:6px"><select id="btSrcBook" style="width:auto;max-width:280px"><option value="">📚 강의·자료에서 불러오기 — 교재</option></select><select id="btSrcUnit" style="width:auto;max-width:320px"><option value="">— 본문 고르기 —</option></select><button type="button" class="sub sm" id="btLoad">📥 불러오기</button><span class="msg" id="btSrcMsg" style="margin:0"></span></div>
+        <label class="l">영어 본문 <span style="color:#C0392B">*</span></label><textarea id="btEn" rows="7" placeholder="영어 본문을 붙여넣으세요 (문단은 빈 줄로)&#10;예) Do you ever find yourself suddenly feeling angry? One moment you're fine, and the next moment …"></textarea>
+        <label class="l">우리말 해석 <span class="hint" style="margin:0">(있으면 넣어 주세요 · 비우면 AI가 해석해요)</span></label><textarea id="btKo" rows="3" placeholder="화가 주도권을 갖게 하지 마라 …"></textarea>
+      </div>
+      <div style="padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin-top:10px">
+        <b>② 유형과 개수</b> <span class="hint" style="margin:0">0이면 안 만들어요</span>
+        <div class="btg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px;margin-top:8px">
+          <label>① 어법 고르기 <input type="number" class="btn-n" data-bt="gram" min="0" max="15" value="6" style="width:62px"> 개 <span class="hint" style="margin:0">괄호 안 탭</span></label>
+          <label>② 어휘 고르기 <input type="number" class="btn-n" data-bt="voc" min="0" max="15" value="6" style="width:62px"> 개 <span class="hint" style="margin:0">괄호 안 탭</span></label>
+          <label>③ 해석 보고 배열 <input type="number" class="btn-n" data-bt="arr" min="0" max="8" value="3" style="width:62px"> 개 <span class="hint" style="margin:0">어구 탭</span></label>
+          <label>④ 어형 바꿔 쓰기 <input type="number" class="btn-n" data-bt="form" min="0" max="8" value="3" style="width:62px"> 개 <span class="hint" style="margin:0">feel → feeling</span></label>
+          <label>⑤ 핵심 어휘 쓰기 <input type="number" class="btn-n" data-bt="key" min="0" max="8" value="3" style="width:62px"> 개 <span class="hint" style="margin:0">첫 글자+뜻 힌트</span></label>
+          <label>⑥ 문장 순서 배열 <input type="number" class="btn-n" data-bt="order" min="0" max="1" value="1" style="width:62px"> 개 <span class="hint" style="margin:0">문장 탭</span></label>
+          <label>⑦ 내용 일치 O/X <input type="number" class="btn-n" data-bt="tf" min="0" max="8" value="3" style="width:62px"> 개</label>
+        </div>
+        <div class="row" style="margin-top:8px;gap:8px"><span class="l" style="margin:0">괄호 보기 수</span><select id="btOptN" style="width:auto"><option value="mix">3~5개 섞어서 (추천)</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select>
+          <span class="hint" style="margin:0">난이도는 위 「② 어떻게 낼까 → 난이도」를 따라요</span></div>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <div><label class="l">교재 (문제은행 폴더)</label><input id="btBook" value="📖 본문테스트"></div>
+        <div><label class="l">단원</label><input id="btChap" placeholder="예: 중3 비상"></div>
+        <div style="grid-column:span 2"><label class="l">본문 이름 <span style="color:#C0392B">*</span></label><input id="btUnit" placeholder="예: 5과 본문1 · Don't Let Anger Be Your Boss"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button type="button" id="btMake">🧠 본문테스트 만들기</button><span class="msg" id="btMsg" style="margin:0"></span></div>
+      <p class="hint" style="margin:8px 0 0">같은 교재·단원·본문 이름으로 다시 만들면 새 문제로 바뀌어요. 학생 화면에서는 본문 속 괄호를 눌러 고르고, 빈칸은 본문 속에서 바로 써요.</p>
+    </div>
     <div class="card">
       <h2 id="rangeTitle">출제 범위 (교재 → 챕터 → 과)</h2>
       <div class="fl"><span class="fn">영역</span><div class="filters" id="areaF"></div></div>
@@ -2081,7 +2113,85 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   Array.prototype.forEach.call(document.querySelectorAll("input[name=lv]"), function (r) { r.addEventListener("change", function () { if ($("eKind").value === "단어시험") { VT = VT_LV[level()].slice(); VT_FRESH = false; vtUi(); } lvHint(); }); });
   $("eKind").addEventListener("change", lvHint);
   Array.prototype.forEach.call(document.querySelectorAll("input[name=mode]"), function (r) { r.onchange = function () { modeUi(); renderBooks(); }; });
+  // ---------- 📖 본문테스트 ----------
+  function btUi() {
+    var on = $("eKind").value === "본문테스트"; $("btCard").style.display = on ? "" : "none"; $("aiOptBox").style.display = on ? "none" : "";
+    if (on) { if (document.querySelector('input[name=mode]:checked').value !== "fixed") { setRadio("mode", "fixed"); } btSrcFill(); }
+  }
+  $("eKind").addEventListener("change", function () { btUi(); modeUi(); });
+  function btSrcFill() {
+    var sel = $("btSrcBook"); if (sel.options.length > 1) return;
+    var books = (DATA.catalog || []).filter(function (b) { return (b.area === "교과서" || b.area === "독해" || b.custom) && !/본문테스트/.test(b.name) && b.chapters.some(function (c) { return c.units.some(function (u) { return !u.v; }); }); });
+    sel.innerHTML = '<option value="">📚 강의·자료에서 불러오기 — 교재</option>' + books.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name.replace(/^📁 /, "")) + "</option>"; }).join("");
+    sel.onchange = function () {
+      var b = books.filter(function (x) { return x.id === sel.value; })[0];
+      $("btSrcUnit").innerHTML = '<option value="">— 본문 고르기 —</option>' + (b ? b.chapters.map(function (c) {
+        var us = c.units.filter(function (u) { return !u.v && (b.custom || /본문|reading|unit|lesson/i.test(u.name) || b.area === "독해"); });
+        return us.length ? '<optgroup label="' + esc(c.name) + '">' + us.map(function (u) { return '<option value="' + esc(u.id) + '">' + esc(u.name.replace(/\s*—\s*AI\s*강의$/, "").replace(/^본문\s*·\s*/, "")) + "</option>"; }).join("") + "</optgroup>" : "";
+      }).join("") : "");
+    };
+  }
+  // 강의 화면(문장 카드형)에서 영어 문장 + 우리말 해석 뽑기 → 못 하면 AI가 뽑아요
+  function lecParse(raw) {
+    var t = raw.replace(/\\"/g, '"').replace(/\\n/g, "\n").replace(/\\\//g, "/").replace(/\\u003c/g, "<").replace(/\\u003e/g, ">").replace(/\\u0026/g, "&");
+    var ent = function (x) { var d = document.createElement("textarea"); d.innerHTML = x.replace(/<[^>]+>/g, ""); return d.value.replace(/\s+/g, " ").trim(); };
+    var sents = [];
+    t.split(/class="lec-sent-no"/).slice(1).forEach(function (p) {
+      var box = p.match(/class="lec-chunks">([\s\S]*?)<div class="lec-sent-ko">([\s\S]*?)<\/div>/); if (!box) return;
+      var ch = []; box[1].replace(/<span class="en">([\s\S]*?)<\/span>\s*<\/div>/g, function (m, en) { ch.push(ent(en)); return m; });
+      if (ch.length) sents.push({ en: ch.join(" ").replace(/\s+([,.!?;:])/g, "$1"), ko: ent(box[2]) });
+    });
+    var title = ((t.match(/lec-cover-title">([\s\S]*?)<small>/) || [])[1] || "").replace(/<[^>]+>/g, "").trim();
+    return { title: title, sents: sents, plain: t.replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+/gi, "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").split(/["\n]/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 2 && !/[{};=]|function|=>|\bvar\b|\bconst\b/.test(x) && (/[가-힣]/.test(x) || (x.match(/[A-Za-z]+/g) || []).length >= 3); }).join("\n").slice(0, 24000) };
+  }
+  function btFillFrom(r, name) {
+    $("btEn").value = r.en || ""; $("btKo").value = r.ko || "";
+    if (!$("btUnit").value.trim()) $("btUnit").value = (name || "") + (r.title ? " · " + r.title : "");
+  }
+  $("btLoad").onclick = function () {
+    var uid = $("btSrcUnit").value, m = $("btSrcMsg"), b = this; if (!uid) { m.innerHTML = '<span class="er">본문을 골라 주세요.</span>'; return; }
+    b.disabled = true; m.textContent = "불러오는 중…";
+    post({ action: "t_bt_src", uid: uid }).then(function (j) {
+      if (!j.ok) throw new Error(j.msg || "불러오지 못했어요.");
+      var name = String(j.name || "").replace(/\s*—\s*AI\s*강의$/, "").replace(/^본문\s*·\s*/, "");
+      if (!$("btChap").value.trim()) $("btChap").value = String(j.book || "").replace(/^📁 /, "");
+      $("btUnit").value = "";
+      if (j.text) { // 올린 자료: 한글이 많이 섞였으면 AI로 나누기
+        var han = (j.text.match(/[가-힣]/g) || []).length / Math.max(1, j.text.length);
+        if (han < 0.12 || j.ko) { btFillFrom({ en: j.text, ko: j.ko }, name); m.innerHTML = '<span class="ok">불러왔어요 ✓</span>'; return; }
+        m.textContent = "🧠 영어 본문과 해석을 나누는 중…";
+        return post({ action: "t_bt_extract", text: j.text }).then(function (x) { if (!x.ok) throw new Error(x.msg); btFillFrom(x, name); m.innerHTML = '<span class="ok">불러왔어요 ✓ 본문을 확인해 주세요.</span>'; });
+      }
+      if (!j.file) throw new Error("이 과에는 본문 파일이 없어요.");
+      return fetch("/" + j.file.split("/").map(encodeURIComponent).join("/")).then(function (r) { if (!r.ok) throw new Error("강의 파일을 열지 못했어요 (" + r.status + ")"); return r.text(); }).then(function (raw) {
+        var p = lecParse(raw);
+        if (p.sents.length >= 2) { btFillFrom({ en: p.sents.map(function (x) { return x.en; }).join(" "), ko: p.sents.map(function (x) { return x.ko; }).join(" "), title: p.title }, name); m.innerHTML = '<span class="ok">강의에서 ' + p.sents.length + "문장을 불러왔어요 ✓</span>"; return; }
+        m.textContent = "🧠 강의에서 본문을 찾는 중… (20초쯤)";
+        return post({ action: "t_bt_extract", text: p.plain }).then(function (x) { if (!x.ok) throw new Error(x.msg); btFillFrom(x, name); m.innerHTML = '<span class="ok">불러왔어요 ✓ 본문이 맞는지 확인해 주세요.</span>'; });
+      });
+    }).catch(function (e) { m.innerHTML = '<span class="er">' + esc(e.message) + "</span>"; }).then(function () { b.disabled = false; });
+  };
+  $("btMake").onclick = function () {
+    var b = this, m = $("btMsg"), en = $("btEn").value.trim(), unit = $("btUnit").value.trim();
+    if ((en.match(/[A-Za-z]+/g) || []).length < 20) { m.innerHTML = '<span class="er">영어 본문을 넣어 주세요.</span>'; $("btEn").focus(); return; }
+    if (!unit) { m.innerHTML = '<span class="er">본문 이름을 써 주세요.</span>'; $("btUnit").focus(); return; }
+    var counts = {}; Array.prototype.forEach.call(document.querySelectorAll(".btn-n"), function (x) { counts[x.getAttribute("data-bt")] = +x.value || 0; });
+    b.disabled = true; var t0 = Date.now(), tick = setInterval(function () { m.textContent = "🧠 AI가 문제를 만드는 중… " + Math.round((Date.now() - t0) / 1000) + "초 (30~60초 걸려요)"; }, 1000);
+    var srcB = (DATA.catalog || []).filter(function (x) { return x.id === $("btSrcBook").value; })[0];
+    post({ action: "t_bt_make", en: en, ko: $("btKo").value.trim(), counts: counts, optN: $("btOptN").value, level: level(), book: $("btBook").value.trim(), chapter: $("btChap").value.trim(), unit: unit, area: srcB && srcB.area === "교과서" ? "교과서" : "독해", grade: srcB && srcB.grade || "" }).then(function (j) {
+      clearInterval(tick); b.disabled = false;
+      if (!j.ok) { m.innerHTML = '<span class="er">' + esc(j.msg || "만들지 못했어요.") + "</span>"; return; }
+      DATA.catalog = j.catalog || DATA.catalog;
+      SEL = {}; SELB = {}; SEL[j.uid] = 1; EXCL = [];
+      $("eCount").value = Math.min(100, Math.max(5, j.n));
+      var T = { gram: "어법", voc: "어휘", arr: "배열", write: "빈칸 쓰기", order: "순서", tf: "O/X" };
+      m.innerHTML = '<span class="ok">✓ ' + j.n + "문항을 만들어 " + (j.replaced ? "바꿨어요" : "저장했어요") + " (" + Object.keys(j.made || {}).filter(function (k) { return j.made[k]; }).map(function (k) { return T[k] + " " + j.made[k]; }).join(" · ") + ")</span> 아래 미리보기를 확인하고 시험지를 저장하세요.";
+      if (!$("eTitle").value.trim() || !titleTouched) { $("eTitle").value = "본문테스트 · " + unit; titleTouched = true; }
+      renderBooks(); preview(); $("pvCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
   function modeUi() {
+    if ($("btCard")) btUi();
     var ch = mode() === "choice";
     $("modeHint").innerHTML = ch ? "📚 <b>학생 선택형</b>: 선생님이 고른 교재(또는 과) 안에서 학생이 <b>자기가 배운 과</b>를 직접 골라요. 같은 반이라도 진도가 다른 학생에게 알맞은 시험지가 나와요. 학생마다 문제가 달라요."
       : "🎯 <b>선생님 지정</b>: 고른 과에서 반 전체가 <b>같은 문제</b>를 봐요 (문제·보기 순서만 학생마다 섞여요). 미리보기에서 문제를 빼거나 다시 뽑을 수 있어요.";

@@ -80,6 +80,16 @@
   .rv .a{font-size:14.5px;margin-top:6px;line-height:1.6}
   .rv .x{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.6;background:#FAFBFB;border-radius:8px;padding:8px 10px}
   .ok{color:#1F7A4A}.no{color:#C0392B}
+  /* 📖 본문테스트: 본문 속 괄호를 눌러 고르기 · 본문 속 빈칸 쓰기 */
+  .pgq{font-size:16.5px;line-height:2.35;word-break:keep-all;overflow-wrap:anywhere}
+  .pgq .pgh{font:800 15px var(--font);color:var(--accent-ink);margin:0 0 6px;line-height:1.5}
+  .ib{border-radius:9px;padding:1px 2px;transition:background .15s}.ib.done{background:#F0FAF7}
+  .ibn{display:inline-block;min-width:21px;height:21px;line-height:21px;border-radius:99px;background:var(--accent);color:#fff;font:800 12px var(--font);text-align:center;margin:0 3px 0 1px;vertical-align:2px;padding:0 4px}
+  .pgq .opt.ich{display:inline;padding:3px 9px;margin:0 1px;border:1.5px solid #C9D3DB;border-radius:9px;font:600 16px var(--font);line-height:1.6;background:#fff;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .pgq .opt.ich.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .ibs,.ibo{color:#9AA7B2;margin:0 1px;font-weight:700}
+  .pgq .sa.isa{display:inline-block;width:8.6em;margin:0 3px;padding:3px 9px;font-size:16px;border-radius:9px;vertical-align:baseline;line-height:1.5}
+  .ibh{color:#5F6E7C;font-size:14px;font-weight:700;margin-right:2px}
   .sect{margin:22px 2px 0;padding:10px 14px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);font:800 16px var(--font)}
   .sect span{font-weight:600;font-size:14px;margin-left:6px}
   .spk{margin-top:10px;padding:12px 14px;border-radius:12px;background:#FFF8E6;border:1px solid #F1D98A;font:600 15px/1.5 var(--font);color:#6B5200}
@@ -269,7 +279,22 @@
   // ================= 3. 시험 =================
   var timerId = null;
   function runExam(run) {
-    var Q = run.questions, total = Q.length, OMR = !!(run.paper && run.paper.omr), SECS = (run.paper && run.paper.sections) || [], LM = (run.paper && run.paper.listen) || (run.paper && run.paper.speaker ? "speaker" : "device"), SPK = LM === "speaker" || (LM === "both" && run.lmode === "speaker");
+    var Q = run.questions, PGT = {}, PGI = {}; // 📖 본문테스트: 같은 본문 묶음
+    Q.forEach(function (q, i) { if (q.pg) { (PGI[q.pg.id] = PGI[q.pg.id] || []).push(i); if (q.pg.text) PGT[q.pg.id] = q.pg; } });
+    var BT_T = { gram: "어법 고르기", voc: "어휘 고르기", arr: "해석 보고 배열", write: "본문 빈칸 쓰기", order: "문장 순서", tf: "내용 O / X" }, btNo = 0;
+    function inlineQ(i) {
+      var q = Q[i];
+      if (q.type === "mc") return '<span class="ib" id="q' + i + '"><span class="ibn">' + q.n + '</span><span class="ibo">[</span>' + q.opts.map(function (o, k) { return '<button class="opt ich" data-i="' + i + '" data-k="' + k + '">' + fmt(o) + "</button>"; }).join('<span class="ibs">/</span>') + '<span class="ibo">]</span></span>';
+      return '<span class="ib" id="q' + i + '"><span class="ibn">' + q.n + '</span><input class="sa isa" data-i="' + i + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="' + q.n + '번 빈칸"><span class="ibh">' + esc(q.pg.h || "") + "</span></span>";
+    }
+    function pgHtml(id) {
+      var g = PGT[id], idx = {}, out = "", last = 0, re = /⟦(\d+)\|([^⟧]*)⟧/g, m, t = g.text;
+      PGI[id].forEach(function (i) { idx[Q[i].pg.at] = i; });
+      while ((m = re.exec(t))) { out += esc(t.slice(last, m.index)).replace(/\n/g, "<br>"); var i = idx[+m[1]]; out += i == null ? "<b>" + esc(m[2]) + "</b>" : inlineQ(i); last = re.lastIndex; }
+      out += esc(t.slice(last)).replace(/\n/g, "<br>");
+      return '<div class="q pgq">' + (g.head ? '<div class="pgh">' + esc(g.head) + (Q[PGI[id][0]].type === "mc" ? " · 괄호 안에서 하나를 눌러요" : " · 빈칸을 눌러 써요") + "</div>" : "") + out + "</div>";
+    }
+    var total = Q.length, OMR = !!(run.paper && run.paper.omr), SECS = (run.paper && run.paper.sections) || [], LM = (run.paper && run.paper.listen) || (run.paper && run.paper.speaker ? "speaker" : "device"), SPK = LM === "speaker" || (LM === "both" && run.lmode === "speaker");
     function save() { ls.set("cm-monthly-run:" + PID, run); }
     app.innerHTML = '<div class="bar"><span class="ttl">' + esc(run.paper.title) + '</span><span class="prog"><i id="pg"></i></span><span class="timer" id="tm">' + (run.deadline ? "" : "0/" + total) + "</span></div>" +
       Q.map(function (q, i) {
@@ -281,6 +306,8 @@
           if (!SPK && q.area === "듣기") pre += '<div class="spk" style="background:#EEF7FF;border-color:#A9CDEE;color:#1F4E79">🎧 이어폰을 끼고, 문제마다 ▶ 버튼을 눌러 들어요. 한 번에 하나만 재생돼요.</div>';
           if (SPK && q.area === "듣기") pre += '<div class="spk">🔊 교실 스피커로 나오는 소리를 잘 들으세요. 문제는 화면에 나오지 않아요. 들으면서 번호에 맞는 답을 눌러 주세요. 답은 다시 눌러 바꿀 수 있어요.</div>';
         }
+        if (q.bt && (i === 0 || Q[i - 1].bt !== q.bt)) { var cntB = Q.filter(function (z) { return z.bt === q.bt; }).length; pre += '<div class="sect">' + "ⅠⅡⅢⅣⅤⅥⅦ"[btNo++] + ". " + esc(BT_T[q.bt] || "") + "<span>" + cntB + "문항</span></div>"; }
+        if (q.pg && PGT[q.pg.id]) return PGI[q.pg.id][0] === i ? pre + pgHtml(q.pg.id) : pre; // 본문 묶음은 첫 문항 자리에 한 번만
         var AO = q.type === "mc" && (q.opts || []).every(function (o) { return /^[①②③④⑤⑥]$/.test(String(o).trim()); }); // 🎧 정답만 넣은 듣기 문항 (보기 = ①~⑤)
         if ((SPK || AO) && q.area === "듣기" && q.type === "mc" && !SPK && q.audio) pre += '<div class="au" style="margin-top:12px">🎧 <b style="flex:0 0 auto">' + q.n + '번</b> <audio controls preload="none" controlsList="nodownload" src="' + esc(q.audio) + '" aria-label="' + q.n + '번 듣기"></audio></div>' + (/^듣기 \d+번$/.test(q.q || "") ? "" : '<div class="qs" style="margin:6px 2px 0">' + fmt(q.q) + (q.sub ? "<br>" + fmt(q.sub) : "") + "</div>");
         else if (AO && !SPK && q.area === "듣기" && SECS.length) pre += '<div class="spk" style="margin-top:12px">⚠ ' + q.n + '번 음원이 아직 없어요. 선생님께 알려 주세요.</div>';

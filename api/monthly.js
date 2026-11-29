@@ -31,7 +31,7 @@ const CUSTOM_DB = () => id32(process.env.NOTION_CUSTOM_DB_ID || "f75d764be3d04c9
 const TEACHER_DB = () => id32(process.env.NOTION_TEACHER_DB_ID || "63a6527837024ddaa3d256b0cb243304");
 const MASTER_NAME = () => String(process.env.TEACHER_NAME || "일등급샘").trim();
 const PIN_PROP = "본인번호";
-const KINDS = ["월간평가", "분기평가", "주간평가", "단어시험", "듣기시험", "반배정시험"];
+const KINDS = ["월간평가", "분기평가", "주간평가", "단어시험", "듣기시험", "반배정시험", "본문테스트"];
 const PLACE_CLS = () => String(process.env.PLACE_CLASS || "신입 반배정").trim(); // 신입생이 스스로 등록되는 반
 const GRADES = ["초4", "초5", "초6", "중1", "중2", "중3"]; // 학원 시험 학년
 // 반배정 추천 기준: 줄마다 "중1: 90 중1 사관반, 70 중1 S반, 0 중1 I반" (학년 없이 "80 중2 일등급반, 0 중2 S반"도 됨)
@@ -193,7 +193,7 @@ async function loadCustom(force) {
   rows.forEach((p) => {
     const uid = P.text(p, "과ID"); if (!/^x[0-9a-f]{8,}$/.test(uid)) return;
     let qs = []; try { qs = JSON.parse(P.text(p, "문항") || "[]"); } catch (e) { qs = []; }
-    const asV = V.asVocab(qs, uid); if (asV) qs = asV; // 「뜻 → 영어 쓰기」로만 된 묶음(숙어 엑셀 등)은 단어장으로
+    const asV = qs.some((q) => q && q.bt) ? null : V.asVocab(qs, uid); if (asV) qs = asV; // 📖 본문테스트는 단어장으로 바꾸지 않아요 // 「뜻 → 영어 쓰기」로만 된 묶음(숙어 엑셀 등)은 단어장으로
     if (qs.some((q) => q.vt === "meaning") && !qs.some((q) => q.vt === "mwrite")) qs = qs.concat(qs.map(V.mwriteFrom).filter(Boolean)); // 예전 단어장에도 '뜻 쓰기'
     if (qs.some((q) => q.vt === "spell") && !qs.some((q) => q.vt === "spellgap" || q.vt === "unscramble")) qs = qs.concat(...qs.map(V.spellExtrasFrom)); // 예전 단어장에도 '철자 빈칸 채우기'·'철자 순서 맞추기'
     const text = P.text(p, "본문");
@@ -489,8 +489,16 @@ function assignPoints(sheet, secs) {
   sheet.key.forEach((k) => { k.pt = cnt[k.ar] && pts[k.ar] ? Math.round((pts[k.ar] / cnt[k.ar]) * 10000) / 10000 : 0; });
 }
 function buildSheet(picked, rnd, keep) {
+  const keepOpts = keep === true; // "bt"(본문테스트): 순서는 그대로, 보기 순서는 섞어요
   const T = (t) => (keep ? picked.filter((q) => (q.type || "mc") === t) : shuffle(picked.filter((q) => (q.type || "mc") === t), rnd));
   const ordered = keep ? picked.slice() : T("mc").concat(T("multi"), T("arrange"), T("short"));
+  const pgSeen = new Set();
+  const btv = (q) => { // 📖 본문 속 자리: 같은 본문 묶음의 첫 문항에만 본문 글을 실어요
+    if (!q.bt) return {}; const o = { bt: q.bt };
+    if (q.pg) { const id = q.u + "|" + q.bt; o.pg = { id, at: q.pg.at, h: q.pg.h || "" }; if (!pgSeen.has(id)) { pgSeen.add(id); o.pg.text = btText(q.u, q.bt); o.pg.head = BT_HEAD[q.bt] || ""; } }
+    else if (!pgSeen.has(q.u + "|" + q.bt)) { pgSeen.add(q.u + "|" + q.bt); o.head = BT_HEAD[q.bt] || ""; }
+    return o;
+  };
   const view = [], key = [], used = [0, 0, 0, 0, 0, 0];
   // 객관식 정답 자리: 지금까지 가장 적게 나온 번호에 놓아 ①~⑤가 고르게 (나머지 보기 순서는 무작위)
   const placeAns = (q) => {
@@ -504,8 +512,8 @@ function buildSheet(picked, rnd, keep) {
     const u = unitIndex.get(q.u) || {};
     const k = { id: q.id, u: q.u, ar: u.area || "", t: q.type, q: clip(q.q, 300), sub: clip(q.sub, 700), exp: clip(q.exp, 300), unit: clip(u.name, 80), ch: clip(u.chapter, 60), book: clip(u.book, 40) };
     if (q.type === "mc") {
-      const ord = keep ? q.opts.map((_, j) => j) : placeAns(q); const opts = ord.map((j) => q.opts[j]);
-      view.push(Object.assign({ n: i + 1, type: "mc", q: q.q, sub: q.sub, opts, unit: u.chapter }, q.audio ? { audio: q.audio } : {}, q.img ? { img: q.img } : {}));
+      const ord = keepOpts ? q.opts.map((_, j) => j) : placeAns(q); const opts = ord.map((j) => q.opts[j]);
+      view.push(Object.assign({ n: i + 1, type: "mc", q: q.q, sub: q.sub, opts, unit: u.chapter }, q.audio ? { audio: q.audio } : {}, q.img ? { img: q.img } : {}, btv(q)));
       Object.assign(k, { a: ord.indexOf(q.ans), opts: opts.map((o) => clip(o, 120)), answer: clip(q.opts[q.ans], 200) });
     } else if (q.type === "multi") {
       const ord = shuffle(q.opts.map((_, j) => j), rnd); const opts = ord.map((j) => q.opts[j]);
@@ -513,12 +521,12 @@ function buildSheet(picked, rnd, keep) {
       view.push({ n: i + 1, type: "multi", q: q.q, sub: q.sub, opts, unit: u.chapter });
       Object.assign(k, { a, opts: opts.map((o) => clip(o, 120)), answer: clip(a.map((x) => "①②③④⑤⑥"[x]).join(", ") + " (" + (q.anss || []).map((x) => q.opts[x]).join(" / ") + ")", 300) });
     } else if (q.type === "short") {
-      view.push(Object.assign({ n: i + 1, type: "short", q: q.q, sub: q.sub, unit: u.chapter }, q.vt === "mwrite" ? { hint: "우리말 뜻을 쓰세요" } : q.vt ? Object.assign({ hint: "영어 단어를 쓰세요" }, V.boxShape(q) ? { box: V.boxShape(q) } : {}) : {})); // box: 🔤 글자 칸 모양 (첫 글자만 공개)
+      view.push(Object.assign({ n: i + 1, type: "short", q: q.q, sub: q.sub, unit: u.chapter }, btv(q), q.vt === "mwrite" ? { hint: "우리말 뜻을 쓰세요" } : q.vt ? Object.assign({ hint: "영어 단어를 쓰세요" }, V.boxShape(q) ? { box: V.boxShape(q) } : {}) : {})); // box: 🔤 글자 칸 모양 (첫 글자만 공개)
       Object.assign(k, { answer: clip(q.answer, 200), accept: (q.accept && q.accept.length ? q.accept : q.vt === "mwrite" ? V.meaningAccept(q.answer) : expandAccept(q.answer)).map((x) => clip(x, 200)), frame: clip(q.frame, 200) });
       if (q.vt === "mwrite") Object.assign(k, { vt: "mwrite", w: clip(q.w || q.sub, 60) });
     } else {
       let words = shuffle(q.words, rnd); for (let t = 0; t < 4 && words.join(" ") === q.words.join(" "); t++) words = shuffle(q.words, rnd);
-      view.push({ n: i + 1, type: "arrange", q: q.q, sub: q.sub, words, unit: u.chapter });
+      view.push(Object.assign({ n: i + 1, type: "arrange", q: q.q, sub: q.sub, words, unit: u.chapter }, btv(q)));
       Object.assign(k, { answer: q.answer });
     }
     key.push(k);
@@ -687,7 +695,128 @@ function manOf(p) { try { return JSON.parse(P.text(p, "문항 기록") || "[]").
 function attemptSummary(p) {
   return { score: P.num(p, "점수"), total: P.num(p, "만점"), pct: P.formula(p, "환산점수"), grade: P.sel(p, "종합 평가"), date: (P.date(p, "시험일") || {}).start || "", comment: P.text(p, "코멘트") };
 }
+// ---------- 📖 본문테스트: 교과서·독해 본문을 공부했는지 (괄호 고르기 · 해석 보고 배열 · 빈칸 쓰기 · 순서 · O/X) ----------
+// 문항에 bt(유형)와 pg(본문 속 자리 { at: 번호, h: 힌트, t: 표시 붙은 본문(그 유형의 첫 문항에만) })가 있어요.
+const BT_ORDER = ["gram", "voc", "arr", "write", "order", "tf"];
+const BT_HEAD = { gram: "어법상 알맞은 말을 고르세요", voc: "문맥상 알맞은 어휘를 고르세요", arr: "우리말 해석에 맞게 어구를 순서대로 눌러 배열하세요", write: "빈칸에 알맞은 말을 쓰세요", order: "글의 흐름에 맞게 문장을 순서대로 누르세요", tf: "본문 내용과 맞으면 O, 틀리면 X" };
+const isBtUnit = (u) => { const d = unitData(u); return !!(d && d.qs && d.qs.some((q) => q.bt)); };
+function btPick(uids, exclude) { // 본문테스트는 만든 문항을 모두, 유형 순서 → 본문 속 순서대로
+  const ex = new Set(exclude || []), out = [];
+  uids.forEach((u) => { const d = unitData(u); if (d) d.qs.forEach((q, i) => { if (!ex.has(q.id)) out.push(Object.assign({ u, _i: i }, q)); }); });
+  return out.sort((a, b) => (BT_ORDER.indexOf(a.bt) - BT_ORDER.indexOf(b.bt)) || (uids.indexOf(a.u) - uids.indexOf(b.u)) || (a._i - b._i));
+}
+// 📖 본문테스트 AI 지시문과 조립
+const BT_EXTRACT_SYS = `너는 영어 교과서·독해 강의 화면의 글에서 '영어 본문'과 '우리말 해석'만 뽑는 도우미야.
+- en: 학생이 읽는 영어 본문 전체를 원래 문장 순서대로, 글자 하나 바꾸지 말고 (문단은 빈 줄로). 해설·문법 설명·예문·단어 목록·문제는 빼.
+- ko: 그 본문의 우리말 해석을 같은 순서로 (있으면). 없으면 빈 문자열.
+- title: 본문 제목 (있으면)
+반드시 JSON으로만: {"title":"","en":"","ko":""}`;
+const BT_SYS_A = `너는 한국 중고등학교 영어 내신 '본문 어법·어휘 선택' 문제를 만드는 베테랑 선생님이야. 주어진 영어 본문 안의 표현에 괄호 [A / B / C] 선택지를 만들어.
+규칙:
+- s: 본문에 실제로 있는 정답 표현을 글자 그대로 (1~4단어, 대소문자·철자 그대로). 본문에 없는 말은 절대 안 돼.
+- before: s 바로 앞에 나오는 본문 단어 2~4개 (글자 그대로, 위치 찾기용)
+- opts: 보기 전체 (정답 s 포함, 서로 다르게). 오답은 문맥·어법상 확실히 틀려야 하고 정답은 하나뿐이어야 해.
+- gram(어법): 같은 단어의 다른 형태나 다른 문법 — 동명사/to부정사, 현재분사/과거분사, 관계대명사 that/what/which/where, 수일치, 시제·태, 형용사/부사, 재귀대명사, 병렬 구조 등.
+- voc(어휘): 문맥상 그럴듯하지만 틀린 단어 — 반의어, 철자가 비슷한 단어(attitude/aptitude/altitude), 같은 품사의 다른 뜻 단어, 연결어(However/Therefore/For example) 등.
+- 문항이 본문 전체에 고르게 퍼지게, 같은 s를 두 번 쓰지 마.
+- why: 정답인 이유를 학생이 이해하게 짧은 한국어로 (40자 이내).
+반드시 JSON으로만: {"gram":[{"s":"","before":"","opts":["",""],"why":""}],"voc":[{"s":"","before":"","opts":["",""],"why":""}]}`;
+const BT_SYS_B = `너는 한국 중고등학교 영어 내신 '본문 암기 확인' 문제를 만드는 베테랑 선생님이야. 주어진 영어 본문(과 해석)으로 문제를 만들어.
+- arr(해석 보고 배열): 본문 문장(또는 긴 절) 하나를 en에 글자 그대로(문장 끝 마침표·물음표는 빼고), ko에 그 우리말 해석, chunks에 en을 의미 덩어리로 나눈 것(이어 붙이면 en과 똑같아야 해). 덩어리 수: 기본 4~5, 표준 5~7, 심화 7~9. 중요한 구문이 있는 문장을 골라.
+- form(어형 바꿔 쓰기): 형태를 바꿔 쓰기 좋은 본문 단어(동명사·분사·to부정사·시제·비교급·부사 등). s=본문 그대로의 형태, base=원형(동사원형·형용사 원급 등, s와 달라야 해), before=s 앞의 본문 단어 2~4개.
+- key(핵심 어휘 쓰기): 본문의 중요한 단어. s=본문 그대로(한 단어), ko=이 문맥의 우리말 뜻(짧게), before=s 앞의 본문 단어 2~4개.
+- tf(내용 O/X): 본문 내용에 대한 한국어 문장 st와 정답 ans("O" 또는 "X"), why(근거, 40자 이내). O와 X를 섞어서.
+- 서로 같은 단어를 겹쳐 쓰지 말고 본문 전체에서 고르게.
+반드시 JSON으로만: {"arr":[{"en":"","ko":"","chunks":[""]}],"form":[{"s":"","base":"","before":""}],"key":[{"s":"","ko":"","before":""}],"tf":[{"st":"","ans":"O","why":""}]}`;
+const btNorm = (x) => String(x || "").replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-");
+function btLocate(text, s, before, used) { // 본문에서 s 자리 찾기 (단어 경계 · 겹치지 않게 · before가 맞는 곳 먼저)
+  const T = btNorm(text), S = btNorm(s).trim(); if (!S) return -1;
+  const occ = [], tryFind = (hay, nee) => { let i = -1; while ((i = hay.indexOf(nee, i + 1)) >= 0) { const a = hay[i - 1], z = hay[i + nee.length]; if ((!a || !/[A-Za-z0-9]/.test(a)) && (!z || !/[A-Za-z0-9]/.test(z))) occ.push(i); } };
+  tryFind(T, S); if (!occ.length) tryFind(T.toLowerCase(), S.toLowerCase());
+  const free = occ.filter((p) => !used.some(([x, y]) => p < y && p + S.length > x));
+  if (!free.length) return -1;
+  const B = btNorm(before).replace(/\s+/g, " ").trim().toLowerCase();
+  if (B) { const hit = free.find((p) => T.slice(Math.max(0, p - B.length - 12), p).replace(/\s+/g, " ").trim().toLowerCase().endsWith(B)); if (hit != null) return hit; }
+  return free[0];
+}
+function btSentence(text, p, len) { // p 자리를 품은 문장
+  const pre = text.slice(0, p), re = /[.!?]["'’”)]?\s+|\n+/g; let a = 0, m; while ((m = re.exec(pre))) a = m.index + m[0].length;
+  const post = text.slice(p + len), m2 = post.match(/[.!?]["'’”)]?(?=\s|$)|\n/); const z = m2 ? p + len + m2.index + (m2[0] === "\n" ? 0 : m2[0].length) : text.length;
+  return { a, z };
+}
+function btGroup(text, items, used0) { // 문항들을 본문에 놓기 → 놓인 것(본문 순서) + 표시 붙은 본문
+  const used = used0 || [], placed = [];
+  items.forEach((it) => { const p = btLocate(text, it.s, it.before, used); if (p < 0) return; const len = btNorm(it.s).trim().length; used.push([p, p + len]); placed.push({ p, len, it, real: text.slice(p, p + len) }); });
+  placed.sort((x, y) => x.p - y.p);
+  let out = "", last = 0; placed.forEach((x, k) => { x.at = k + 1; out += text.slice(last, x.p) + "⟦" + x.at + "|" + x.real.replace(/[|⟧]/g, " ") + "⟧"; last = x.p + x.len; }); out += text.slice(last);
+  return { placed, marked: out };
+}
+function btBuild(en, A, B, C, uid) {
+  const qs = [], made = {}, skipped = [], arr = (x) => (Array.isArray(x) ? x : []);
+  const id = (bt, k, s) => "t" + hash(uid + "|" + bt + "|" + k + "|" + s, 10);
+  const ctxOf = (x, show) => { const r = btSentence(en, x.p, x.len); return (en.slice(r.a, x.p) + show + en.slice(x.p + x.len, r.z)).replace(/\s+/g, " ").trim(); };
+  // ① 어법 · ② 어휘: 본문 속 괄호 고르기
+  [["gram", "어법상 알맞은 것을 고르세요."], ["voc", "문맥상 알맞은 어휘를 고르세요."]].forEach(([bt, qtext]) => {
+    const want = C[bt]; if (!want) return;
+    const items = arr(A[bt]).map((x) => {
+      const s = clip(x && x.s, 80).trim(); if (!s) return null;
+      const seen = new Set(), opts = [];
+      [s].concat(arr(x.opts)).forEach((o) => { o = clip(o, 80).trim(); const k = btNorm(o).toLowerCase(); if (o && !seen.has(k)) { seen.add(k); opts.push(o); } });
+      if (opts.length < 3) { skipped.push(bt + ": " + s); return null; }
+      return { s, before: clip(x.before, 80), opts: opts.slice(0, 5), why: clip(x.why, 200) };
+    }).filter(Boolean).slice(0, want);
+    const g = btGroup(en, items);
+    g.placed.forEach((x, k) => {
+      const opts = x.it.opts.map((o, j) => (j === 0 ? x.real : o)); // 정답은 본문 글자 그대로
+      qs.push({ type: "mc", bt, q: qtext, sub: ctxOf(x, "[ " + opts.join(" / ") + " ]"), opts, ans: 0, answer: x.real, exp: x.it.why, lv: 2, kind: bt === "gram" ? "본문 어법" : "본문 어휘", id: id(bt, k, x.real), pg: Object.assign({ at: x.at }, k === 0 ? { t: g.marked } : {}) });
+    });
+    made[bt] = g.placed.length; items.filter((it) => !g.placed.some((x) => x.it === it)).forEach((it) => skipped.push(bt + ": " + it.s));
+  });
+  // ③ 해석 보고 배열
+  if (C.arr) {
+    let k = 0;
+    arr(B.arr).slice(0, C.arr).forEach((x) => {
+      const ens = String(x && x.en || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, ""), ko = clip(x && x.ko, 400).trim();
+      let ch = arr(x && x.chunks).map((w) => String(w || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")).filter(Boolean);
+      if (!ens || !ko) return;
+      if (normAns(ch.join(" ")) !== normAns(ens) || ch.length < 3) { const w = ens.split(" "), m = Math.min(7, Math.max(3, Math.round(w.length / 2.5))), per = Math.ceil(w.length / m); ch = []; for (let i = 0; i < w.length; i += per) ch.push(w.slice(i, i + per).join(" ")); }
+      if (ch.length < 3) return;
+      qs.push({ type: "arrange", bt: "arr", q: "우리말에 맞게 어구를 순서대로 눌러 문장을 완성하세요.", sub: ko, words: ch.slice(0, 12), answer: ch.join(" "), exp: ens + ".", lv: 2, kind: "본문 배열", id: id("arr", k++, ens) });
+    });
+    made.arr = k;
+  }
+  // ④ 빈칸 쓰기: 어형 바꿔 쓰기 + 핵심 어휘(첫 글자 힌트) — 본문 속 빈칸
+  if (C.form || C.key) {
+    const items = [];
+    arr(B.form).slice(0, C.form).forEach((x) => { const s = clip(x && x.s, 60).trim(), base = clip(x && x.base, 60).trim(); if (s && base && base.toLowerCase() !== s.toLowerCase()) items.push({ s, before: clip(x.before, 80), h: "(" + base + ")", kind: "form" }); });
+    arr(B.key).slice(0, C.key).forEach((x) => { const s = clip(x && x.s, 40).trim(), kk = clip(x && x.ko, 40).trim(); if (s && kk && /^[A-Za-z][A-Za-z'-]*$/.test(s)) items.push({ s, before: clip(x.before, 80), h: s[0] + "____ (" + kk + ")", kind: "key" }); });
+    const g = btGroup(en, items);
+    g.placed.forEach((x, k) => {
+      qs.push({ type: "short", bt: "write", q: x.it.kind === "form" ? "( ) 안의 말을 알맞은 형태로 바꿔 쓰세요." : "첫 글자와 우리말을 보고 알맞은 영어 단어를 쓰세요.", sub: ctxOf(x, "_____ " + x.it.h), answer: x.real, accept: [x.real], exp: x.it.kind === "form" ? x.it.h.replace(/[()]/g, "") + " → " + x.real : x.real + " " + x.it.h.replace(/^.____ /, ""), lv: 2, kind: x.it.kind === "form" ? "본문 어형" : "본문 어휘 쓰기", id: id("write", k, x.real), pg: Object.assign({ at: x.at, h: x.it.h }, k === 0 ? { t: g.marked } : {}) });
+    });
+    made.write = g.placed.length;
+  }
+  // ⑤ 문장 순서 배열: 본문에서 이어지는 문장 4~5개 (AI 없이)
+  if (C.order) {
+    const sents = en.replace(/\n+/g, " ").match(/[^.!?]+[.!?]+["'’”)]?/g) || [];
+    const S = sents.map((x) => x.trim()).filter((x) => x.length >= 15 && x.length <= 220);
+    if (S.length >= 4) {
+      const take = Math.min(5, S.length), start = Math.max(0, Math.floor((S.length - take) / 2)), run = S.slice(start, start + take);
+      qs.push({ type: "arrange", bt: "order", q: "주어진 문장 다음에 이어질 문장을 순서대로 누르세요.", sub: "[주어진 문장] " + run[0], words: run.slice(1), answer: run.slice(1).join(" "), exp: run.slice(1).map((x, i) => "(" + (i + 1) + ") " + x).join(" "), lv: 3, kind: "본문 순서", id: id("order", 0, run[1]) });
+      made.order = 1;
+    }
+  }
+  // ⑥ 내용 일치 O/X
+  if (C.tf) {
+    let k = 0;
+    arr(B.tf).slice(0, C.tf).forEach((x) => { const st = clip(x && x.st, 300).trim(), a = String(x && x.ans || "").trim().toUpperCase(); if (!st || !/^[OX]$/.test(a)) return; qs.push({ type: "mc", bt: "tf", q: "본문 내용과 맞으면 O, 틀리면 X를 고르세요.", sub: st, opts: ["O (맞아요)", "X (틀려요)"], ans: a === "O" ? 0 : 1, answer: a === "O" ? "O (맞아요)" : "X (틀려요)", exp: clip(x.why, 200), lv: 2, kind: "본문 내용", id: id("tf", k++, st) }); });
+    made.tf = k;
+  }
+  return { qs, made, skipped: skipped.slice(0, 20) };
+}
+function btText(u, bt) { const d = unitData(u); const q = d && d.qs.find((x) => x.bt === bt && x.pg && x.pg.t); return q ? q.pg.t : ""; }
 async function makeSheet(pp, uids, sid) {
+  if (uids.length && uids.every(isBtUnit)) { const picked = btPick(uids, pp.cfg && pp.cfg.exclude); return { picked, have: picked.length, keep: "bt" }; }
   if (hasSections(pp)) return sectionPick(pp, uids);
   if (isListen(pp, uids)) { const picked = listenPick(uids, pp.cfg.exclude, pp.count); return { picked, have: picked.length, keep: true }; }
   const opt = aiOpt(pp.cfg);
@@ -1223,8 +1352,54 @@ module.exports = async function handler(req, res) {
       if (!picked.length) return send(409, { error: "few", msg: "고른 범위에 문제가 없어요." + (lack && lack.length ? " (" + lack.join(", ") + ")" : "") });
       const sheet = buildSheet(picked, rngOf((pr.cfg.seed || pp.id) + "|print|" + ver), keep);
       if (hasSections(pp)) assignPoints(sheet, pp.cfg.sections);
-      const items = sheet.view.map((v, i) => { const k = sheet.key[i] || {}; return { type: v.type, q: v.q, sub: v.sub, opts: v.opts, words: v.words, img: v.img, audio: v.audio ? 1 : 0, area: v.area, unit: k.unit || v.unit, ch: k.ch, vt: !!v.hint, hint: v.hint, a: k.a, answer: k.answer, exp: k.exp, pt: k.pt }; });
+      const items = sheet.view.map((v, i) => { const k = sheet.key[i] || {}; return { type: v.type, bt: v.bt, pg: v.pg, q: v.q, sub: v.sub, opts: v.opts, words: v.words, img: v.img, audio: v.audio ? 1 : 0, area: v.area, unit: k.unit || v.unit, ch: k.ch, vt: !!v.hint, hint: v.hint, a: k.a, answer: k.answer, exp: k.exp, pt: k.pt }; });
       return send(200, { ok: true, paper, range: pp.mode === "choice" ? rangeText(uids) : pp.range, units: uids, seed: pr.cfg.seed, ver, items, lack: lack && lack.length ? lack : undefined, choose: pp.mode === "choice" && b.withChoose ? chooseOf(pp, gradeOfCls(pp.cls)) : undefined });
+    }
+    if (act === "t_bt_src") { // 📖 본문 불러오기: 강의(파일 경로) 또는 올린 자료(본문 글)
+      const u = clip(b.uid, 20), x = unitIndex.get(u), d = unitData(u);
+      if (!x || !d) return send(404, { error: "nf", msg: "그 과를 찾지 못했어요." });
+      const parts = x.custom ? String(d.text || "").split(/\n*\[해석\]\n/) : [""];
+      return send(200, { ok: true, name: x.name, book: x.book, chapter: x.chapter, area: x.area, grade: x.grade || "", file: x.custom ? "" : d.file || "", text: clip(parts[0].trim(), 20000), ko: clip((parts[1] || "").trim(), 8000) });
+    }
+    if (act === "t_bt_extract") { // 📖 강의 화면 글 → 영어 본문 + 우리말 해석 (AI)
+      if (!aiOn()) return send(400, { error: "ai", msg: "AI 키가 없어서 본문을 뽑을 수 없어요. 본문을 직접 붙여넣어 주세요." });
+      const raw = clip(b.text, 24000); if (raw.length < 100) return send(400, { error: "input", msg: "강의에서 글을 찾지 못했어요." });
+      const out = await AI.askAI(BT_EXTRACT_SYS, "[강의 글]\n" + raw + "\n[강의 글 끝]", 6000, 50000, { temperature: 0 });
+      const en = clip(out && out.en, 8000).trim(), ko = clip(out && out.ko, 8000).trim();
+      if (en.length < 60) return send(502, { error: "ai", msg: "강의에서 영어 본문을 찾지 못했어요. 본문을 직접 붙여넣어 주세요.", ai: AI.lastInfo() });
+      return send(200, { ok: true, title: clip(out.title, 120), en, ko });
+    }
+    if (act === "t_bt_make") { // 📖 본문테스트 만들기: 본문 → AI 문항 → 문제은행 한 과로 저장
+      if (!aiOn()) return send(400, { error: "ai", msg: "AI 키가 없어서 본문테스트를 만들 수 없어요. (Vercel에 DEEPSEEK_API_KEY 등)" });
+      const en = String(b.en || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 8000), ko = clip(b.ko, 8000).trim();
+      if (en.length < 80 || (en.match(/[A-Za-z]+/g) || []).length < 20) return send(400, { error: "input", msg: "영어 본문을 넣어 주세요. (단어 20개 이상)" });
+      const c = b.counts || {}, n = (k, mx, d) => num(c[k], 0, mx, d);
+      const C = { gram: n("gram", 15, 6), voc: n("voc", 15, 6), arr: n("arr", 8, 3), form: n("form", 8, 3), key: n("key", 8, 3), order: n("order", 1, 1), tf: n("tf", 8, 3) };
+      if (!Object.values(C).some(Boolean)) return send(400, { error: "input", msg: "만들 유형을 하나 이상 골라 주세요." });
+      const optN = ["3", "4", "5"].includes(String(b.optN)) ? String(b.optN) : "mix", lvl = num(b.level, 1, 3, 2);
+      const book = clip(b.book, 80) || "📖 본문테스트", chapter = clip(b.chapter, 80) || "본문", unit = clip(b.unit, 120) || clip(b.title, 120) || "본문 " + new Date(Date.now() + 9 * 3600e3).toISOString().slice(5, 10);
+      const uid = "x" + hash(book + "|" + chapter + "|" + unit, 10);
+      const lvTxt = ["", "기본 (중1 수준, 헷갈리는 정도 낮게)", "표준 (내신 수준)", "심화 (내신 고난도, 매력적인 오답)"][lvl];
+      const optTxt = optN === "mix" ? "보기 수는 문항마다 3개, 4개, 5개를 골고루 섞어서" : "보기 수는 모두 정확히 " + optN + "개";
+      const body = "[본문]\n" + en + "\n[본문 끝]" + (ko ? "\n[우리말 해석]\n" + ko + "\n[해석 끝]" : "");
+      const jobA = C.gram || C.voc ? AI.askAI(BT_SYS_A, "어법 " + C.gram + "개, 어휘 " + C.voc + "개. " + optTxt + ". 난이도: " + lvTxt + ".\n" + body, 5000, 55000) : Promise.resolve({});
+      const jobB = C.arr || C.form || C.key || C.tf ? AI.askAI(BT_SYS_B, "배열(arr) " + C.arr + "개, 어형 바꿔 쓰기(form) " + C.form + "개, 핵심 어휘(key) " + C.key + "개, 내용 O/X(tf) " + C.tf + "개. 난이도: " + lvTxt + ".\n" + body, 5000, 55000) : Promise.resolve({});
+      const [A, B] = await Promise.all([jobA, jobB]);
+      if (!A && !B) return send(502, { error: "ai", msg: "AI가 답하지 않았어요. 잠시 뒤 다시 눌러 주세요.", ai: AI.lastInfo() });
+      const built = btBuild(en, A || {}, B || {}, C, uid);
+      if (!built.qs.length) return send(502, { error: "ai", msg: "문항을 만들지 못했어요. 다시 눌러 주세요.", ai: AI.lastInfo() });
+      const allJson = JSON.stringify(built.qs);
+      if (allJson.length > 185000) return send(400, { error: "big", msg: "본문이 너무 길어요. 둘로 나눠 주세요." });
+      const area = ["교과서", "독해"].includes(b.area) ? b.area : "독해", gradeV = ["초등", "중1", "중2", "중3", "고등"].includes(b.grade) ? b.grade : null;
+      const found = await queryAll(CUSTOM_DB(), { filter: { property: "과ID", rich_text: { equals: uid } } }, 1);
+      if (!found) return send(502, { error: "notion", msg: "📚 직접 올린 문항 DB를 읽지 못했어요.", debug: lastErr });
+      const props = { "과": { title: rt(unit) }, "교재": { rich_text: rt(book) }, "단원": { rich_text: rt(chapter) }, "영역": sel(area), "학년": gradeV ? sel(gradeV) : { select: null },
+        "과ID": { rich_text: rt(uid) }, "문항 수": { number: built.qs.length }, "사용": { checkbox: true }, "올린 선생님": sel(me.name), "원본 파일": { rich_text: rt("📖 본문테스트 (AI)") },
+        "문항": { rich_text: rtLong(allJson) }, "본문": { rich_text: rtLong(en + (ko ? "\n\n[해석]\n" + ko : "")) } };
+      const pg = found[0] ? await notion("pages/" + normId(found[0].id), "PATCH", { properties: props }) : await notion("pages", "POST", { parent: { database_id: CUSTOM_DB() }, properties: props });
+      if (!pg) return send(502, { error: "notion", msg: "저장하지 못했어요.", debug: lastErr });
+      await loadCustom(true);
+      return send(200, { ok: true, uid, n: built.qs.length, made: built.made, want: C, skipped: built.skipped, catalog: allBooks(), replaced: !!found[0] });
     }
     if (act === "t_preview") { // 선생님 지정형: 실제 학생이 받을 문항(정답 포함)을 미리 보기
       const uids = (Array.isArray(b.units) ? b.units : []).filter((u) => unitIndex.has(u)).slice(0, 300);
@@ -1234,6 +1409,11 @@ module.exports = async function handler(req, res) {
         const picked = listenPick(uids, pp.cfg.exclude, pp.count), all = listenPick(uids, [], 1000);
         return send(200, { ok: true, listen: true, stats: uids.map((u) => ({ u, name: unitIndex.get(u).name, bank: (unitData(u) || { qs: [] }).qs.filter((q) => q.type === "mc").length, ai: 0 })), total: all.length, range: rangeText(uids),
           items: picked.map((q) => ({ id: q.id, type: q.type, lv: q.lv, ai: false, kind: q.kind || "", q: q.q, sub: q.sub, opts: q.opts, ans: q.ans, answer: q.answer, exp: q.exp, audio: q.audio || "", unit: (unitIndex.get(q.u) || {}).name })) });
+      }
+      if (uids.every(isBtUnit)) { // 📖 본문테스트: 만든 문항 그대로 (유형 순서)
+        const items = btPick(uids, (b.exclude || []).slice(0, 500));
+        return send(200, { ok: true, bt: true, stats: uids.map((u) => ({ u, name: unitIndex.get(u).name, bank: (unitData(u) || { qs: [] }).qs.length, ai: 0 })), total: items.length, range: rangeText(uids),
+          items: items.map((q) => ({ id: q.id, type: q.type, lv: q.lv, ai: false, kind: q.kind || "", bt: q.bt, q: q.q, sub: q.sub, opts: q.opts, ans: q.ans, answer: q.answer, accept: q.accept, words: q.words, exp: q.exp, custom: true, unit: (unitIndex.get(q.u) || {}).name })) });
       }
       const psec = cleanSections(b.sections);
       if (psec.length) { // 📐 영역별 구성(반배정시험): 영역 순서대로, 시험지에 실제로 들어갈 문항 그대로
