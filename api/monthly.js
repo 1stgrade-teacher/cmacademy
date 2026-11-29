@@ -510,7 +510,7 @@ function buildSheet(picked, rnd, keep) {
   };
   ordered.forEach((q, i) => {
     const u = unitIndex.get(q.u) || {};
-    const k = { id: q.id, u: q.u, ar: u.area || "", t: q.type, q: clip(q.q, 300), sub: clip(q.sub, 700), exp: clip(q.exp, 300), unit: clip(u.name, 80), ch: clip(u.chapter, 60), book: clip(u.book, 40) };
+    const k = { id: q.id, u: q.u, ar: q.bt ? BT_AREA[q.bt] || "" : u.area || "", bt: q.bt || undefined, t: q.type, q: clip(q.q, 300), sub: clip(q.sub, 700), exp: clip(q.exp, 300), unit: clip(u.name, 80), ch: clip(u.chapter, 60), book: clip(u.book, 40) };
     if (q.type === "mc") {
       const ord = keepOpts ? q.opts.map((_, j) => j) : placeAns(q); const opts = ord.map((j) => q.opts[j]);
       view.push(Object.assign({ n: i + 1, type: "mc", q: q.q, sub: q.sub, opts, unit: u.chapter }, q.audio ? { audio: q.audio } : {}, q.img ? { img: q.img } : {}, btv(q)));
@@ -531,6 +531,10 @@ function buildSheet(picked, rnd, keep) {
     }
     key.push(k);
   });
+  if (key.some((k) => k.bt)) { // 📖 본문테스트: 유형별 배점 → 100점 만점
+    const sum = key.reduce((t, k) => t + (BT_W[k.bt] || 1), 0);
+    key.forEach((k, i) => { k.pt = Math.round(((BT_W[k.bt] || 1) * 100 / sum) * 10000) / 10000; view[i].pt = Math.round(k.pt * 10) / 10; });
+  }
   view.forEach((v, i) => { v.area = key[i].ar; });
   return { view, key };
 }
@@ -698,6 +702,9 @@ function attemptSummary(p) {
 // ---------- 📖 본문테스트: 교과서·독해 본문을 공부했는지 (괄호 고르기 · 해석 보고 배열 · 빈칸 쓰기 · 순서 · O/X) ----------
 // 문항에 bt(유형)와 pg(본문 속 자리 { at: 번호, h: 힌트, t: 표시 붙은 본문(그 유형의 첫 문항에만) })가 있어요.
 const BT_ORDER = ["gram", "voc", "arr", "write", "order", "tf"];
+// 배점: 고르기(어법·어휘·O/X) 1 · 빈칸 쓰기 2 · 배열·순서 3 → 100점으로 환산 (통과 기준은 100점 환산 점수로)
+const BT_W = { gram: 1, voc: 1, tf: 1, write: 2, arr: 3, order: 3 };
+const BT_AREA = { gram: "어법", voc: "어휘", arr: "배열", write: "빈칸 쓰기", order: "순서", tf: "내용 일치" };
 const BT_HEAD = { gram: "어법상 알맞은 말을 고르세요", voc: "문맥상 알맞은 어휘를 고르세요", arr: "우리말 해석에 맞게 어구를 순서대로 눌러 배열하세요", write: "빈칸에 알맞은 말을 쓰세요", order: "글의 흐름에 맞게 문장을 순서대로 누르세요", tf: "본문 내용과 맞으면 O, 틀리면 X" };
 const isBtUnit = (u) => { const d = unitData(u); return !!(d && d.qs && d.qs.some((q) => q.bt)); };
 function btPick(uids, exclude) { // 본문테스트는 만든 문항을 모두, 유형 순서 → 본문 속 순서대로
