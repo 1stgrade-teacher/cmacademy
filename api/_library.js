@@ -5,7 +5,7 @@ module.exports = function (ctx) {
   const { notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, getLastErr, isBtUnit } = ctx;
   const LIB_DB = () => id32(process.env.NOTION_LIB_DB_ID || "419f60b9e8e9813aa078e12a2739a121");
   const KINDS = ["단어시험", "주간평가", "월간평가", "분기평가", "듣기시험", "반배정시험", "본문테스트"];
-  const allBt = (units) => !!(isBtUnit && units && units.length && units.every((u) => { try { return isBtUnit(u); } catch (e) { return false; } })); // 📖 본문테스트로 만든 과만 들어 있으면
+  const allBt = (units) => !!(isBtUnit && units && units.length && units.every((u) => { try { return isBtUnit(u) || /본문테스트/.test((unitIndex.get(u) || {}).book || ""); } catch (e) { return false; } })); // 📖 본문테스트로 만든 과만 들어 있으면
   const LEVELS = ["기본", "표준", "심화"];
 
   function read(p) {
@@ -53,6 +53,19 @@ module.exports = function (ctx) {
     const pg = old ? await notion("pages/" + old.id, "PATCH", { properties: props }, 2) : await notion("pages", "POST", { parent: { database_id: LIB_DB() }, properties: props }, 2);
     return pg ? { status: 200, item: read(pg) } : { status: 502, msg: "보관함에 저장하지 못했어요. 노션 연결을 확인해 주세요.", debug: getLastErr() };
   }
+  // ✏️ 이름만 바꾸기 (만든 선생님·관리자)
+  async function rename(me, id, name) {
+    name = clip(String(name || "").trim(), 120); if (!name) return { status: 400, msg: "새 이름을 써 주세요." };
+    const p = await getOne(clip(id, 60)); if (!p) return { status: 404, msg: "보관함에서 찾지 못했어요." };
+    const t = read(p); if (!mayEdit(me, t)) return { status: 403, msg: t.by + "이(가) 만든 틀이라 이름은 " + t.by + "이나 관리자만 바꿀 수 있어요." };
+    return (await notion("pages/" + t.id, "PATCH", { properties: { "이름": { title: rt(name) } } }, 2)) ? { status: 200, name, link: t.cfg.link } : { status: 502, msg: "이름을 바꾸지 못했어요. 노션 연결을 확인해 주세요." };
+  }
+  // 🔗 카톡 링크용 시험지 id를 틀에 기억
+  async function getItem(id) { const p = await getOne(clip(id, 60)); return p ? read(p) : null; }
+  async function setLink(t, paperId) {
+    const cfg = Object.assign({}, t.cfg, { link: paperId || undefined });
+    return !!(await notion("pages/" + t.id, "PATCH", { properties: { "설정": { rich_text: rtLong(JSON.stringify(cfg)) } } }, 2));
+  }
   async function del(me, id) {
     const p = await getOne(clip(id, 60)); if (!p) return { status: 404, msg: "이미 지워졌어요." };
     const t = read(p); if (!mayEdit(me, t)) return { status: 403, msg: t.by + "이(가) 만든 틀은 " + t.by + "이나 관리자만 지울 수 있어요." };
@@ -84,5 +97,5 @@ module.exports = function (ctx) {
     }
     return { status: 200, done, skipped: mine.length - ok.length };
   }
-  return { LIB_DB, list, save, del, used, move, folderOp };
+  return { LIB_DB, list, save, del, used, move, folderOp, rename, getItem, setLink };
 };

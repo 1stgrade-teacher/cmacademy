@@ -40,6 +40,10 @@
     {
       "source": "/r",
       "destination": "/api/monthly?rv=1"
+    },
+    {
+      "source": "/t",
+      "destination": "/api/monthly?tl=1"
     }
   ]
 }
