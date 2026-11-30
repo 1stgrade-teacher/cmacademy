@@ -137,15 +137,22 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
 <meta name="application-name" content="청명 CHECK">
 </head><body><div class="wrap">
 <script src="/admin/nav.js" data-here="monthly"></script>
-<h1 id="topH1" style="display:none"><a href="#list" id="homeTitle" title="시험지 목록으로" style="font-size:inherit;font-weight:inherit;text-decoration:none;color:inherit">🗓 TEST 관리</a><span id="meBox" style="margin-left:auto;display:none;font-size:13.5px;font-weight:600;color:#1B2733">👤 <b id="meName"></b> <span id="aiBox" style="display:none;margin-left:10px" title="해설·문항 나누기·AI 보충·리포트에 먼저 쓸 AI">🤖 <select id="aiSel" style="width:auto;padding:4px 6px;font-size:13px"></select> <select id="aiModel" title="같은 AI 안에서 모델(엔진) 고르기" style="width:auto;max-width:190px;padding:4px 6px;font-size:13px"></select> <button class="sm sub" id="aiTest">연결 확인</button></span> <button class="sm sub" id="healthBtn" title="노션·드라이브·AI가 잘 연결됐는지 한 번에 점검">🩺 점검</button> <button class="sm sub" id="logout" style="margin-left:6px">로그아웃</button></span></h1>
+<h1 id="topH1" style="display:none"><a href="#list" id="homeTitle" title="시험지 목록으로" style="font-size:inherit;font-weight:inherit;text-decoration:none;color:inherit">🗓 TEST 관리</a><span id="meBox" style="margin-left:auto;display:none;font-size:13.5px;font-weight:600;color:#1B2733"><span style="background:#E8F5EE;border:1px solid #9FD3B4;color:#17603A;border-radius:99px;padding:3px 10px;white-space:nowrap" title="지금 이 화면에 로그인한 선생님">👩‍🏫 <b id="meName"></b> 접속 중</span> <span id="aiBox" style="display:none;margin-left:10px" title="해설·문항 나누기·AI 보충·리포트에 먼저 쓸 AI">🤖 <select id="aiSel" style="width:auto;padding:4px 6px;font-size:13px"></select> <select id="aiModel" title="같은 AI 안에서 모델(엔진) 고르기" style="width:auto;max-width:190px;padding:4px 6px;font-size:13px"></select> <button class="sm sub" id="aiTest">연결 확인</button></span> <button class="sm sub" id="healthBtn" title="노션·드라이브·AI가 잘 연결됐는지 한 번에 점검">🩺 점검</button> <button class="sm sub" id="logout" style="margin-left:6px">로그아웃</button></span></h1>
 <div class="hint" id="aiMsg" style="text-align:right;margin:-6px 0 8px"></div>
 
 <div class="card" id="login" style="max-width:520px;margin:28px auto;padding:26px 26px 22px;text-align:left">
   <div style="font-size:22px;font-weight:800;color:var(--ac-ink);margin-bottom:4px">👩‍🏫 청명학원 선생님 관리</div>
   <div class="hint" style="margin:0 0 16px">선생님 전용 화면이에요. 시험지·응시 결과·과제·학생·학부모 관리를 모두 여기서 해요.</div>
+  <div id="loginAuto" style="display:none;background:#F3F8FF;border:1px solid #C9DCF5;border-radius:12px;padding:14px 16px">
+    <div style="font-size:16px">👩‍🏫 <b id="autoName">저장된 선생님</b> 코드로 접속하는 중<span id="autoDots">…</span></div>
+    <div class="msg er" id="autoMsg" style="margin-top:6px"></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="sm" id="autoRetry" style="display:none">🔄 다시 시도</button><button class="sm sub" id="autoOther">다른 선생님 코드로 들어가기</button></div>
+  </div>
+  <div id="loginForm">
   <label class="l" for="tcode">선생님 코드</label>
   <div class="row"><input id="tcode" type="password" autocomplete="off" placeholder="선생님 전용 코드" style="flex:1;min-width:0"><button id="loginBtn">로그인</button></div>
   <div class="msg er" id="loginMsg"></div>
+  </div>
   <div class="hint" style="margin-top:12px;line-height:1.7">한 번 로그인하면 이 기기에 저장돼서 점수 입력·플러스 수업·리포트 인쇄 화면도 바로 열려요. 학생과 함께 쓰는 기기에서는 다 쓴 뒤 <b>로그아웃</b>해 주세요.<br>📌 바로 오는 주소: <b>cmacademy.vercel.app/admin</b> — 즐겨찾기(북마크) 해 두세요.</div>
 </div>
 
@@ -830,12 +837,21 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   }
 
   // ---------- 로그인 ----------
-  function init() {
-    $("loginMsg").textContent = "확인하는 중…";
+  // 🔐 로그인: 코드만 넣으면 돼요. 한 번 들어오면 이 기기에 기억 → 새로고침(F5)해도 그대로.
+  //    기억된 코드로 들어갈 땐 「○○ 선생님으로 접속하는 중」을 보여 주고, 인터넷·노션이 잠깐 안 될 땐 기록을 지우지 않고 다시 시도해요.
+  function showForm(msg) { $("loginAuto").style.display = "none"; $("loginForm").style.display = ""; $("loginMsg").textContent = msg || ""; setTimeout(function () { try { $("tcode").focus(); } catch (e) {} }, 0); }
+  function init(auto, tries) {
+    tries = tries || 0;
+    if (auto) { $("loginForm").style.display = "none"; $("loginAuto").style.display = ""; $("autoName").textContent = lsGet("cm-teacher-name") ? lsGet("cm-teacher-name") + " 선생님" : "저장된 선생님"; $("autoMsg").textContent = ""; $("autoRetry").style.display = "none"; $("autoDots").textContent = "…"; }
+    else $("loginMsg").textContent = "확인하는 중…";
     post({ action: "t_init" }).then(function (j) {
-      if (j._s === 401) { $("loginMsg").textContent = j.msg; lsSet("cm-teacher-code", ""); return; }
-      if (!j.ok) { $("loginMsg").textContent = j.msg || "불러오지 못했어요."; return; }
-      lsSet("cm-teacher-code", CODE);
+      if (j._s === 401) { lsSet("cm-teacher-code", ""); lsSet("cm-teacher-name", ""); CODE = ""; showForm(auto ? "저장된 코드가 더 이상 맞지 않아요(코드가 바뀌었을 수 있어요). 코드를 다시 넣어 주세요." : j.msg); return; }
+      if (!j.ok) {
+        if (!auto) { $("loginMsg").textContent = j.msg || "불러오지 못했어요."; return; }
+        if (tries < 1 && j._s !== 429) { $("autoDots").textContent = "… (한 번 더 시도하는 중)"; setTimeout(function () { init(true, tries + 1); }, 1500); return; }
+        $("autoDots").textContent = ""; $("autoMsg").textContent = (j.msg || "불러오지 못했어요.") + " 로그인 기록은 그대로 있어요."; $("autoRetry").style.display = ""; return;
+      }
+      lsSet("cm-teacher-code", CODE); lsSet("cm-teacher-name", j.me.name);
       DATA = j; $("login").style.display = "none"; $("topH1").style.display = ""; $("main").style.display = "";
       $("meBox").style.display = "inline-flex"; $("meName").textContent = j.me.name + (j.me.master ? " (관리자)" : "");
       $("tabTeachers").style.display = j.me.master ? "" : "none";
@@ -849,10 +865,12 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       tab.first = false;
     });
   }
-  $("logout").onclick = function () { lsSet("cm-teacher-code", ""); location.reload(); };
+  $("logout").onclick = function () { if (!confirm("로그아웃할까요? 이 기기에 저장된 선생님 코드가 지워져요.")) return; lsSet("cm-teacher-code", ""); lsSet("cm-teacher-name", ""); location.href = location.pathname; };
   $("loginBtn").onclick = function () { CODE = $("tcode").value.trim(); if (CODE) init(); };
   $("tcode").onkeydown = function (e) { if (e.key === "Enter") $("loginBtn").click(); };
-  CODE = lsGet("cm-teacher-code"); if (CODE) init();
+  $("autoRetry").onclick = function () { init(true); };
+  $("autoOther").onclick = function () { lsSet("cm-teacher-code", ""); lsSet("cm-teacher-name", ""); CODE = ""; showForm(""); };
+  CODE = lsGet("cm-teacher-code"); if (CODE) init(true); else showForm("");
 
   function assignCell(r) {
     var rec = String(r.rec2 || "").replace(/\s*\(.*$/, "");
