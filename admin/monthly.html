@@ -877,9 +877,13 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("autoOther").onclick = function () { lsSet("cm-teacher-code", ""); lsSet("cm-teacher-name", ""); CODE = ""; showForm(""); };
   CODE = lsGet("cm-teacher-code"); if (CODE) init(true); else showForm("");
 
+  // 반 배정 칸: 🏫 반 + 👩‍🏫 담당 선생님 (리포트는 담당 선생님 이름·상담 안내 문구로 써요)
   function assignCell(r) {
-    var rec = String(r.rec2 || "").replace(/\s*\(.*$/, "");
-    return '<select style="width:auto;padding:4px;font-size:13px">' + '<option value="">반 고르기</option>' + (DATA.classes || []).filter(function (c) { return c !== "신입 반배정"; }).map(function (c) { return '<option' + (c === rec ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + '</select> <button class="sm" data-assign="' + esc(r.sid) + '" data-name="' + esc(r.name) + '">배정</button>';
+    var rec = String(r.rec2 || "").replace(/\s*\(.*$/, ""), T = (LAST_RES && LAST_RES.teachers) || [];
+    if (r.steacher && T.indexOf(r.steacher) < 0) T = T.concat([r.steacher]);
+    return '<div class="asg" style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><select class="asgC" style="width:auto;padding:4px;font-size:13px" title="반"><option value="">🏫 반 고르기</option>' + (DATA.classes || []).filter(function (c) { return c !== "신입 반배정"; }).map(function (c) { return '<option' + (c === rec ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>" +
+      '<select class="asgT" style="width:auto;padding:4px;font-size:13px" title="담당 선생님 — 분석 리포트를 이 선생님 이름과 상담 안내 문구로 써요"><option value="">👩‍🏫 담당 선생님</option>' + T.map(function (t) { return "<option" + (t === r.steacher ? " selected" : "") + ">" + esc(t) + "</option>"; }).join("") + "</select>" +
+      '<button class="sm" data-assign="' + esc(r.sid) + '" data-name="' + esc(r.name) + '">배정</button>' + (r.steacher ? '<span class="hint" style="margin:0;font-size:11.5px">담당: ' + esc(r.steacher) + "</span>" : "") + "</div>";
   }
 
   // ---------- 📸 사진 과제 ----------
@@ -4028,9 +4032,18 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       });
       Array.prototype.forEach.call($("rBox").querySelectorAll("[data-assign]"), function (bt) {
         bt.onclick = function () {
-          var sel = bt.previousElementSibling, sid = bt.getAttribute("data-assign"), cls = sel.value; if (!cls) return;
-          if (!confirm(bt.getAttribute("data-name") + " 학생을 「" + cls + "」으로 배정할까요? 노션 학생 DB의 반이 바뀌어요.")) return;
-          bt.disabled = true; post({ action: "t_assign", sid: sid, cls: cls }).then(function (a) { bt.disabled = false; bt.textContent = a.ok ? "✓ " + cls : "다시"; if (!a.ok) alert(a.msg || "바꾸지 못했어요."); });
+          var box = bt.closest(".asg"), sid = bt.getAttribute("data-assign"), cls = box.querySelector(".asgC").value, tch = box.querySelector(".asgT").value;
+          var row = LAST_RES.rows.filter(function (x) { return x.sid === sid; })[0] || {}, tNew = tch && tch !== row.steacher ? tch : "";
+          if (!cls && !tNew) { alert("반이나 담당 선생님을 골라 주세요."); return; }
+          if (!confirm(bt.getAttribute("data-name") + " 학생을 " + [cls ? "「" + cls + "」 반" : "", tNew ? "「" + tNew + "」 선생님 담당" : ""].filter(Boolean).join(", ") + "으로 배정할까요?\n노션 학생 DB에 저장되고, 분석 리포트는 담당 선생님 이름과 그 선생님의 상담 안내 문구로 써요.")) return;
+          bt.disabled = true; post({ action: "t_assign", sid: sid, cls: cls, teacher: tNew }).then(function (a) {
+            bt.disabled = false; if (!a.ok) { bt.textContent = "다시"; alert(a.msg || "바꾸지 못했어요."); return; }
+            LAST_RES.rows.forEach(function (x) { if (x.sid === sid) { if (a.teacher) x.steacher = a.teacher; if (cls) x.cls = cls; } });
+            bt.textContent = "✓ " + [cls, a.teacher].filter(Boolean).join(" · ");
+            if (tNew && row.report && confirm("이미 만든 분석 리포트가 있어요. 「" + tNew + "」 선생님 이름과 상담 안내 문구로 다시 만들까요?")) {
+              post({ action: "t_rep", rec: row.rec, force: true }).then(function (x) { alert(x.ok ? "리포트를 다시 만들었어요 ✓" : (x.msg || "리포트를 만들지 못했어요.")); loadResults(); });
+            }
+          });
         };
       });
       if (typeof after === "function") after();

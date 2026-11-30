@@ -973,7 +973,7 @@ async function targetRoster(pp) {
 }
 async function rosterBy(filter, pages) {
   const rows = await queryAll(STUDENT_DB(), { filter, sorts: [{ property: "이름", direction: "ascending" }] }, pages || 4);
-  return rows && rows.filter((p) => !["휴원", "퇴원"].includes(P.sel(p, "상태"))).map((p) => ({ id: normId(p.id), name: P.title(p, "이름"), cls: P.sel(p, "반") || "", hasPin: !!P.text(p, PIN_PROP), grade: P.sel(p, "학년") || "", school: P.text(p, "학교") || "", phone: (p.properties["학부모 연락처"] || {}).phone_number || "", mute: P.chk(p, "알림 끄기") }));
+  return rows && rows.filter((p) => !["휴원", "퇴원"].includes(P.sel(p, "상태"))).map((p) => ({ id: normId(p.id), name: P.title(p, "이름"), cls: P.sel(p, "반") || "", hasPin: !!P.text(p, PIN_PROP), grade: P.sel(p, "학년") || "", school: P.text(p, "학교") || "", teacher: P.sel(p, "담당 선생님") || "", phone: (p.properties["학부모 연락처"] || {}).phone_number || "", mute: P.chk(p, "알림 끄기") }));
 }
 
 // ---------- 🧑‍🎓 선생님 화면에서 학생 추가·수정 ----------
@@ -1104,6 +1104,16 @@ async function locCheck(pp, req, code, onlyWifi) {
   if (L.wifi && !(await atAcademy(req))) return { status: 403, error: "place", msg: "이 시험은 학원 와이파이에서만 볼 수 있어요. 휴대폰을 학원 와이파이에 연결한 뒤(데이터는 끄고) 다시 눌러 주세요." };
   if (!onlyWifi && L.code && String(code || "").trim() !== L.code) return { status: 403, error: "code", msg: code ? "시작 코드가 맞지 않아요. 선생님께 다시 확인해 주세요." : "선생님이 알려 주는 시작 코드를 넣어 주세요." };
   return null;
+}
+// 👩‍🏫 담당 선생님으로 고를 수 있는 이름: 관리자 + 선생님 DB에서 「사용」 중인 선생님
+async function teacherNames() { const rows = await teacherRows(); return [...new Set([MASTER_NAME()].concat(rows.filter((r) => r.active && r.hash).map((r) => r.name)).filter(Boolean))]; }
+let stuPropOk = {};
+async function ensureStuProp(name, def) {
+  if (stuPropOk[name]) return true;
+  const d = await notion("databases/" + STUDENT_DB(), "GET", null, 2); if (!d) return false;
+  if (d.properties && d.properties[name]) return (stuPropOk[name] = true);
+  const u = await notion("databases/" + STUDENT_DB(), "PATCH", { properties: { [name]: def } }, 2);
+  return (stuPropOk[name] = !!(u && u.properties && u.properties[name]));
 }
 async function teacherFor(name) { return (await teacherRows()).find((r) => r.name === name) || null; }
 const tFails = new Map();
@@ -1942,15 +1952,20 @@ module.exports = async function handler(req, res) {
     if (act === "t_hw_check") { const r = await HW().cron({ only: clip(b.id, 60) || undefined }); return send(200, r); }
     if (act === "t_test_tpl") { const N2 = N_(); return send(200, { ok: true, template: TEST_TPL.template, env: TEST_TPL.tplEnv, mode: N2.mode(TEST_TPL), sample: N2.fill({ 학원: N2.ACADEMY(), 학생: "김민준", 시험: "자율 단어시험 · 중2 사관반", 범위: "워드마스터 Day 43~44", 점수: "18 / 20문항 (90점)", 결과: "통과", 일시: "12/1(화) 17:40" }, TEST_TPL.template) }); }
     if (act === "t_hw_template") { const N2 = require("./_notify.js"); return send(200, { ok: true, template: N2.TEMPLATE, sample: N2.fill({ 학원: N2.ACADEMY(), 학생: "김민준", 과제: "Day 3 단어 쓰기", 마감: "11/5(목) 21:00" }), mode: N2.mode() }); }
-    if (act === "t_assign") { // 반배정: 학생의 반을 바꿔요 (노션 학생 DB의 '반')
-      const cls = clip(b.cls, 40), sid = clip(b.sid, 60), list = await classList();
-      if (!list || !list.concat([PLACE_CLS()]).includes(cls)) return send(400, { error: "input", msg: "반을 골라 주세요." });
+    if (act === "t_assign") { // 반배정: 학생의 반·👩‍🏫 담당 선생님을 바꿔요 (노션 학생 DB의 '반' · '담당 선생님')
+      const cls = clip(b.cls, 40), sid = clip(b.sid, 60), tch = clip(b.teacher, 40).trim();
+      if (!cls && !tch) return send(400, { error: "input", msg: "반이나 담당 선생님을 골라 주세요." });
+      if (cls) { const list = await classList(); if (!list || !list.concat([PLACE_CLS()]).includes(cls)) return send(400, { error: "input", msg: "반을 골라 주세요." }); }
+      if (tch && !(await teacherNames()).includes(tch)) return send(400, { error: "input", msg: "선생님 목록에 없는 이름이에요." });
+      if (tch && !(await ensureStuProp("담당 선생님", { select: {} }))) return send(502, { error: "notion", msg: "학생 DB에 「담당 선생님」 칸을 만들지 못했어요.", debug: lastErr });
       const st = await notion("pages/" + id32(sid), "GET");
       if (!st || normId(st.parent && st.parent.database_id) !== normId(STUDENT_DB())) return send(404, { error: "nf", msg: "학생을 찾지 못했어요." });
-      const memo = P.text(st, "메모"), line = today() + " " + me.name + ": " + (P.sel(st, "반") || "-") + " → " + cls;
-      const toReg = P.sel(st, "상태") === "신입" && cls !== PLACE_CLS(); // 반이 정해지면 신입 → 재원
-      const up = await notion("pages/" + id32(sid), "PATCH", { properties: { "반": sel(cls), ...(toReg ? { "상태": sel("재원") } : {}), "메모": { rich_text: rt(clip((memo ? memo + "\n" : "") + line, 1900)) } } });
-      return up ? send(200, { ok: true, cls }) : send(502, { error: "notion", msg: "반을 바꾸지 못했어요.", debug: lastErr });
+      const oldT = P.sel(st, "담당 선생님");
+      const memo = P.text(st, "메모"), line = today() + " " + me.name + ": " + [cls ? (P.sel(st, "반") || "-") + " → " + cls : "", tch && tch !== oldT ? "담당 " + (oldT || "-") + " → " + tch : ""].filter(Boolean).join(" · ");
+      const toReg = cls && P.sel(st, "상태") === "신입" && cls !== PLACE_CLS(); // 반이 정해지면 신입 → 재원
+      const props = { ...(cls ? { "반": sel(cls) } : {}), ...(tch ? { "담당 선생님": sel(tch) } : {}), ...(toReg ? { "상태": sel("재원") } : {}), "메모": { rich_text: rt(clip((memo ? memo + "\n" : "") + line, 1900)) } };
+      const up = await notion("pages/" + id32(sid), "PATCH", { properties: props });
+      return up ? send(200, { ok: true, cls: cls || P.sel(st, "반"), teacher: tch || oldT }) : send(502, { error: "notion", msg: "저장하지 못했어요.", debug: lastErr });
     }
     if (act === "t_results") { // 한 시험지의 응시 현황 (안 본 학생 포함)
       const pp = await getPaper(b.id); if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
@@ -1962,12 +1977,12 @@ module.exports = async function handler(req, res) {
       const extraIds = [...done.keys()].filter((k) => !(ros || []).some((s) => s.id === k));
       let nm = new Map(); if (extraIds.length) { const a = await STU().all().catch(() => null); nm = new Map(((a && a.students) || []).map((x) => [x.id, x])); }
       const list = (ros || []).map((s) => ({ name: s.name, sid: s.id })).concat(extraIds.map((k) => ({ name: nm.get(k) ? nm.get(k).name : "(다른 반 학생)", sid: k })));
-      const info = new Map((ros || []).map((s) => [s.id, s]).concat(extraIds.filter((k) => nm.get(k)).map((k) => [k, { cls: nm.get(k).cls, grade: nm.get(k).grade || "" }])));
+      const info = new Map((ros || []).map((s) => [s.id, s]).concat(extraIds.filter((k) => nm.get(k)).map((k) => [k, { cls: nm.get(k).cls, grade: nm.get(k).grade || "", teacher: nm.get(k).teacher || "" }])));
       const MAN = !!(omrOf(pp) && omrOf(pp).items.some((x) => x.man)); // ✍️ 선생님 채점 문항이 있는 OMR 시험
-      const recRow = (s, st, p) => Object.assign({ rweb: webRep(req.headers.host, (p.properties["분석 리포트"] || {}).url || ""), name: s.name, sid: s.sid, cls: st.cls || P.sel(p, "반") || "", sgrade: st.grade || "", school: st.school || "", rec2: P.text(p, "추천 반"), url: p.url, rec: normId(p.id), made: String(p.created_time || "").slice(0, 16), how: P.sel(p, "응시 방식"), range: P.text(p, "시험 범위"), report: (p.properties["분석 리포트"] || {}).url || "", mins: P.num(p, "소요시간(분)"), away: P.num(p, "자리비움"), units: (() => { try { return JSON.parse(P.text(p, "단원 분석") || "[]"); } catch (e) { return []; } })() }, MAN ? { man: manOf(p) } : {}, attemptSummary(p));
-      const out = list.map((s) => { const p = done.get(s.sid), st = info.get(s.sid) || {}; return p ? recRow(s, st, p) : { name: s.name, sid: s.sid, cls: st.cls || "", sgrade: st.grade || "", school: st.school || "", missing: true }; });
+      const recRow = (s, st, p) => Object.assign({ rweb: webRep(req.headers.host, (p.properties["분석 리포트"] || {}).url || ""), name: s.name, sid: s.sid, cls: st.cls || P.sel(p, "반") || "", sgrade: st.grade || "", school: st.school || "", steacher: st.teacher || "", rec2: P.text(p, "추천 반"), url: p.url, rec: normId(p.id), made: String(p.created_time || "").slice(0, 16), how: P.sel(p, "응시 방식"), range: P.text(p, "시험 범위"), report: (p.properties["분석 리포트"] || {}).url || "", mins: P.num(p, "소요시간(분)"), away: P.num(p, "자리비움"), units: (() => { try { return JSON.parse(P.text(p, "단원 분석") || "[]"); } catch (e) { return []; } })() }, MAN ? { man: manOf(p) } : {}, attemptSummary(p));
+      const out = list.map((s) => { const p = done.get(s.sid), st = info.get(s.sid) || {}; return p ? recRow(s, st, p) : { name: s.name, sid: s.sid, cls: st.cls || "", sgrade: st.grade || "", school: st.school || "", steacher: st.teacher || "", missing: true }; });
       list.forEach((s) => (byS.get(s.sid) || []).slice(1).forEach((p) => out.push(Object.assign(recRow(s, info.get(s.sid) || {}, p), { dup: true }))));
-      return send(200, { ok: true, paper: pub(pp), rows: out });
+      return send(200, { ok: true, paper: pub(pp), rows: out, teachers: await teacherNames().catch(() => []) });
     }
     if (act === "t_report") { // 분기(또는 기간) 리포트: 반의 월간·분기 평가를 학생별로 모음
       const cls = clip(b.cls, 40), from = /^\d{4}-\d{2}-\d{2}$/.test(b.from || "") ? b.from : null, to = /^\d{4}-\d{2}-\d{2}$/.test(b.to || "") ? b.to : null;
