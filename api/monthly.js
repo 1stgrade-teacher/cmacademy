@@ -1382,7 +1382,7 @@ module.exports = async function handler(req, res) {
     if (!me) { tFail(ip); return send(401, { error: "code", msg: "선생님 코드가 맞지 않아요." }); }
     return plusOut(send, Object.assign({ me: { name: me.name } }, act.startsWith("t_print") ? await PRT().teacher(act, b, me) : await PLUS().teacher(act, b, me)));
   }
-  if (!/^(classes|roster|login|s_list|p_\w+)$/.test(act)) await loadCustom();
+  if (!/^(classes|roster|login|s_list|s_plus_\w+|p_\w+)$/.test(act)) await loadCustom();
   lastErr = null;
 
   // =================== 선생님 ===================
@@ -2339,6 +2339,8 @@ module.exports = async function handler(req, res) {
   const who = readToken(b.token);
   if (!who) return send(401, { error: "login", relogin: true, msg: "본인 확인이 끝났어요. 이름과 번호를 다시 확인해 주세요." });
 
+  // 🙋 플러스 수업 시간 직접 고르기 (학생)
+  if (act === "s_plus_get" || act === "s_plus_save") { const r = await PLUS().studentPick(act, b, who); return send(r.status, Object.assign({ ok: r.status === 200 }, r, { status: undefined })); }
   // 📸 사진 과제 (학생)
   if (act === "s_hw_list") { const [l, up] = await Promise.all([HW().studentList(who), SC().upcoming(who.cls, 21).catch(() => [])]); return l ? send(200, { ok: true, list: l, name: who.name, cls: who.cls, sched: (up || []).map(SC().pub) }) : send(502, { error: "notion", msg: "과제 목록을 불러오지 못했어요." }); }
   if (act === "s_dict") { const r = await HW().studentDict(who, clip(b.id, 60)); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
@@ -2420,4 +2422,4 @@ module.exports = async function handler(req, res) {
   return send(400, { error: "action" });
 };
 // 시험용 내부 함수 (로컬 점검에서 씀)
-module.exports._t = { renderBlocks, webRep, repSig, parseOmr, omrSheet, sectionPick, get unitIndex() { return unitIndex; }, custom, audioPath, AUDIO_TYPES, canTake, targetOf, targetText, cleanAudioDir, listenMode, cleanSections, assignPoints, hasSections, placeRec, expandAccept, shortOk, pick, buildSheet, seal, unseal, grade, unitStats, rangeText, loadCatalog, unitData, poolFor, rngOf };
+module.exports._t = { signToken, renderBlocks, webRep, repSig, parseOmr, omrSheet, sectionPick, get unitIndex() { return unitIndex; }, custom, audioPath, AUDIO_TYPES, canTake, targetOf, targetText, cleanAudioDir, listenMode, cleanSections, assignPoints, hasSections, placeRec, expandAccept, shortOk, pick, buildSheet, seal, unseal, grade, unitStats, rangeText, loadCatalog, unitData, poolFor, rngOf };

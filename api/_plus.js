@@ -58,6 +58,15 @@ module.exports = function (ctx) {
     return out.sort((a, b) => ((a.dow + 6) % 7) - ((b.dow + 6) % 7) || (a.hm < b.hm ? -1 : 1));
   }
   const fmtSlots = (a) => a.map((x) => DAYS[x.dow] + " " + x.hm).join(", ");
+  // 학생이 스스로 고른 일정은 「· 2026-12-01부터」가 붙어요 → 그날부터 출석·미참여 확인
+  const fromOf = (s) => { const m = String(s || "").match(/(\d{4}-\d{2}-\d{2})부터/); return m ? m[1] : ""; };
+  const onDate = (st, date) => !st.from || date >= st.from;
+
+  // 🙋 학생이 직접 고르는 플러스 수업 시간표 (월~금 · 1~5교시 · 일주일에 최소 1회, 최대 3회)
+  const PERIODS = [["1교시", "16:20", "17:40"], ["2교시", "17:40", "19:00"], ["3교시", "19:00", "20:20"], ["4교시", "20:20", "21:40"], ["5교시", "21:40", "23:00"]];
+  const PICK_DAYS = [1, 2, 3, 4, 5];
+  const PICK_MIN = () => Math.max(1, Number(process.env.PLUS_PICK_MIN) || 1), PICK_MAX = () => Math.max(PICK_MIN(), Number(process.env.PLUS_PICK_MAX) || 3);
+  const CUTOFF = "15:00"; // 이 시각 전에 바꾸면 오늘부터, 뒤에 바꾸면 내일부터
 
   // ---------- 화면 코드 (QR · 숫자 4자리) ----------
   const b64u = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -83,7 +92,7 @@ module.exports = function (ctx) {
 
   // ---------- 학생 ----------
   function readStu(p) {
-    return { id: normId(p.id), name: P.title(p, "이름"), cls: P.sel(p, "반") || "기타", slots: parseSlots(P.text(p, PROP)), slotText: P.text(p, PROP),
+    return { id: normId(p.id), name: P.title(p, "이름"), cls: P.sel(p, "반") || "기타", slots: parseSlots(P.text(p, PROP)), slotText: P.text(p, PROP), from: fromOf(P.text(p, PROP)),
       phone: (p.properties["학부모 연락처"] || {}).phone_number || "", mute: P.chk(p, "알림 끄기"), state: P.sel(p, "상태"), hasPin: !!P.text(p, "본인번호") };
   }
   const active = (s) => !["휴원", "퇴원"].includes(s.state);
@@ -174,6 +183,7 @@ module.exports = function (ctx) {
   // ---------- 출석 ----------
   function slotNow(st, now) {
     const date = dayOf(now), dow = dowOf(now);
+    if (!onDate(st, date)) return null;
     const c = st.slots.filter((x) => x.dow === dow).map((x) => ({ date, hm: x.hm, t: slotAt(date, x.hm) }))
       .filter((x) => now >= x.t - EARLY && now <= x.t + LATE_MAX);
     c.sort((a, b) => Math.abs(now - a.t) - Math.abs(now - b.t));
@@ -186,6 +196,7 @@ module.exports = function (ctx) {
     if (!st) return { status: 404, msg: "학생을 찾지 못했어요." };
     if (!st.slots.length) return { status: 400, msg: "플러스 수업 시간이 아직 등록되지 않았어요. 선생님께 말씀해 주세요." };
     const c = slotNow(st, now);
+    if (!c && !onDate(st, dayOf(now))) return { status: 400, msg: st.name + " 학생이 새로 고른 플러스 수업은 " + st.from.slice(5).replace("-", "/") + "부터예요. (내 플러스 수업: " + fmtSlots(st.slots) + ")" };
     if (!c) return { status: 400, msg: "지금은 " + st.name + " 학생의 플러스 수업 시간이 아니에요. (내 플러스 수업: " + fmtSlots(st.slots) + ")" };
     const key = keyOf(st.id, c.date, c.hm);
     if (busy.has(key)) return { status: 409, msg: "출석을 처리하고 있어요. 잠시만 기다려 주세요." };
@@ -215,7 +226,7 @@ module.exports = function (ctx) {
       const list = await scheduled(true);
       if (!list) return { ok: false, msg: "학생 명단을 읽지 못했어요.", debug: getLastErr() };
       const due = [];
-      list.forEach((st) => st.slots.forEach((x) => { if (x.dow !== dow) return; const t = slotAt(date, x.hm); if (now >= t + GRACE() && now <= t + LATE_MAX) due.push({ st, hm: x.hm }); }));
+      list.forEach((st) => st.slots.forEach((x) => { if (x.dow !== dow || !onDate(st, date)) return; const t = slotAt(date, x.hm); if (now >= t + GRACE() && now <= t + LATE_MAX) due.push({ st, hm: x.hm }); }));
       if (!due.length) return { ok: true, due: 0 };
       const recs = await onDay(date);
       if (!recs) return { ok: false, msg: "출결 기록을 읽지 못했어요. 노션 🏫 플러스 수업 출결에 'cmacademy 학습인증' 연결이 있는지 확인해 주세요.", debug: getLastErr() };
@@ -250,7 +261,7 @@ module.exports = function (ctx) {
     const [list, recs] = await Promise.all([scheduled(), onDay(date)]);
     if (!list || !recs) return null;
     const by = new Map(recs.map((r) => [r.key, r])), now = Date.now(), out = [];
-    list.forEach((st) => { if (cls && st.cls !== cls) return; st.slots.forEach((x) => {
+    list.forEach((st) => { if (cls && st.cls !== cls) return; if (!onDate(st, date)) return; st.slots.forEach((x) => {
       if (x.dow !== dow) return;
       const r = by.get(keyOf(st.id, date, x.hm)), t = slotAt(date, x.hm);
       out.push({ sid: st.id, name: st.name, cls: st.cls, hm: x.hm, state: r ? r.state : now < t + GRACE() ? "대기" : "확인 중", at: r ? r.at : "", end: r ? r.end : "", how: r ? r.how : "", notice: r ? r.notice : "", memo: r ? r.memo : "", rec: r ? r.id : "", url: r ? r.url : "" });
@@ -271,7 +282,7 @@ module.exports = function (ctx) {
       list.forEach((st) => { const r = open.get(normId(st.id)); if (!r) return; if (!m.has(st.cls)) m.set(st.cls, []); m.get(st.cls).push({ id: st.id, name: st.name, hasPin: st.hasPin, hm: r.at + " 출석" }); });
       return { status: 200, how: pr.how, mode: "out", classes: Array.from(m.keys()).sort().map((c) => ({ cls: c, students: m.get(c) })) };
     }
-    list.forEach((st) => { const sl = st.slots.filter((x) => x.dow === dow && now >= slotAt(date, x.hm) - EARLY && now <= slotAt(date, x.hm) + LATE_MAX); if (!sl.length) return;
+    list.forEach((st) => { if (!onDate(st, date)) return; const sl = st.slots.filter((x) => x.dow === dow && now >= slotAt(date, x.hm) - EARLY && now <= slotAt(date, x.hm) + LATE_MAX); if (!sl.length) return;
       if (!m.has(st.cls)) m.set(st.cls, []); m.get(st.cls).push({ id: st.id, name: st.name, hasPin: st.hasPin, hm: sl.map((x) => x.hm).join(", ") }); });
     return { status: 200, how: pr.how, classes: Array.from(m.keys()).sort().map((c) => ({ cls: c, students: m.get(c) })) };
   }
@@ -292,6 +303,36 @@ module.exports = function (ctx) {
     const out = { status: 200, qr: c.qr, pin: c.pin, left: WIN - (Date.now() % WIN), now: hmOf() };
     if (b.board) { tick(false).catch(() => {}); const bd = await board(); if (bd) out.board = bd; }
     return out;
+  }
+
+  // ---------- 🙋 학생: 내 플러스 수업 시간 고르기 (/플러스/) ----------
+  const slotKey = (dow, hm) => dow + "|" + hm;
+  const STD = new Set(); PICK_DAYS.forEach((d) => PERIODS.forEach((p) => STD.add(slotKey(d, p[1]))));
+  async function studentPick(act, b, who) {
+    const st = await student(who.sid); if (!st) return { status: 404, msg: "학생을 찾지 못했어요." };
+    if (!active(st)) return { status: 403, msg: "지금은 플러스 수업을 고를 수 없어요. 선생님께 말씀해 주세요." };
+    if (act === "s_plus_get") {
+      const list = await scheduled(); const counts = {};
+      (list || []).forEach((o) => { if (normId(o.id) === normId(st.id)) return; o.slots.forEach((x) => { const k = slotKey(x.dow, x.hm); counts[k] = (counts[k] || 0) + 1; }); });
+      return { status: 200, name: st.name, cls: st.cls, mine: st.slots.map((x) => slotKey(x.dow, x.hm)), mineText: fmtSlots(st.slots), from: st.from, other: st.slots.filter((x) => !STD.has(slotKey(x.dow, x.hm))).map((x) => DAYS[x.dow] + " " + x.hm),
+        periods: PERIODS.map((p) => ({ name: p[0], start: p[1], end: p[2] })), days: PICK_DAYS.map((d) => ({ dow: d, name: DAYS[d] })), min: PICK_MIN(), max: PICK_MAX(), counts: list ? counts : null, cutoff: CUTOFF, now: hmOf(), today: dayOf() };
+    }
+    if (act === "s_plus_save") {
+      const raw = Array.isArray(b.picks) ? b.picks.slice(0, 20).map(String) : [], picks = [...new Set(raw)];
+      if (picks.some((k) => !STD.has(k))) return { status: 400, msg: "고를 수 없는 시간이 있어요. 화면을 새로 고쳐 다시 골라 주세요." };
+      if (picks.length < PICK_MIN()) return { status: 400, msg: "플러스 수업은 일주일에 최소 " + PICK_MIN() + "번 골라야 해요." };
+      if (picks.length > PICK_MAX()) return { status: 400, msg: "플러스 수업은 일주일에 최대 " + PICK_MAX() + "번까지 고를 수 있어요." };
+      const sl = picks.map((k) => ({ dow: Number(k.split("|")[0]), hm: k.split("|")[1] })).sort((a, c) => ((a.dow + 6) % 7) - ((c.dow + 6) % 7) || (a.hm < c.hm ? -1 : 1));
+      const now = Date.now(), today = dayOf(now), from = hmOf(now) < CUTOFF ? today : dayOf(now + 864e5);
+      const same = fmtSlots(sl) === fmtSlots(st.slots);
+      if (same) return { status: 200, same: true, slots: fmtSlots(sl), from: st.from || "" };
+      const text = fmtSlots(sl) + " · " + from + "부터";
+      const up = await notion("pages/" + id32(st.id), "PATCH", { properties: { [PROP]: { rich_text: rt(text) } } });
+      if (!up) return { status: 502, msg: "저장하지 못했어요. 잠시 뒤 다시 해 주세요.", debug: getLastErr() };
+      cache.t = 0;
+      return { status: 200, slots: fmtSlots(sl), from, before: fmtSlots(st.slots) };
+    }
+    return { status: 400, msg: "action" };
   }
 
   // ---------- 선생님 ----------
@@ -353,5 +394,5 @@ module.exports = function (ctx) {
     return { status: 400, msg: "action" };
   }
 
-  return { parseSlots, fmtSlots, codeFor, proofOk, tick, today, check, screen, teacher, board, TPL };
+  return { parseSlots, fmtSlots, codeFor, proofOk, tick, today, check, screen, teacher, board, studentPick, PERIODS, TPL };
 };
