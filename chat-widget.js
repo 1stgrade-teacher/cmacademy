@@ -20,14 +20,6 @@
     (document.head || document.documentElement).appendChild(lc);
   }
 
-  // ⏱ 강의 런닝타임 표시(lecture-time.js)도 함께 — 강의 HTML은 고칠 필요 없음
-  if (!window.__cmLTLoad) {
-    window.__cmLTLoad = true;
-    var lt = document.createElement("script");
-    lt.src = "/lecture-time.js"; lt.defer = true;
-    (document.head || document.documentElement).appendChild(lt);
-  }
-
   var API = "/api/chat";
   var LS_CODE = "cm-chat-code";
   var SS_KEY = "cm-chat:" + location.pathname;
@@ -63,10 +55,15 @@
   function pqStr(x) { return x == null ? "" : String(x).replace(/\[\[|\]\]/g, ""); }
   function pqArr(x) { return Array.isArray(x) ? x : x == null || x === "" ? [] : [x]; }
   function pqLocked() {
-    try { if (window.__cmPQ && window.__cmPQ.locked) return window.__cmPQ.locked(); } catch (e) {}
-    var L = [];
-    try { var P = window.__LP && window.__LP.D && window.__LP.D.practice; if (P && Array.isArray(P.items)) L = L.concat(P.items); } catch (e) {}
-    return L.concat(pqExtra);
+    var L = [], viaPQ = false;
+    try { if (window.__cmPQ && window.__cmPQ.locked) { L = L.concat(window.__cmPQ.locked() || []); viaPQ = true; } } catch (e) {}
+    if (!viaPQ) {
+      try { var P = window.__LP && window.__LP.D && window.__LP.D.practice; if (P && Array.isArray(P.items)) L = L.concat(P.items); } catch (e) {}
+      L = L.concat(pqExtra);
+    }
+    // '학습 인증' 확인 문제를 푸는 중이면 그 문제들도 잠금 (learn-check.js 2026.12)
+    try { if (window.__cmLC && window.__cmLC.locked) L = L.concat(window.__cmLC.locked() || []); } catch (e) {}
+    return L;
   }
   function pqPack(it) {
     if (!it || typeof it !== "object") return null;

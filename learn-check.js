@@ -9,8 +9,13 @@
  *    - 자리비움: 강의 재생 중에 다른 탭/앱으로 나간 횟수
  *    - 최고 배속
  * 2) 강의를 다 보면 '학습 인증' 버튼을 눌러
- *    확인 문제(강의 속 문제를 다시 섞어서, 없으면 AI가 출제) + 한줄요약 + 이해도 + 선생님께 한마디
- *    를 제출합니다. → /api/report → 선생님 노션(+구글 시트)에 자동 기록
+ *    확인 문제 + 한줄요약 + 이해도 + 선생님께 한마디를 제출합니다. → /api/report → 선생님 노션(+구글 시트)에 자동 기록
+ * 3) 확인 문제 (2026.12 개선)
+ *    - 메이커가 강의 파일에 넣어 둔 '확인 문제 은행'(<script id="cm-check">, 객관식 20 + 배열 5)을 가장 먼저 씀
+ *    - 은행·강의 속 문제·AI 문제를 한데 모아 겹치는 문제와 정답이 문제에 드러난 문제를 빼고,
+ *      영역(내용·구문·문법·어휘)을 고르게 섞어 학생마다 다른 10문항을 뽑음
+ *    - 그 학생이 전에 받은 문제는 되도록 피하고, 문제 창을 닫았다 열면 새 문제로 바뀜(강의 화면 보며 베끼기 방지)
+ *    - 문제를 푸는 동안 AI 조교(chat-widget.js)에 이 문제들을 '잠금'으로 알려 답을 알려 주지 않게 함
  * ------------------------------------------------------
  */
 (function () {
@@ -22,6 +27,9 @@
   var PASS_COVERAGE = 0.8;   // 이만큼 보면 '다 봤다'로 봄
   var QUIZ_TOTAL = 10;       // 확인 문제 총 문항 수 (강의 속 문제 + 부족하면 AI 출제)
   var MAX_ARRANGE = 3;       // 그중 '어구 배열(터치)' 문제 최대 개수
+  var ARR_PICK = 2;          // 문제 은행이 있을 때 배열 문제 기본 개수
+  var MIX = [["내용", 3], ["구문", 2], ["문법", 2], ["어휘", 1]]; // 영역별 기본 문항 수 (모자라면 다른 영역으로 채움)
+  var AI_POOL = 20;          // 강의 속 문제가 모자랄 때 AI에게 한 번에 받아 둘 문제 수 (학생마다 이 중에서 골라 냄)
   // 다른 사이트(예: 1topmaker)에서 불러와도 이 학원 서버(cmacademy)로 기록이 모이도록, 이 파일이 있는 서버 주소를 씀
   var BASE = "";
   try {
@@ -215,6 +223,101 @@
     return qs;
   }
 
+  // ---------- 메이커가 넣어 둔 확인 문제 은행 ----------
+  function readBank() {
+    var el = document.getElementById("cm-check");
+    if (!el) return [];
+    var t = null;
+    try {
+      t = JSON.parse(el.textContent || '""');
+      if (typeof t === "string" && t.indexOf("cmq1:") === 0) t = JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));
+    } catch (e) { return []; }
+    if (!t || !Array.isArray(t.items)) return [];
+    var out = [];
+    t.items.forEach(function (x, i) {
+      if (!x || !Array.isArray(x.opts) || x.opts.length < 2) return;
+      var a = parseInt(x.ans, 10);
+      if (!(a >= 0 && a < x.opts.length)) return;
+      var opts = x.opts.map(clean);
+      out.push({ id: "b:" + (x.id || "q" + i), type: "mc", src: "lecture", kind: clean(x.kind) || "확인 문제", focus: clean(x.focus),
+        q: clean(x.q), sub: String(x.sub || "").replace(/[ \t]+/g, " ").trim(), opts: opts, ans: a, answer: opts[a], exp: clean(x.exp) });
+    });
+    (t.arrange || []).forEach(function (x, i) {
+      var ans = clean(x && x.answer);
+      if (!ans) return;
+      var w = ans.split(/\s+/);
+      if (w.length < 3 || w.length > 45) return;
+      if (w.length >= 9) w = chunkSentence(w);
+      out.push({ id: "b:" + (x.id || "a" + i), type: "arrange", src: "lecture", kind: "구문 · 배열", focus: clean(x.focus) || "arr" + x.n,
+        q: "우리말 뜻에 맞게 어구를 터치하여 문장을 완성하세요.", sub: x.ko ? "뜻: " + clean(x.ko) : "", answer: ans, words: w });
+    });
+    return out;
+  }
+  function hashStr(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function keyText(s) { return normAns(s).replace(/[^a-z0-9가-힣' ]+/g, " ").replace(/\s+/g, " ").trim(); }
+  function withId(q, pre) { if (!q.id) q.id = pre + hashStr(keyText(q.q + " " + (q.sub || "") + " " + q.answer)); return q; }
+  // 정답 보기가 문제·제시문에 그대로 들어 있고, 오답은 대부분 안 들어 있으면 '정답이 보이는 문제'로 보고 뺌
+  function leaks(q) {
+    if (q.type !== "mc") return false;
+    var st = keyText(q.q + " " + (q.sub || "")), r = keyText(q.opts[q.ans]);
+    if (r.length < 3 || st.indexOf(r) < 0) return false;
+    var others = q.opts.filter(function (_, i) { return i !== q.ans; }).filter(function (o) { var x = keyText(o); return x.length >= 3 && st.indexOf(x) >= 0; }).length;
+    return others < 2;
+  }
+  function badMC(q) {
+    if (q.type !== "mc") return false;
+    var u = {};
+    return q.opts.some(function (o) { var k = keyText(o); if (!k || u[k]) return true; u[k] = 1; return false; });
+  }
+  // 같은 문제(문장·포인트·정답이 같은 것) 빼기
+  function dedupe(list) {
+    var sq = {}, sf = {}, sa = {}, out = [];
+    list.forEach(function (q) {
+      var kq = keyText(q.q + " " + (q.sub || "")), kf = q.focus ? keyText(q.focus) : "", ka = q.type === "arrange" ? keyText(q.answer) : "";
+      if (sq[kq] || (kf && sf[kf]) || (ka && sa[ka])) return;
+      sq[kq] = 1; if (kf) sf[kf] = 1; if (ka) sa[ka] = 1;
+      out.push(q);
+    });
+    return out;
+  }
+  function areaOf(kind) { kind = String(kind || ""); return /^\s*문법/.test(kind) ? "문법" : /^\s*구문/.test(kind) ? "구문" : /^\s*어휘/.test(kind) ? "어휘" : "내용"; }
+  // 이 학생이 이 강의에서 전에 받은 문제 (같은 문제를 되도록 다시 내지 않음)
+  function seenKey() { var c = sess(); return LS_PROG + ":seen:" + ((c && c.sid) || "guest"); }
+  function seenGet() { var a = jGet(seenKey()) || [], m = {}; a.forEach(function (id) { m[id] = 1; }); return m; }
+  function seenAdd(list) { var a = (jGet(seenKey()) || []).concat(list.map(function (q) { return q.id; })); jSet(seenKey(), a.slice(-80)); }
+  // 영역을 고르게, 안 본 문제부터 뽑기
+  function pickQuiz(pool, seen, nArr) {
+    function fresh(l) { return shuffle(l.filter(function (q) { return !seen[q.id]; })).concat(shuffle(l.filter(function (q) { return seen[q.id]; }))); }
+    var out = [], usedF = {};
+    function take(q) {
+      if (out.length >= QUIZ_TOTAL || out.indexOf(q) >= 0) return false;
+      var f = q.focus ? keyText(q.focus) : "";
+      if (f && usedF[f]) return false;
+      if (f) usedF[f] = 1;
+      out.push(q); return true;
+    }
+    var ar = fresh(pool.filter(function (q) { return q.type === "arrange"; }));
+    ar.sort(function (a, b) { return (b.fix || 0) - (a.fix || 0); });
+    var mcAll = fresh(pool.filter(function (q) { return q.type === "mc"; })), G = {};
+    mcAll.forEach(function (q) { var a = areaOf(q.kind); (G[a] = G[a] || []).push(q); });
+    var k = 0;
+    for (var i = 0; i < ar.length && k < nArr; i++) if (take(ar[i])) k++;
+    MIX.forEach(function (m) { var l = G[m[0]] || [], n = 0; for (var j = 0; j < l.length && n < m[1]; j++) if (take(l[j])) n++; });
+    for (var j2 = 0; j2 < mcAll.length && out.length < QUIZ_TOTAL; j2++) take(mcAll[j2]);
+    for (var j3 = 0; j3 < ar.length && out.length < QUIZ_TOTAL && k < MAX_ARRANGE; j3++) if (take(ar[j3])) k++;
+    // 그래도 모자라면 같은 포인트 문제라도 채움
+    if (out.length < QUIZ_TOTAL) { usedF = {}; out.forEach(function (q) { if (q.focus) usedF[keyText(q.focus)] = 1; });
+      mcAll.concat(ar).forEach(function (q) { if (out.length < QUIZ_TOTAL && out.indexOf(q) < 0 && (q.type === "mc" || k < MAX_ARRANGE)) { if (q.type !== "mc") k++; out.push(q); } }); }
+    // 보기 순서 섞기(원본은 건드리지 않음), 객관식을 앞·배열을 뒤로
+    var mc = [], arr2 = [];
+    out.forEach(function (q) {
+      var c = {}; for (var p in q) if (Object.prototype.hasOwnProperty.call(q, p)) c[p] = q[p];
+      if (c.type === "mc") { var order = shuffle(c.opts.map(function (_, i) { return i; })), right = c.opts[c.ans]; c.opts = order.map(function (i) { return q.opts[i]; }); c.ans = c.opts.indexOf(right); mc.push(c); }
+      else arr2.push(c);
+    });
+    return mc.concat(arr2);
+  }
+
   // ================================================================
   // 2. 시청 기록
   // ================================================================
@@ -383,7 +486,7 @@
   $(".x").onclick = close;
   fab.onclick = open;
 
-  var submitted = null;
+  var submitted = null, showingResult = false;
   function refreshDone() { var d = jGet(LS_PROG + ":done"), c = sess(); submitted = d && c && d.sid === c.sid ? d : null; }
   refreshDone();
   function paintFab() {
@@ -427,52 +530,41 @@
   function prepareQuiz() {
     if (QUIZ) return Promise.resolve(QUIZ);
     readLecture();
-    var lq = LECTURE_Q.slice();
-    var mc = shuffle(lq.filter(function (q) { return q.type === "mc"; }));
-    var ar = shuffle(lq.filter(function (q) { return q.type === "arrange"; }));
-    ar.sort(function (a, b) { return (b.fix || 0) - (a.fix || 0); }); // 오류 수정형을 먼저
-    var pick = ar.slice(0, MAX_ARRANGE);
-    while (pick.length < QUIZ_TOTAL && mc.length) pick.push(mc.shift());
-    // 객관식이 모자라면 남은 배열 문제로 채움
-    var rest = ar.slice(MAX_ARRANGE);
-    while (pick.length < QUIZ_TOTAL && rest.length) pick.push(rest.shift());
-    pick.forEach(function (q) {
-      if (q.type !== "mc") return;
-      var order = shuffle(q.opts.map(function (_, i) { return i; }));
-      var right = q.opts[q.ans];
-      q.opts = order.map(function (i) { return q.opts[i]; });
-      q.ans = q.opts.indexOf(right);
-    });
-    // 객관식을 앞, 배열(터치) 문제를 뒤로
-    pick = pick.filter(function (q) { return q.type === "mc"; }).concat(pick.filter(function (q) { return q.type !== "mc"; }));
-    QUIZ = pick;
-    var need = QUIZ_TOTAL - pick.length;
-    if (need <= 0) return Promise.resolve(QUIZ);
-    // 강의 속 문제가 모자라면 AI가 부족한 만큼 객관식 출제 (같은 강의는 한 번만 만들어 저장)
+    var bank = readBank();
+    var pool = dedupe(bank.concat(LECTURE_Q.map(function (q) { return withId(q, "l:"); })).filter(function (q) { return !leaks(q) && !badMC(q); }));
+    var seen = seenGet(), nArr = bank.length ? ARR_PICK : MAX_ARRANGE;
+    function done(p) { QUIZ = pickQuiz(p, seen, nArr); seenAdd(QUIZ); return QUIZ; }
+    // 은행·강의 속 문제만으로 넉넉하면 그대로 (문항 수의 1.5배 이상이면 학생마다 다른 조합이 나옴)
+    if (pool.length >= Math.ceil(QUIZ_TOTAL * 1.5) || (pool.length >= QUIZ_TOTAL && bank.length)) return Promise.resolve(done(pool));
+    // 모자라면 AI가 객관식을 넉넉히 만들어 두고(같은 강의는 한 번만), 학생마다 그중에서 골라 냄
     return loadServer().then(function (sv) {
-      if (!sv.ai) return QUIZ;
-      var cached = jGet(LS_PROG + ":aiq10");
-      var get = cached && cached.items && cached.items.length >= need ? Promise.resolve(cached) :
+      if (!sv.ai) return done(pool);
+      var want = Math.min(AI_POOL, Math.max(QUIZ_TOTAL - pool.length, 0) * 2 + 4);
+      var cached = jGet(LS_PROG + ":aiq20");
+      var get = cached && cached.items && cached.items.length >= Math.min(want, QUIZ_TOTAL - pool.length) ? Promise.resolve(cached) :
         fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "quiz", n: need, code: lsGet(LS_CODE), ctx: { title: pageInfo().title, text: LECTURE_TEXT } }) })
+          body: JSON.stringify({ action: "quiz", n: want, code: lsGet(LS_CODE), ctx: { title: pageInfo().title, text: LECTURE_TEXT } }) })
           .then(function (r) { return r.ok ? r.json() : { items: [] }; })
-          .then(function (j) { if (j.items && j.items.length) jSet(LS_PROG + ":aiq10", j); return j; })
+          .then(function (j) { if (j.items && j.items.length) jSet(LS_PROG + ":aiq20", j); return j; })
           .catch(function () { return { items: [] }; });
       return get.then(function (j) {
-        var add = (j.items || []).slice(0, need).map(function (x) {
-          return { type: "mc", src: "ai", kind: "확인 문제", q: x.q, sub: "", opts: x.opts.slice(), ans: x.ans, answer: x.opts[x.ans], exp: x.exp || "" };
-        });
-        // AI 문제는 보기 순서도 섞음
-        add.forEach(function (q) {
-          var order = shuffle(q.opts.map(function (_, i) { return i; })), right = q.opts[q.ans];
-          q.opts = order.map(function (i) { return q.opts[i]; }); q.ans = q.opts.indexOf(right);
-        });
-        var mcs = QUIZ.filter(function (q) { return q.type === "mc"; }).concat(add);
-        QUIZ = mcs.concat(QUIZ.filter(function (q) { return q.type !== "mc"; }));
-        return QUIZ;
+        var add = (j.items || []).filter(function (x) { return x && Array.isArray(x.opts) && x.opts.length >= 2 && x.ans >= 0 && x.ans < x.opts.length; }).map(function (x) {
+          var opts = x.opts.map(clean);
+          return withId({ type: "mc", src: "ai", kind: x.kind ? clean(x.kind) : "내용 · 확인 문제", q: clean(x.q), sub: "", opts: opts, ans: +x.ans, answer: opts[+x.ans], exp: clean(x.exp || "") }, "a:");
+        }).filter(function (q) { return !leaks(q) && !badMC(q); });
+        return done(dedupe(pool.concat(add)));
       });
     });
   }
+  // AI 조교(chat-widget.js)가 지금 푸는 문제의 답을 알려 주지 않도록 잠금 목록으로 넘김
+  window.__cmLC = {
+    locked: function () {
+      if (!QUIZ || showingResult) return [];
+      return QUIZ.map(function (q) {
+        return q.type === "mc" ? { t: "mcq", q: q.q, ref: q.sub || "", opts: q.opts, ans: [q.ans + 1] } : { t: "order", q: q.q, ko: q.sub || "", chunks: q.words || [] };
+      });
+    }
+  };
 
   function isPassage() { return pageInfo().area === "독해"; }
   function pageInfo() {
@@ -512,7 +604,8 @@
   }
   function close() {
     dim.classList.remove("on"); fab.classList.remove("hide"); host.style.zIndex = "2147482999";
-    if (showingResult) logout(true); // 제출을 마치고 닫으면 이 학생의 정보·시청 기록을 지움
+    if (showingResult) { QUIZ = null; logout(true); } // 제출을 마치고 닫으면 이 학생의 정보·시청 기록을 지움
+    else { QUIZ = null; answers = {}; } // 풀다가 닫으면(강의 화면을 다시 보러 가면) 다음에 열 때 새 문제로 바뀜
   }
   // 손대지 않고 오래 두면 자동 로그아웃 (공용 태블릿 보호)
   setInterval(function () {
@@ -522,7 +615,6 @@
   }, 20000);
 
   // ---------- 로그인: 반 → 이름(명단에서 터치) → 본인번호 ----------
-  var showingResult = false;
   function post(body) {
     body.code = lsGet(LS_CODE);
     return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -587,6 +679,7 @@
           if (prev && sid && prev !== sid) resetProgress(); // 앞 학생의 시청 기록은 이어받지 않음
           S.owner = sid || S.owner; save();
           setSess({ token: j.token, name: j.name, cls: j.cls, sid: sid });
+          QUIZ = null; answers = {};
           refreshDone(); paintFab(); renderMain();
         });
       }
@@ -656,7 +749,8 @@
       box.innerHTML = '<h4>📝 확인 문제</h4><div class="hint">이 강의는 확인 문제가 없어요. 아래 요약을 정성껏 적어 주세요!</div>';
       return;
     }
-    var h = '<h4>📝 확인 문제 <small style="color:#7A8896;font-weight:400">' + qs.length + "문항 · 강의에서 배운 그대로 풀어 보세요</small></h4>";
+    var h = '<h4>📝 확인 문제 <small style="color:#7A8896;font-weight:400">' + qs.length + "문항 · 강의에서 배운 그대로 풀어 보세요</small></h4>" +
+      '<div class="hint" style="margin:-4px 0 8px">이 창을 닫으면 문제가 새로 바뀌어요. 강의를 다 본 뒤 한 번에 풀어요.</div>';
     qs.forEach(function (q, i) {
       h += '<div class="q" data-i="' + i + '"><div class="qn">Q' + (i + 1) + (q.kind ? " · " + esc(q.kind) : "") + "</div>" +
         '<div class="qt">' + esc(q.q) + "</div>" + (q.sub ? '<div class="qs">' + esc(q.sub) + "</div>" : "");
