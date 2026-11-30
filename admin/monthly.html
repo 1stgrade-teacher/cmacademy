@@ -261,11 +261,16 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       </div>
       <div id="omrBox" style="margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">
         <label style="margin:0;font-weight:800"><input type="checkbox" id="eOmrOn"> 📝 종이 시험지 + OMR 답만 입력</label>
-        <span class="hint" style="margin:0">문제는 종이로 풀고, 학생은 휴대폰·태블릿에서 번호마다 답만 눌러요. 제출하면 바로 채점·영역별 점수·추천 반이 나와요.</span>
+        <span class="hint" style="margin:0">문제는 종이로 풀고, 답은 ① 학생이 휴대폰·태블릿에서 번호마다 누르거나 ② <b>🖨 종이 OMR 카드</b>(시험지 목록의 버튼)에 칠한 뒤 선생님이 <b>📊 응시 결과 → 📝 OMR 답 입력</b>으로 넣어요. 제출하면 바로 채점·영역별 점수·추천 반이 나와요.</span>
         <div id="omrIn" style="display:none;margin-top:8px">
+          <div id="omrPdfBox" style="background:#F3F8FF;border:1px solid #C9DCF5;border-radius:10px;padding:10px 12px;margin-bottom:10px">
+            <b>📄 시험지 파일로 정답표 만들기</b> <span class="hint" style="margin:0">정답(정답표·해설)이 들어 있는 시험지 PDF를 올리면 AI가 문항마다 <b>영역·유형·정답·배점</b>을 찾아 아래 정답표를 채워요. (hwp·hwpx·docx도 돼요)</span>
+            <div id="omrDrop" style="margin-top:8px;border:2px dashed #9DB9DE;border-radius:10px;padding:14px;text-align:center;cursor:pointer;background:#fff">📂 여기로 파일을 끌어다 놓거나 <u>눌러서 고르기</u><input type="file" id="omrFile" accept=".pdf,.hwp,.hwpx,.docx,.txt" style="display:none"></div>
+            <div id="omrPdfMsg" class="msg" style="margin:6px 0 0"></div>
+          </div>
           <label class="l" for="eOmr">정답표 (한 줄 = 영역 하나 · 「영역 배점: 정답들」)</label>
           <textarea id="eOmr" rows="6" placeholder="어휘 2: 3 1 4 2 5 1 2 3 4 5&#10;문법 3: 2 4 1 5 3 3 2 1 4 5&#10;독해 4: 1 2 3 4 5 2 3 4 1 2&#10;서술형 5: [have gone / has gone] [was built]&#10;국어 서답형 4: ? ? ?"></textarea>
-          <div class="hint" style="margin:6px 0 0;line-height:1.7">· 영역 이름 다음 숫자 = <b>한 문제 배점</b> (없으면 1점) · 객관식 정답은 1~5 (①~⑤도 돼요, 3142처럼 붙여 써도 돼요) · 서술형은 <b>[정답]</b>, 정답이 여러 개면 <b>[답1 / 답2]</b><br>· <b>?</b> = ✍️ <b>선생님 채점</b> 문항(국어 서술·서답형처럼 자동 채점이 어려운 문제): 학생은 입력하지 않고, 제출 뒤 <b>📊 응시 결과 → ✍️ 서술형 채점</b>에서 O/X만 누르면 점수가 다시 계산돼요<br>· 번호는 위에서부터 차례로 1번, 2번… 이에요. 종이 시험지 번호와 같은 순서로 써 주세요.</div>
+          <div class="hint" style="margin:6px 0 0;line-height:1.7">· 영역 이름 다음 숫자 = <b>한 문제 배점</b> (없으면 1점) · 객관식 정답은 1~5 (①~⑤도 돼요, 3142처럼 붙여 써도 돼요) · 서술형은 <b>[정답]</b>, 정답이 여러 개면 <b>[답1 / 답2]</b> · 정답 뒤 <b>{유형}</b>을 붙이면 리포트에 유형별 분석이 나와요 (예: <b>3{주제 찾기}</b>)<br>· <b>?</b> = ✍️ <b>선생님 채점</b> 문항(국어 서술·서답형처럼 자동 채점이 어려운 문제): 학생은 입력하지 않고, 제출 뒤 <b>📊 응시 결과 → ✍️ 서술형 채점</b>에서 O/X만 누르면 점수가 다시 계산돼요<br>· 번호는 위에서부터 차례로 1번, 2번… 이에요. 종이 시험지 번호와 같은 순서로 써 주세요.</div>
           <div id="eOmrSum" class="msg" style="margin:6px 0 0"></div>
         </div>
       </div>
@@ -1882,7 +1887,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
           '<br>응시 <b>' + (p.takers || 0) + "명</b>" + (p.avg != null ? " · 평균 <b>" + round1(p.avg) + "점</b>" : "") + "</div>" +
           '<div class="copy">학생 링크: ' + esc(studentLink(p)) + "</div></div>" +
           '<div class="row">' + (p.status !== "응시중" ? '<button class="sm" data-st="응시중" data-id="' + p.id + '">▶ 응시 열기</button>' : '<button class="sm warn" data-st="마감" data-id="' + p.id + '">■ 마감</button>') +
-          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button>' + (p.omr ? "" : '<button class="sm sub" data-print="' + p.id + '" title="종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button>') + '<button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
+          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button>' + (p.omr ? '<button class="sm sub" data-omrcard="' + p.id + '" title="학생이 칠할 종이 OMR 답안 카드 인쇄 (번호·영역·서술형 칸)">🖨 OMR 카드</button>' : '<button class="sm sub" data-print="' + p.id + '" title="종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button>') + '<button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
           (mayEdit(p) ? '<button class="sm warn" data-pdel="' + p.id + '" title="시험지 지우기">🗑</button>' : "") +
           (p.url ? '<a class="sm" href="' + esc(p.url) + '" target="_blank" style="font-size:13px;color:#0A5F61">노션</a>' : "") + "</div></div>";
       }).join("") + "</div>";
@@ -1918,6 +1923,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         });
       };
     });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-omrcard]"), function (b) { b.onclick = function () { window.open("./omr-card.html?id=" + encodeURIComponent(b.getAttribute("data-omrcard")), "_blank"); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-print]"), function (b) { b.onclick = function () { window.open("./paper-print.html?id=" + encodeURIComponent(b.getAttribute("data-print")), "_blank"); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-res]"), function (b) { b.onclick = function () { R_CF = ""; fillResultSelect(b.getAttribute("data-res")); tab("results"); loadResults(); }; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"), function (b) {
@@ -2074,20 +2080,22 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("eTgt").onchange = function () { TG.type = this.value; tgtUi(); autoTitle(); };
   // ---------- 📝 종이 시험지 + OMR ----------
   function omrParse(t) {
-    var items = [], errs = [], NUMS = { "①": 1, "②": 2, "③": 3, "④": 4, "⑤": 5 };
+    var items = [], errs = [], types = [], NUMS = { "①": 1, "②": 2, "③": 3, "④": 4, "⑤": 5 };
     String(t || "").split("\n").forEach(function (line, li) {
       line = line.trim(); if (!line) return;
       var m = line.match(/^([^:：]+?)\s*(?:\(?\s*(?:각\s*)?(\d+(?:\.\d+)?)\s*점?\s*\)?)?\s*[:：]\s*(.*)$/);
       if (!m) { errs.push((li + 1) + "번째 줄: 「영역: 정답」 모양이 아니에요"); return; }
       var ar = m[1].trim() || "문제", pt = m[2] ? +m[2] : 1;
-      (m[3].match(/\[[^\]]*\]|[①②③④⑤]|\d+|[?？]/g) || []).forEach(function (tk) {
+      (m[3].match(/(\[[^\]]*\]|[①②③④⑤]|\d+|[?？])(\s*\{[^}]*\})?/g) || []).forEach(function (tk0) {
+        var tm = tk0.match(/\{([^}]*)\}\s*$/), ty = tm ? tm[1].trim() : "", tk = tk0.replace(/\s*\{[^}]*\}\s*$/, "");
+        if (ty) types.push(ar + " · " + ty);
         if (tk === "?" || tk === "？" || /^\[\s*(\?|？|선생님|채점|OX|ox)\s*\]$/.test(tk)) { items.push({ ar: ar, pt: pt, man: 1 }); return; }
         if (tk[0] === "[") { if (tk.slice(1, -1).trim()) items.push({ ar: ar, pt: pt, s: 1 }); return; }
         if (NUMS[tk]) { items.push({ ar: ar, pt: pt }); return; }
         tk.split("").forEach(function (d) { if (+d >= 1 && +d <= 5) items.push({ ar: ar, pt: pt }); else errs.push((li + 1) + "번째 줄: 객관식 정답은 1~5만 돼요 (" + d + ")"); });
       });
     });
-    return { items: items, errs: errs };
+    return { items: items, errs: errs, types: types };
   }
   function omrOn() { return $("eOmrOn").checked; }
   function omrUi() {
@@ -2100,9 +2108,76 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var tot = r.items.reduce(function (t, x) { return t + x.pt; }, 0);
     $("eOmrSum").innerHTML = r.errs.length ? '<span class="er">' + esc(r.errs.slice(0, 3).join(" / ")) + "</span>" : !r.items.length ? '<span class="hint">정답표를 쓰면 여기에 영역별 문항 수와 총점이 나와요.</span>' :
       '<span class="ok">총 ' + r.items.length + "문항 · " + Math.round(tot * 100) / 100 + "점 만점</span> — " + order.map(function (a) { var e = by[a], n0 = 0; r.items.forEach(function (x, i) { if (x.ar === a && !n0) n0 = i + 1; }); return esc(a) + " " + n0 + "~" + (n0 + e.n - 1) + "번 (" + e.n + "문항 · " + Math.round(e.p * 100) / 100 + "점" + (e.s ? " · 서술형 " + e.s : "") + (e.m ? " · ✍️ 선생님 채점 " + e.m : "") + ")"; }).join(" · ");
+    if (!r.errs.length && r.types.length) { var tc = {}, to = []; r.types.forEach(function (t) { if (!tc[t]) { tc[t] = 0; to.push(t); } tc[t]++; });
+      $("eOmrSum").innerHTML += '<div class="hint" style="margin:6px 0 0;line-height:1.7">🧩 <b>유형</b> (' + r.types.length + "/" + r.items.length + "문항에 표시 — 리포트에 유형별 이해도로 나와요): " + to.map(function (t) { return esc(t) + " " + tc[t]; }).join(" · ") + "</div>"; }
   }
   function omrLoad(o) { $("eOmrOn").checked = !!(o && o.text); $("eOmr").value = o && o.text ? o.text : ""; omrUi(); }
   $("eOmrOn").onchange = omrUi; $("eOmr").oninput = omrUi;
+  // 📄 시험지 파일 → 글 → AI가 문항마다 영역·유형·정답·배점 → 정답표 글로
+  function omrLoadJs(src) { return new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = function () { no(new Error("PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.")); }; document.head.appendChild(sc); }); }
+  async function omrPdfText(file) { // 2단 시험지도 왼쪽 단 → 오른쪽 단 순서로
+    if (!window.pdfjsLib) await omrLoadJs("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    var pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, out = [];
+    for (var n = 1; n <= pdf.numPages; n++) {
+      var page = await pdf.getPage(n), W = page.getViewport({ scale: 1 }).width, tc = await page.getTextContent();
+      var its = tc.items.filter(function (it) { return it.str && it.str.trim(); }).map(function (it) { return { x: it.transform[4], y: Math.round(it.transform[5]), s: it.str, w: it.width || 0 }; });
+      var L = 0, Rr = 0; its.forEach(function (it) { if (it.x + it.w <= W * 0.52) L += it.s.length; else if (it.x >= W * 0.48) Rr += it.s.length; });
+      var two = L > (L + Rr) * 0.2 && Rr > (L + Rr) * 0.2;
+      var rows = []; its.forEach(function (it) { var r = rows.find(function (q) { return Math.abs(q.y - it.y) <= 3; }); if (!r) { r = { y: it.y, a: [] }; rows.push(r); } r.a.push(it); });
+      rows.sort(function (a, b) { return b.y - a.y; });
+      var lineOf = function (a) { a.sort(function (p, q) { return p.x - q.x; }); var line = "", end = null; a.forEach(function (it) { if (end !== null && it.x - end > 2 && !/\s$/.test(line)) line += " "; line += it.s; end = it.x + it.w; }); return line; };
+      out.push("[" + n + "쪽]");
+      if (!two) { rows.forEach(function (r) { out.push(lineOf(r.a)); }); continue; }
+      // 2단: 왼쪽 단 → 오른쪽 단. 가운데를 가로지르는 줄(제목·정답표 등)이 나오면 그 앞까지 두 단을 먼저 내보내요
+      var Lb = [], Rb = [], flush = function () { Lb.forEach(function (x) { out.push(x); }); Rb.forEach(function (x) { out.push(x); }); Lb = []; Rb = []; };
+      rows.forEach(function (r) {
+        var a = r.a.slice().sort(function (p, q) { return p.x - q.x; }), mn = a[0].x, mx = Math.max.apply(null, a.map(function (it) { return it.x + it.w; }));
+        var gap = 0; for (var k = 1; k < a.length; k++) { var e0 = a[k - 1].x + a[k - 1].w; if (e0 < W * 0.56 && a[k].x > W * 0.44) gap = Math.max(gap, a[k].x - e0); }
+        var full = mn < W * 0.45 && mx > W * 0.55 && gap < W * 0.025;
+        if (full) { flush(); out.push(lineOf(a)); return; }
+        var la = a.filter(function (it) { return it.x < W * 0.48; }), ra = a.filter(function (it) { return it.x >= W * 0.48; });
+        if (la.length) Lb.push(lineOf(la)); if (ra.length) Rb.push(lineOf(ra));
+      });
+      flush();
+    }
+    return out.join("\n");
+  }
+  function omrFromItems(items) { // 같은 영역·배점이 이어지면 한 줄로
+    var lines = [], cur = null, miss = [];
+    items.forEach(function (x, i) {
+      var head = x.ar + (x.pt ? " " + x.pt : ""), ty = x.ty ? "{" + x.ty + "}" : "", tok;
+      if (x.mc) tok = x.a; else if (x.a) tok = "[" + x.a + "]"; else { tok = "0"; miss.push(i + 1); }
+      if (!cur || cur.head !== head) { cur = { head: head, toks: [] }; lines.push(cur); }
+      cur.toks.push(tok + ty);
+    });
+    return { text: lines.map(function (l) { return l.head + ": " + l.toks.join(" "); }).join("\n"), miss: miss };
+  }
+  async function omrFile(f) {
+    if (!f) return; var msg = $("omrPdfMsg");
+    if ($("eOmr").value.trim() && !confirm("지금 쓰여 있는 정답표를 새로 바꿀까요?")) return;
+    msg.innerHTML = '<span class="hint">📄 「' + esc(f.name) + '」에서 글을 읽는 중…</span>';
+    try {
+      var text = /\.pdf$/i.test(f.name) ? await omrPdfText(f) : (await ImportParser.fileLines(f)).join("\n");
+      if (text.replace(/\s/g, "").length < 200) { msg.innerHTML = '<span class="er">글을 거의 찾지 못했어요. 스캔한(사진) PDF는 글을 읽을 수 없어요 — 정답표를 직접 써 주세요.</span>'; return; }
+      msg.innerHTML = '<span class="hint">🤖 AI가 문항마다 영역·유형·정답을 찾는 중… (30초~1분 걸려요)</span>';
+      var j = await post({ action: "t_omr_ai", text: text.slice(0, 120000) });
+      if (!j.ok) { msg.innerHTML = '<span class="er">' + esc(j.msg || "분석하지 못했어요.") + "</span>"; return; }
+      var r = omrFromItems(j.items); $("eOmrOn").checked = true; $("eOmr").value = r.text; omrUi();
+      if (j.title && !$("eTitle").value.trim()) $("eTitle").value = j.title;
+      var ptN = j.items.filter(function (x) { return x.pt; }).length;
+      msg.innerHTML = '<span class="ok">✓ ' + j.items.length + "문항을 찾았어요.</span> " +
+        (r.miss.length ? '<span class="er">정답을 못 찾은 문항: ' + r.miss.join(", ") + "번 — 정답표에서 <b>0</b>을 맞는 답으로 바꿔 주세요.</span> " : "") +
+        (ptN < j.items.length ? '<span class="hint" style="margin:0">배점이 안 적힌 문항은 1점이에요. 줄 맨 앞 「영역 <b>숫자</b>:」로 한 문제 배점을 바꿀 수 있어요.</span> ' : "") +
+        (j.note ? '<div class="hint" style="margin:4px 0 0">🤖 ' + esc(j.note) + "</div>" : "") +
+        '<div class="hint" style="margin:4px 0 0">⚠️ AI가 읽은 결과라 <b>정답을 꼭 한 번 원본과 대조</b>해 주세요. 정답 뒤 <b>{유형}</b>은 리포트의 유형별 분석에 쓰여요.</div>';
+    } catch (e) { msg.innerHTML = '<span class="er">파일을 읽지 못했어요: ' + esc(e.message || e) + "</span>"; }
+  }
+  $("omrDrop").onclick = function () { $("omrFile").click(); };
+  $("omrFile").onchange = function () { omrFile(this.files[0]); this.value = ""; };
+  $("omrDrop").ondragover = function (e) { e.preventDefault(); this.style.background = "#EAF2FF"; };
+  $("omrDrop").ondragleave = function () { this.style.background = "#fff"; };
+  $("omrDrop").ondrop = function (e) { e.preventDefault(); this.style.background = "#fff"; omrFile(e.dataTransfer.files[0]); };
   // ---------- ✅ 통과 기준 ----------
   function passOk(ps, r) { if (!ps || !r || r.missing || r.score == null) return null; return ps.by === "cnt" ? r.score >= ps.v : (r.total ? r.score / r.total * 100 : 0) >= ps.v - 1e-9; }
   function passText(ps) { return !ps ? "" : ps.by === "cnt" ? ps.v + "개 이상 맞히면 통과" : "100점 환산 " + ps.v + "점 이상이면 통과"; }
@@ -3682,6 +3757,76 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   };
   $("rKind").onchange = function () { fillResultSelect(); };
   $("rLoad").onclick = function () { R_CF = ""; loadResults(); };
+  // ---------- 📝 종이 OMR 카드 답 입력 (선생님이 학생 대신) ----------
+  var OMR_KEY = {};
+  function omrEntry(j, preSid) {
+    var box = $("omrEntBody"), pid = j.paper.id; $("omrEnt").scrollIntoView({ behavior: "smooth", block: "start" });
+    var go = function (info) {
+      var items = info.items, mcs = items.filter(function (x) { return x.t === "mc"; }), PL = j.paper.kind === "반배정시험";
+      var miss = j.rows.filter(function (r) { return r.missing; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ko"); });
+      var done = j.rows.filter(function (r) { return !r.missing; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ko"); });
+      var opt = function (r) { return '<option value="' + esc(r.sid) + '"' + (r.sid === preSid ? " selected" : "") + ">" + esc(r.name) + (r.cls ? " · " + esc(r.cls) : "") + "</option>"; };
+      var GR = ["초1", "초2", "초3", "초4", "초5", "초6", "중1", "중2", "중3", "고1", "고2", "고3"];
+      var todayK = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+      box.innerHTML = '<div style="margin-top:10px;display:grid;gap:8px">' +
+        '<div class="row" style="gap:8px;align-items:flex-end"><div><label class="l" style="margin-top:0">학생</label><select id="oeSid" style="width:auto;min-width:200px"><option value="">— 학생 고르기 —</option>' +
+          (miss.length ? '<optgroup label="아직 기록 없음 (' + miss.length + '명)">' + miss.map(opt).join("") + "</optgroup>" : "") +
+          (done.length ? '<optgroup label="이미 기록 있음 (다시 입력하면 바꿔요)">' + done.map(opt).join("") + "</optgroup>" : "") +
+          '<option value="_new">＋ 명단에 없는 새 학생 (신입 반배정으로 등록)</option></select></div>' +
+          '<div><label class="l" style="margin-top:0">시험일</label><input type="date" id="oeDate" value="' + todayK + '" style="width:auto"></div></div>' +
+        '<div id="oeNew" style="display:none" class="row"><input id="oeName" placeholder="이름" style="width:110px"><select id="oeGrade" style="width:auto"><option value="">학년</option>' + GR.map(function (g) { return "<option>" + g + "</option>"; }).join("") + '</select><input id="oeSchool" placeholder="학교 (선택)" style="width:130px"><input id="oePhone" placeholder="학부모 연락처 (선택)" style="width:160px"></div>' +
+        (mcs.length ? '<div><label class="l" style="margin-top:0" for="oeFast">⚡ 객관식 답 한꺼번에 (카드 순서대로 숫자만 · 안 칠한 칸은 0)</label><input id="oeFast" inputmode="numeric" autocomplete="off" placeholder="예: 3142531425 2413524135 …  (띄어쓰기는 상관없어요)" style="font-size:17px;letter-spacing:2px;font-family:monospace"></div>' : "") +
+        '<div id="oeGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(' + (items.some(function (x) { return x.t === "short"; }) ? "64px" : "64px") + ',1fr));gap:4px"></div>' +
+        '<div class="row" style="gap:8px"><button class="sm" id="oeSave" style="background:#C2185B">💾 채점해서 저장</button><span id="oeCnt" class="hint" style="margin:0"></span></div><div id="oeMsg" class="msg" style="margin:0"></div></div>';
+      $("oeGrid").innerHTML = items.map(function (x, i) {
+        var lab = '<div style="font-size:11px;color:#9A3A5C;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(x.ar) + '">' + x.n + "<span style='font-weight:400;opacity:.75'> " + esc(x.ar) + "</span></div>";
+        if (x.t === "mc") return '<div style="border:1px solid #F3C6D6;border-radius:8px;padding:3px 5px;background:#fff">' + lab + '<input class="oeA" data-i="' + i + '" maxlength="1" inputmode="numeric" style="width:100%;text-align:center;font-size:17px;font-weight:800;padding:3px"></div>';
+        if (x.t === "short") return '<div style="grid-column:span 3;border:1px solid #F3C6D6;border-radius:8px;padding:3px 5px;background:#fff">' + lab + '<input class="oeA" data-i="' + i + '" placeholder="✍️ 학생이 쓴 답" style="width:100%;padding:3px 6px"></div>';
+        return '<div style="border:1px dashed #E8A9C0;border-radius:8px;padding:3px 5px;background:#FFF5F8">' + lab + '<div class="hint" style="margin:2px 0 0;font-size:11px">✍️ 저장 뒤 O/X</div></div>';
+      }).join("");
+      var ins = Array.prototype.slice.call(box.querySelectorAll(".oeA")), mcIns = ins.filter(function (x) { return items[+x.getAttribute("data-i")].t === "mc"; });
+      var cnt = function () { var f = ins.filter(function (x) { return x.value.trim(); }).length; $("oeCnt").textContent = "입력 " + f + " / " + ins.length + "칸" + (ins.length - f ? " · 빈 칸은 무응답(오답)이에요" : " ✓"); };
+      ins.forEach(function (inp, k) {
+        var mc = items[+inp.getAttribute("data-i")].t === "mc";
+        inp.oninput = function () {
+          if (mc) { var v = inp.value.replace(/[①②③④⑤]/g, function (c) { return "①②③④⑤".indexOf(c) + 1; }).replace(/[^0-5]/g, "").slice(-1); inp.value = v === "0" ? "" : v; inp.style.background = inp.value ? "#FCE4EC" : ""; if (v) { var nx = ins[k + 1]; if (nx) nx.focus(); } }
+          cnt();
+        };
+        inp.onkeydown = function (e) { if (e.key === "Backspace" && !inp.value && ins[k - 1]) { ins[k - 1].focus(); } if (e.key === "Enter") { e.preventDefault(); var nx = ins[k + 1]; if (nx) nx.focus(); else $("oeSave").click(); } };
+      });
+      if ($("oeFast")) $("oeFast").oninput = function () { var d = this.value.replace(/[①②③④⑤]/g, function (c) { return "①②③④⑤".indexOf(c) + 1; }).replace(/[^0-5]/g, "").split(""); mcIns.forEach(function (inp, k) { var v = d[k]; inp.value = v && v !== "0" ? v : ""; inp.style.background = inp.value ? "#FCE4EC" : ""; }); cnt(); this.style.borderColor = d.length > mcIns.length ? "#C0392B" : ""; $("oeMsg").innerHTML = d.length > mcIns.length ? '<span class="er">객관식은 ' + mcIns.length + "문항인데 숫자가 " + d.length + "개예요.</span>" : d.length ? '<span class="hint" style="margin:0">' + d.length + " / " + mcIns.length + "문항</span>" : ""; };
+      $("oeSid").onchange = function () { $("oeNew").style.display = this.value === "_new" ? "" : "none"; if (this.value === "_new") $("oeName").focus(); else if ($("oeFast")) $("oeFast").focus(); else if (ins[0]) ins[0].focus(); };
+      $("oeSid").onchange();
+      cnt();
+      $("oeSave").onclick = function () {
+        var sid = $("oeSid").value, body = { action: "t_omr_enter", paper: pid, date: $("oeDate").value, answers: items.map(function (x, i) { var inp = box.querySelector('.oeA[data-i="' + i + '"]'); return inp ? inp.value.trim() : ""; }) };
+        if (!sid) { $("oeMsg").innerHTML = '<span class="er">학생을 골라 주세요.</span>'; return; }
+        if (sid === "_new") { var nm = $("oeName").value.trim(); if (nm.length < 2) { $("oeMsg").innerHTML = '<span class="er">새 학생 이름을 써 주세요.</span>'; return; } body.newStu = { name: nm, grade: $("oeGrade").value, school: $("oeSchool").value.trim(), phone: $("oePhone").value.trim() }; }
+        else body.sid = sid;
+        var had = j.rows.some(function (r) { return r.sid === sid && !r.missing; });
+        if (had) { if (!confirm("이 학생은 이미 기록이 있어요. 새로 입력한 답으로 바꿀까요? (예전 기록은 지워져요)")) return; body.replace = true; }
+        var bt = this; bt.disabled = true; $("oeMsg").innerHTML = '<span class="hint" style="margin:0">채점하는 중…</span>';
+        post(body).then(function (d) {
+          bt.disabled = false;
+          if (!d.ok) { $("oeMsg").innerHTML = '<span class="er">' + esc(d.msg || "저장하지 못했어요.") + "</span>"; return; }
+          var R0 = d.result || {}, ar = (d.areas || []).map(function (a) { return esc(a.a) + " " + a.g + "/" + a.p; }).join(" · ");
+          var html = '<div style="background:#fff;border:1px solid #9FD3B4;border-radius:10px;padding:10px 12px"><b class="ok">✓ ' + esc(d.name) + " · " + R0.score + " / " + R0.total + (d.areas && d.areas.length ? "점" : "") + " (" + R0.pct + "점 · " + esc(R0.grade || "") + ")</b>" +
+            (ar ? '<div class="hint" style="margin:4px 0 0">📊 ' + ar + "</div>" : "") + (d.place ? '<div style="margin-top:4px">🏫 추천 반: <b>' + esc(d.place) + "</b></div>" : "") + (d.pend ? '<div class="hint" style="margin:4px 0 0">✍️ 선생님 채점 ' + d.pend + "문항은 아래 「서술형 채점」에서 O/X를 눌러 주세요.</div>" : "") +
+            '<div class="row" style="margin-top:8px;gap:6px"><button class="sm" id="oeRep">📄 분석 리포트 만들기</button><button class="sm sub" id="oeNext">➡️ 다음 학생 입력</button></div><div id="oeRepMsg" class="msg" style="margin:4px 0 0"></div></div>';
+          var rec = d.rec;
+          loadResults(function () {
+            omrEntry(LAST_RES, ""); $("oeMsg").innerHTML = html;
+            $("oeNext").onclick = function () { $("oeMsg").innerHTML = ""; $("oeSid").focus(); };
+            $("oeRep").onclick = function () { var b2 = this; b2.disabled = true; $("oeRepMsg").innerHTML = '<span class="hint" style="margin:0">리포트 쓰는 중… (30초쯤)</span>';
+              post({ action: "t_rep", rec: rec }).then(function (x) { b2.disabled = false; $("oeRepMsg").innerHTML = x.ok ? '<span class="ok">✓ 만들었어요</span> ' + (x.web ? '<a href="' + esc(x.web) + '" target="_blank">🌐 웹 리포트</a> · ' : "") + (x.url ? '<a href="' + esc(x.url) + '" target="_blank">노션에서 보기</a>' : "") : '<span class="er">' + esc(x.msg || "리포트를 만들지 못했어요.") + "</span>"; }); };
+          });
+        });
+      };
+    };
+    if (OMR_KEY[pid]) return go(OMR_KEY[pid]);
+    box.innerHTML = '<p class="hint">정답표 불러오는 중…</p>';
+    post({ action: "t_omr_card", id: pid }).then(function (d) { if (!d.ok) { box.innerHTML = '<p class="er">' + esc(d.msg || "불러오지 못했어요.") + "</p>"; return; } OMR_KEY[pid] = d; go(d); });
+  }
   function loadResults(after) {
     var id = $("rPaper").value; if (!id) return;
     $("rBox").innerHTML = '<p class="hint">불러오는 중…</p>'; $("rPrint").style.display = "none"; $("rXls").style.display = "none";
@@ -3733,7 +3878,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       $("rBox").innerHTML = '<h3>' + esc(j.paper.title) + (CT ? ' <span class="pill go" style="font-size:12px">👥 공통 시험 · ' + esc(j.paper.targetText || "") + "</span>" : "") + (RF ? ' <span class="pill" style="font-size:12px">' + esc(RF) + "만</span>" : "") + "</h3>" +
         '<div class="stat">' + (SELFP ? '<div><b>자율 기록</b><span>' + done.length + "건 · " + Object.keys(done.reduce(function (o, r) { o[r.sid] = 1; return o; }, {})).length + "명</span></div>" : "") + '<div' + (SELFP ? ' style="display:none"' : "") + '><b>응시</b><span>' + done.length + " / " + (j.rows.length - skipN()) + (skipN() ? '<small style="font-size:12px;color:#8A99A6;font-weight:600"> (다른 시험 ' + skipN() + ")</small>" : "") + '</span></div><div><b>' + (CT && !RF ? "전체 평균" : "반 평균") + '</b><span>' + round1(avg) + '</span></div><div><b>최고</b><span>' + (ps.length ? Math.max.apply(null, ps) : "-") + '</span></div><div><b>최저</b><span>' + (ps.length ? Math.min.apply(null, ps) : "-") + "</span></div>" +
         (PS ? '<div><b>통과</b><span>' + done.filter(function (r) { return passOk(PS, r); }).length + " / " + done.length + "</span></div>" : "") + "</div>" +
-        cmpHtml + manHtml() + '<div class="row passrow"><b style="font-size:13.5px">✅ 통과 기준</b><select id="rPassBy" style="width:auto;padding:5px 8px;font-size:13px"><option value="">정하지 않음</option><option value="cnt">맞힌 개수가</option><option value="pct">100점 환산 점수가</option></select><input id="rPassV" type="number" min="1" step="1" style="width:80px;padding:5px 8px;font-size:13px"><span id="rPassU" class="hint" style="margin:0"></span><button class="sm sub" id="rPassSave">저장</button>' +
+        cmpHtml + manHtml() + (j.paper.omr ? '<div class="cmpbox" id="omrEnt" style="border-color:#E8A9C0;background:#FFF8FB"><div class="row" style="justify-content:space-between;align-items:center"><b>📝 종이 OMR 카드 답 입력</b><span class="hint" style="margin:0">카드를 보며 번호만 치면 채점·영역/유형별 점수' + (PL ? "·추천 반" : "") + '이 저장되고 분석 리포트를 만들 수 있어요.</span><button class="sm" id="omrEntOpen">📝 답 입력하기</button></div><div id="omrEntBody"></div></div>' : "") + '<div class="row passrow"><b style="font-size:13.5px">✅ 통과 기준</b><select id="rPassBy" style="width:auto;padding:5px 8px;font-size:13px"><option value="">정하지 않음</option><option value="cnt">맞힌 개수가</option><option value="pct">100점 환산 점수가</option></select><input id="rPassV" type="number" min="1" step="1" style="width:80px;padding:5px 8px;font-size:13px"><span id="rPassU" class="hint" style="margin:0"></span><button class="sm sub" id="rPassSave">저장</button>' +
         (PS ? '<span class="hint" style="margin:0">지금: ' + esc(passText(PS)) + " · 재시험 " + done.filter(function (r) { return !passOk(PS, r); }).map(function (r) { return esc(r.name); }).join(", ") + "</span>" : '<span class="hint" style="margin:0">정하면 표에 통과 / 재시험이 바로 표시돼요.</span>') + "</div>" +
         '<div class="row recdel"><label style="margin:0;font-size:13.5px"><input type="checkbox" id="rAll"> 기록 모두 고르기</label><select id="rDate" style="width:auto;padding:5px 8px;font-size:13px" title="그날 본 기록을 모두 골라요"></select><button class="sm sub" id="rDel" disabled>🗑 고른 기록 지우기</button><button class="sm sub" id="rTot" disabled>✏️ 고른 기록 만점 바꾸기</button><span class="hint" style="margin:0">잘못 만든 기록만 골라 지워요. 노션 휴지통으로 가서 30일 안에 되살릴 수 있어요.</span></div>' +
         (DUPS.length ? '<p class="hint" style="margin:6px 0"><span class="pill p">기록 겹침</span> 같은 학생의 기록이 둘 이상인 경우가 ' + DUPS.length + "개 있어요. 아래 표 맨 끝(노란 줄)에 따로 보여 줘요. 위 표의 점수는 가장 최근 기록이에요.</p>" : "") +
@@ -3741,7 +3886,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         sorted.concat(DUPS).map(function (r, i) { return "<tr" + (r.dup ? ' class="dupr"' : "") + '><td><input type="checkbox" class="rck" value="' + esc(r.rec) + '" data-name="' + esc(r.name) + '" aria-label="' + esc(r.name) + ' 기록 고르기"></td><td class=num>' + (r.dup ? '<span class="pill p" title="' + esc(r.made) + ' 기록">겹침</span>' : i + 1) + "</td><td><b>" + esc(r.name) + "</b>" + clsTag(r) + (r.sgrade || r.school ? '<div class="hint" style="margin:0">' + esc([r.sgrade, r.school].filter(Boolean).join(" · ")) + "</div>" : "") + (r.how === "종이" ? ' <span class="pill" title="종이 시험으로 넣은 기록" style="font-size:11px">📄 종이</span>' : "") + "</td><td class=num>" + r.score + "/" + r.total + "</td><td class=num>" + round1(r.pct) + "</td>" + (PL ? "<td><b>" + esc(r.rec2 || "-") + "</b></td><td>" + assignCell(r) + "</td>" : "") + "<td class=num style=\"white-space:nowrap\">" + esc(String(r.date || "").slice(5, 10).replace("-", "/")) + "</td>" + (PS ? "<td>" + (passOk(PS, r) ? '<span class="pill go">✅ 통과</span>' : '<span class="pill p">🔁 재시험</span>') + "</td>" : "") + "<td>" + esc(r.grade) + "</td><td class=num>" + (r.mins ? r.mins + "분" : "-") + "</td><td class=num>" + (r.away || 0) + "</td><td>" + esc(r.comment) + "</td><td>" + (r.report ? (r.rweb ? '<a href="' + esc(r.rweb) + '" target="_blank" title="학부모님이 보시는 화면 (노션 공유 필요 없음)">🌐 보기</a> <button type="button" class="sm sub" data-repedit="' + esc(r.rweb) + '" data-repname="' + esc(r.name) + '" title="리포트 글을 여기서 바로 고쳐요">✏️ 고치기</button> <button type="button" class="sm sub" data-cpy="' + esc(r.rweb) + '" title="학부모님께 보낼 링크 복사">🔗 복사</button> <a href="' + esc(r.report) + '" target="_blank" class="hint" style="margin:0" title="노션에서 고치기">노션</a>' : '<a href="' + esc(r.report) + '" target="_blank">📄 보기</a>') : '<span class="hint">-</span>') + '</td><td style="white-space:nowrap"><button class="sm sub" data-redit="' + esc(r.rec) + '" title="점수·평가·코멘트 고치기">✏️ 고치기</button> <a href="' + esc(r.url) + '" target="_blank">기록</a></td></tr>'; }).join("") +
         j.rows.filter(function (r) { return r.missing; }).sort(function (a, b) { return (SKIP[a.sid] ? 1 : 0) - (SKIP[b.sid] ? 1 : 0); }).map(function (r) { var sk = !!SKIP[r.sid]; return '<tr class="miss' + (sk ? " skipr" : "") + '"><td></td><td>-</td><td>' + esc(r.name) + clsTag(r) + (r.sgrade || r.school ? '<div class="hint" style="margin:0">' + esc([r.sgrade, r.school].filter(Boolean).join(" · ")) + "</div>" : "") + '</td><td colspan="' + ((PL ? 11 : 9) + (PS ? 1 : 0)) + '">' +
           (sk ? '↪ 다른 시험으로 봄 <button class="sm sub" data-rskip="' + esc(r.sid) + '" data-on="" style="margin-left:8px">되돌리기</button>'
-              : '미응시 <button class="sm sub" data-radd="' + esc(r.sid) + '" data-name="' + esc(r.name) + '" style="margin-left:8px" title="나중에 종이로 본 점수 넣기">📄 종이 점수 넣기</button> <button class="sm sub" data-rskip="' + esc(r.sid) + '" data-on="1" title="다른 단어장·다른 시험지로 본 학생: 미응시 수에서 빠져요">↪ 다른 시험으로 봄</button>') + (PL ? " · " + assignCell(r) : "") + "</td></tr>"; }).join("") +
+              : '미응시 ' + (j.paper.omr ? '<button class="sm" data-romr="' + esc(r.sid) + '" style="margin-left:8px;background:#C2185B" title="종이 OMR 카드 답을 번호마다 입력 → 자동 채점">📝 OMR 답 입력</button> ' : "") + '<button class="sm sub" data-radd="' + esc(r.sid) + '" data-name="' + esc(r.name) + '" style="margin-left:8px" title="나중에 종이로 본 점수 넣기">📄 종이 점수 넣기</button> <button class="sm sub" data-rskip="' + esc(r.sid) + '" data-on="1" title="다른 단어장·다른 시험지로 본 학생: 미응시 수에서 빠져요">↪ 다른 시험으로 봄</button>') + (PL ? " · " + assignCell(r) : "") + "</td></tr>"; }).join("") +
         "</tbody></table></div>" +
         (ul.length ? "<h3>" + (CT && !RF ? "전체" : "반 전체") + " 단원별 정답률 (낮은 순)</h3>" + ul.map(function (u) { var p = pct(u.r, u.t); return '<div class="ub"><span>' + esc(u.k) + '</span><span class="bar"><i class="' + (p < 60 ? "low" : "") + '" style="width:' + p + '%"></i></span><b class="num">' + p + "%</b></div>"; }).join("") : "");
       $("rPrint").style.display = done.length ? "" : "none"; $("rXls").style.display = j.rows.length ? "" : "none";
@@ -3822,6 +3967,10 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       var totals = {}; done.forEach(function (r) { totals[r.total] = (totals[r.total] || 0) + 1; });
       var defTotal = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; })[0] || j.paper.count || "";
       var todayK = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+      if ($("omrEnt")) {
+        $("omrEntOpen").onclick = function () { omrEntry(j, ""); };
+        Array.prototype.forEach.call($("rBox").querySelectorAll("[data-romr]"), function (bt) { bt.onclick = function () { omrEntry(j, bt.getAttribute("data-romr")); }; });
+      }
       Array.prototype.forEach.call($("rBox").querySelectorAll("[data-radd]"), function (bt) {
         bt.onclick = function () {
           var tr = bt.closest("tr"), nx = tr.nextElementSibling; if (nx && nx.classList.contains("redit")) { nx.remove(); return; }

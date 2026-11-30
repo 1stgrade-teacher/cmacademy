@@ -5,7 +5,7 @@
 // 학생의 학습레포트 페이지(📔 학습리포트 / 반 / ○○○ 학습레포트)를 찾아 그 아래에 만들고, 못 찾으면 보관 페이지에 만듦.
 
 const FALLBACK_PARENT = () => String(process.env.NOTION_REPORT_PARENT_ID || "409f60b9e8e9810c87a2ea2eff75b99f").replace(/-/g, "");
-const AREA_LABEL = { 문법: "📝 Grammar (문법)", 구문: "🧩 Syntax (구문)", 독해: "📖 Reading (독해)", 교과서: "🏫 교과서 내신" };
+const AREA_LABEL = { 문법: "📝 Grammar (문법)", 구문: "🧩 Syntax (구문)", 독해: "📖 Reading (독해)", 교과서: "🏫 교과서 내신", 듣기: "🎧 Listening (듣기)", 어휘: "🔤 Vocabulary (어휘)", 서술형: "✍️ Writing (서술형)" };
 const ICONS = ["🍃", "🌱", "🌟", "🍀", "🌷", "🌻", "🎯", "📘"];
 const COVERS = [
   "https://images.unsplash.com/photo-1508255139162-e1f7b7288ab7?ixlib=rb-4.1.0&q=85&fm=jpg&crop=entropy&cs=srgb",
@@ -100,14 +100,14 @@ module.exports = function makeReporter(ctx) {
       kind: P.sel(p, "종류"), cls: P.sel(p, "반"), date: (P.date(p, "시험일") || {}).start || "", score: P.num(p, "점수"), total: P.num(p, "만점"),
       pct: P.formula(p, "환산점수"), grade: P.sel(p, "종합 평가"), comment: P.text(p, "코멘트"), range: P.text(p, "시험 범위"),
       mins: P.num(p, "소요시간(분)"), away: P.num(p, "자리비움"), units: json(P.text(p, "단원 분석"), []), items: json(P.text(p, "문항 기록"), []),
-      report: (p.properties["분석 리포트"] || {}).url || "", mode: P.sel(p, "응시 방식"),
+      report: (p.properties["분석 리포트"] || {}).url || "", mode: P.sel(p, "응시 방식"), place: P.text(p, "추천 반"),
     };
   }
   const contactBlocks = (contact) => [B.div(), B.p("📞 **학부모 상담 안내**"),
     B.p(clip(contact, 600) || "더 자세한 학습 상담이 필요하시면 언제든 메시지 남겨 주세요. 통화 가능하신 시간대를 알려 주시면 바로 연락드리겠습니다. 감사합니다!")];
 
   // =================== 1. 시험 1회 분석 리포트 ===================
-  const REPORT_SYS = `너는 한국 영어 학원 '청명학원'의 담당 선생님 '일등급샘'이야. 학생의 온라인 월간·분기 평가 결과([데이터])를 보고
+  const REPORT_SYS = `너는 한국 영어 학원 '청명학원'의 담당 선생님 '일등급샘'이야. 학생의 평가 결과([데이터]: 온라인 시험 또는 종이 시험(OMR) — 반배정 시험이면 추천 반도 있음)를 보고
 학부모님께 보내는 성적 분석 리포트의 서술 부분을 써. 말투는 정중한 존댓말(학부모님께 드리는 글), 학생은 이름(성 빼고) + "학생"으로 부름.
 - 실제 데이터에 있는 문항·단원·점수만 근거로 쓰고, 없는 사실을 지어내지 마.
 - overview: 시험 범위를 영역별로 묶어 평가 개요를 2~4개. area는 [데이터]의 영역 이름 그대로, purpose는 "이 영역으로 무엇을 확인하려 했는지" 1문장.
@@ -151,7 +151,11 @@ module.exports = function makeReporter(ctx) {
     // 영역별 · 단원별
     const areas = new Map();
     rec.items.forEach((it) => { const a = it.a || "기타"; const e = areas.get(a) || { a, r: 0, t: 0, chs: new Set() }; e.t++; if (it.ok) e.r++; e.chs.add(it.c || it.un); areas.set(a, e); });
-    const wrong = rec.items.filter((it) => !it.ok);
+    const wrong = rec.items.filter((it) => !it.ok && !it.pd); // ✍️ 아직 채점 안 한 문항은 빼요
+    // 📝 종이 시험(OMR): 문항에 강의(과)가 없고 영역·유형만 있어요 → 「단원」 대신 「유형」, 배점이 있으면 점수로
+    const PAPER = rec.items.every((it) => !it.u), WT = rec.items.some((it) => it.p > 0), unitWord = PAPER ? "유형" : "단원", unitOf = (u) => (u.c && u.c !== "단원" && u.c !== u.u ? u.c + " › " : "") + u.u;
+    if (WT) rec.items.forEach((it) => { const e = areas.get(it.a || "기타"); if (e) { e.p = (e.p || 0) + (it.p || 0); if (it.ok) e.g = (e.g || 0) + (it.p || 0); } });
+    const scoreText = WT ? rec.score + " / " + rec.total + "점" : rec.score + " / " + rec.total + "문항";
     const weakUnits = rec.units.filter((u) => u.r / u.t < 0.7).sort((a, b) => a.r / a.t - b.r / b.t);
 
     // AI 서술 (실패하면 규칙으로 씀)
@@ -159,7 +163,8 @@ module.exports = function makeReporter(ctx) {
       학생: stu.name, 부를이름: given(stu.name), 반: rec.cls, 시험: rec.title, 실시일: rec.date, 점수: rec.score + "/" + rec.total + " (" + r1(rec.pct) + "점)",
       반평균: avg == null ? null : r1(avg), 석차: rank ? rank + "/" + n : null, 지난시험: prev.map((x) => x.title + " " + r1(x.pct) + "점"),
       영역별: [...areas.values()].map((e) => ({ 영역: AREA_LABEL[e.a] || e.a, 맞은수: e.r + "/" + e.t, 단원: [...e.chs].slice(0, 6) })),
-      단원별: rec.units.map((u) => (u.c ? u.c + " › " : "") + u.u + " " + u.r + "/" + u.t),
+      [unitWord + "별"]: rec.units.map((u) => unitOf(u) + " " + u.r + "/" + u.t),
+      시험형태: PAPER ? "종이 시험지 + OMR 카드" : "온라인", 추천반: rec.place || undefined,
       틀린문항: wrong.slice(0, 14).map((it) => ({ 번호: it.n, 단원: it.un, 문제: it.q, 지문: it.s, 보기: it.o, 학생답: it.g, 정답: it.r, 해설: it.x })),
       소요시간: rec.mins, 자리비움: rec.away,
     };
@@ -168,10 +173,10 @@ module.exports = function makeReporter(ctx) {
     const nm = given(stu.name);
     const g = ai || {
       overview: [...areas.values()].map((e) => ({ area: AREA_LABEL[e.a] || e.a, range: [...e.chs].slice(0, 4).join(", "), purpose: "배운 개념을 정확히 이해하고 문제에 적용할 수 있는지 확인합니다." })),
-      summary: nm + " 학생은 이번 " + rec.title + "에서 " + rec.score + "/" + rec.total + "문항(" + r1(rec.pct) + "점)을 기록했습니다." + (avg != null ? " 반 평균은 " + r1(avg) + "점입니다." : "") +
-        (weakUnits.length ? " " + weakUnits.slice(0, 2).map((u) => u.c || u.u).join(", ") + " 단원에서 감점이 있었으며, 이 부분을 집중 보완하겠습니다." : " 전 범위에서 고르게 좋은 이해도를 보여 주었습니다."),
+      summary: nm + " 학생은 이번 " + rec.title + "에서 " + scoreText + "(" + r1(rec.pct) + "점)을 기록했습니다." + (avg != null ? " 반 평균은 " + r1(avg) + "점입니다." : "") +
+        (weakUnits.length ? " " + weakUnits.slice(0, 2).map((u) => u.c || u.u).join(", ") + " " + unitWord + "에서 감점이 있었으며, 이 부분을 집중 보완하겠습니다." : " 전 범위에서 고르게 좋은 이해도를 보여 주었습니다."),
       wrong: wrong.map((it) => ({ n: it.n, concept: it.un, cause: "정답 `" + it.r + "` 대신 `" + it.g + "`를 골랐습니다. " + (it.x || "") })),
-      strength: rec.units.filter((u) => u.r === u.t && u.t >= 2).map((u) => u.c || u.u).slice(0, 3).join(", ") + (rec.units.some((u) => u.r === u.t && u.t >= 2) ? " 단원을 정확하게 이해하고 있습니다." : "끝까지 성실하게 응시하였습니다."),
+      strength: rec.units.filter((u) => u.r === u.t && u.t >= 2).map((u) => u.c || u.u).slice(0, 3).join(", ") + (rec.units.some((u) => u.r === u.t && u.t >= 2) ? " " + unitWord + "을 정확하게 이해하고 있습니다." : "끝까지 성실하게 응시하였습니다."),
       tasks: weakUnits.slice(0, 3).map((u) => "**" + (u.c || u.u) + "**: 해당 강의를 다시 보고 틀린 문항 유형을 반복 연습합니다."),
       direction: ["틀린 문항을 중심으로 수업 시간에 오답 클리닉을 진행하겠습니다.", "다음 시험까지 취약 단원 복습 강의와 확인 문제를 꾸준히 점검하겠습니다."],
     };
@@ -189,21 +194,23 @@ module.exports = function makeReporter(ctx) {
     });
     bl.push(B.p(""));
     bl.push(B.h2("🎯 " + stu.name + " 학생 " + short + " 성적 분석 리포트"));
-    bl.push(B.quote("🏆 **최종 시험 성적: " + r1(rec.pct) + "점 / 100점 만점** (" + rec.score + " / " + rec.total + "문항)"));
+    bl.push(B.quote("🏆 **최종 시험 성적: " + r1(rec.pct) + "점 / 100점 만점** (" + scoreText + ")"));
     bl.push(B.li("**학생명**: " + stu.name));
     bl.push(B.li("**시험명**: " + rec.title));
     bl.push(B.li("**실시일**: " + rec.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, d) => y + "년 " + +m + "월 " + +d + "일")));
-    bl.push(B.li("**과목**: 영어 (청명학원 " + rec.cls + ")"));
+    bl.push(B.li("**과목**: 영어 (청명학원 " + rec.cls + ")" + (PAPER ? " · 종이 시험지(OMR)" : "")));
+    if (rec.place) bl.push(B.li("**🏫 추천 반**: " + clip(rec.place, 200)));
     if (n > 1) bl.push(B.li("**반 내 위치**: " + n + "명 중 " + rank + "등 · 반 평균 " + r1(avg) + "점 · 최고 " + r1(ps[0]) + "점"));
     bl.push(B.quote("💡 **[담당 교사 총평]**\n" + clip(g.summary, 1800)));
 
     bl.push(B.h3("📊 영역별 성적 세부 요약"));
-    const arows = [["평가 영역", "문항 수", "맞은 문항", "정답률"]];
-    [...areas.values()].forEach((e) => arows.push([AREA_LABEL[e.a] || e.a, e.t + "문항", e.r + "문항", r1((e.r / e.t) * 100) + "%"]));
-    arows.push(["**종합 합계**", "**" + rec.total + "문항**", "**" + rec.score + "문항**", "**" + r1(rec.pct) + "%**"]);
+    const arows = [["평가 영역", "문항 수", "맞은 문항"].concat(WT ? ["득점 / 배점"] : [], ["정답률"])];
+    [...areas.values()].forEach((e) => arows.push([AREA_LABEL[e.a] || e.a, e.t + "문항", e.r + "문항"].concat(WT ? [r1(e.g || 0) + " / " + r1(e.p || 0) + "점"] : [], [r1((e.r / e.t) * 100) + "%"])));
+    arows.push(WT ? ["**종합 합계**", "**" + rec.items.length + "문항**", "**" + rec.items.filter((it) => it.ok).length + "문항**", "**" + rec.score + " / " + rec.total + "점**", "**" + r1(rec.pct) + "점**"]
+      : ["**종합 합계**", "**" + rec.total + "문항**", "**" + rec.score + "문항**", "**" + r1(rec.pct) + "%**"]);
     bl.push(B.table(arows));
-    bl.push(B.h3("🧩 단원별 이해도"));
-    bl.push(B.table([["단원", "맞은 수", "이해도"]].concat(rec.units.map((u) => [(u.c && u.c !== "단원" ? u.c + " › " : "") + u.u, u.r + " / " + u.t, bar((u.r / u.t) * 100) + " " + Math.round((u.r / u.t) * 100) + "%"]))));
+    bl.push(B.h3("🧩 " + unitWord + "별 이해도"));
+    bl.push(B.table([[PAPER ? "영역 › 유형" : "단원", "맞은 수", "이해도"]].concat(rec.units.map((u) => [unitOf(u), u.r + " / " + u.t, bar((u.r / u.t) * 100) + " " + Math.round((u.r / u.t) * 100) + "%"]))));
 
     bl.push(B.h3("🔍 문항별 오답 및 취약점 분석"));
     if (!wrong.length) bl.push(B.p("🎉 이번 시험에서 틀린 문항이 없습니다. 모든 문항을 정확하게 해결했습니다."));

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>OMR 카드 출력 · 청명</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/check-favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:0}</style>
+<style>
+/* 🖨 종이 OMR 카드: 시험지(OMR 정답표)의 번호·영역·서술형 칸을 그대로 — 학생이 칠하면 선생님이 📊 응시 결과 → 📝 OMR 답 입력으로 넣어요 */
+:root{--ac:#0E8A8C;--ac2:#0A5F61;--ink:#14305A;--line:#DCE3EA;--mut:#66707C;--omr:#C2185B;--omr2:#FCE4EC}
+*{box-sizing:border-box}
+body{margin:0;background:#E5E9EE;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:#1B2733}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:var(--ac);color:#fff}
+button.sub{background:#E6F2F1;color:var(--ac2)}
+input,textarea,select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;width:100%;background:#fff}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;padding:14px;align-items:start;max-width:1240px;margin:0 auto}
+@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:flex;flex-direction:column;gap:10px;position:sticky;top:12px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(20,48,90,.07)}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--ac2)}
+.l{display:block;font-size:12.5px;color:var(--mut);font-weight:700;margin:8px 0 3px}
+.ck{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;cursor:pointer;margin:2px 10px 2px 0}.ck input{width:auto}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.55;margin:6px 0 0}
+.er{color:#C0392B}
+#pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding-bottom:30px;overflow-x:auto}
+/* ---------- 종이 ---------- */
+.page{flex:0 0 auto;width:210mm;height:296.6mm;background:#fff;padding:9mm 10mm 8mm;display:flex;flex-direction:column;gap:3.2mm;box-shadow:0 3px 16px rgba(0,0,0,.16);overflow:hidden;color:#222}
+.hd{display:flex;align-items:stretch;border:.5mm solid var(--omr);border-radius:2mm;overflow:hidden}
+.hd .ttl{flex:1;padding:2.6mm 4mm}
+.hd .aca{font-size:9pt;color:var(--omr);font-weight:900;letter-spacing:.3mm}
+.hd .nm{font-size:15pt;font-weight:900;color:#222;line-height:1.25;margin-top:.6mm}
+.hd .sb{font-size:8pt;color:#666;margin-top:.6mm}
+.hd .tag{background:var(--omr);color:#fff;font-weight:900;font-size:12pt;display:flex;align-items:center;justify-content:center;padding:0 5mm;writing-mode:horizontal-tb;letter-spacing:.5mm}
+.info{display:grid;grid-template-columns:repeat(var(--ic,3),1fr);border:.35mm solid var(--omr);border-radius:2mm;overflow:hidden}
+.info div{display:flex;align-items:center;border-right:.25mm solid #E8A9C0;border-bottom:.25mm solid #E8A9C0;height:9mm;font-size:9pt}
+.info b{background:var(--omr2);color:var(--omr);height:100%;display:flex;align-items:center;padding:0 2.6mm;font-weight:700;white-space:nowrap;border-right:.25mm solid #E8A9C0}
+.info span{flex:1;padding:0 2.5mm;font-size:11pt;font-weight:700;color:#222}
+.how{display:flex;gap:6mm;align-items:center;font-size:8pt;color:#555;padding:0 1mm}
+.how i{display:inline-block;width:3.6mm;height:3.6mm;border-radius:50%;border:.3mm solid var(--omr);vertical-align:-0.8mm;margin:0 .6mm}
+.how i.f{background:#222;border-color:#222}.how i.x{position:relative}.how i.x:after{content:"";position:absolute;left:.4mm;right:.4mm;top:1.5mm;height:.4mm;background:#222;transform:rotate(-30deg)}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:0 3mm;align-items:start}
+.col{border:.35mm solid var(--omr);border-radius:1.6mm;overflow:hidden}
+.col .ch{display:grid;grid-template-columns:var(--nw,8mm) 1fr;background:var(--omr);color:#fff;font-size:7.5pt;font-weight:700;height:5mm;align-items:center;text-align:center}
+.r{display:grid;grid-template-columns:var(--nw,8mm) 1fr;align-items:center;height:var(--rh,6.4mm);border-top:.2mm solid #F3C6D6}
+.r:nth-child(5n+2){border-top:.35mm solid #E8A9C0}
+.r .n{background:var(--omr2);color:var(--omr);font-weight:900;font-size:var(--nf,9pt);height:100%;display:flex;align-items:center;justify-content:center;border-right:.25mm solid #E8A9C0}
+.r .bs{display:flex;justify-content:space-evenly;align-items:center}
+.bb{width:var(--bw,4.4mm);height:calc(var(--bw,4.4mm) * 1.35);border:.28mm solid var(--omr);border-radius:45%;display:flex;align-items:center;justify-content:center;font-size:var(--bf,6.5pt);color:var(--omr);font-weight:700}
+.ar{grid-column:1/-1;background:#FFF5F8;color:var(--omr);font-size:7.5pt;font-weight:900;padding:.6mm 2mm;border-top:.35mm solid #E8A9C0;letter-spacing:.2mm}
+.sa{border:.35mm solid var(--omr);border-radius:1.6mm;overflow:hidden}
+.sa .sh{background:var(--omr);color:#fff;font-size:8pt;font-weight:700;padding:1mm 3mm;display:flex;justify-content:space-between}
+.sa .sl{display:grid;grid-template-columns:repeat(var(--scols,1),1fr)}
+.sa .s{display:flex;align-items:stretch;border-top:.2mm solid #F3C6D6;min-height:var(--sh,9mm)}
+.sa .sl .s:first-child{border-top:0}.sa .sl.c2 .s:nth-child(2){border-top:0}
+.sa .s .n{width:11mm;background:var(--omr2);color:var(--omr);font-weight:900;font-size:9pt;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:.25mm solid #E8A9C0;line-height:1.15}
+.sa .s .n small{font-size:6pt;font-weight:700}
+.sa .s .w{flex:1;border-right:.2mm solid #F3C6D6}
+.ft{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:8pt;color:#777;gap:4mm}
+.ft .sc{display:flex;border:.35mm solid var(--omr);border-radius:1.6mm;overflow:hidden;font-size:9pt}
+.ft .sc b{background:var(--omr2);color:var(--omr);padding:2mm 3mm}.ft .sc span{width:28mm;border-left:.25mm solid #E8A9C0}
+@media print{
+  body{background:#fff}.app{display:block;padding:0;max-width:none}.ctl{display:none}
+  #pages{gap:0;padding:0;display:block}.page{box-shadow:none;margin:0;page-break-after:always;break-after:page}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head>
+<body>
+<div class="app">
+  <div class="ctl">
+    <div class="card"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1;margin:0">🖨 OMR 카드 출력</h3><a href="./monthly.html#papers" style="font-size:13px;color:var(--mut);text-decoration:none">← 관리로</a></div>
+      <p class="hint">학생이 칠할 답안 카드예요. 번호는 OMR 정답표와 같아요. 시험 뒤 <b>📊 응시 결과 → 📝 OMR 답 입력</b>에서 카드를 보며 번호만 치면 채점·리포트가 돼요.</p></div>
+    <div class="card" id="loginBox" style="display:none"><h3>선생님 코드</h3><div style="display:flex;gap:6px"><input id="tcode" type="password" placeholder="선생님 전용 코드"><button id="loginBtn">확인</button></div></div>
+    <div class="card"><h3>머리말</h3>
+      <label class="l" for="sAca">학원 이름</label><input id="sAca">
+      <label class="l" for="sTitle">시험 이름</label><input id="sTitle">
+      <label class="l">적는 칸</label>
+      <div id="sFields"></div>
+      <label class="l" for="sColor">카드 색</label><select id="sColor"><option value="#C2185B">분홍 (기본)</option><option value="#1565C0">파랑</option><option value="#2E7D32">초록</option><option value="#444444">검정 (흑백 인쇄)</option></select>
+    </div>
+    <div class="card"><h3>장 수</h3>
+      <label class="l" for="sNames">학생 이름을 미리 넣기 (한 줄에 한 명 · 비우면 빈 카드)</label><textarea id="sNames" rows="4" placeholder="김민준&#10;이서연"></textarea>
+      <label class="l" for="sCopies">빈 카드 장 수</label><input id="sCopies" type="number" min="1" max="60" value="1">
+      <p class="hint">여러 장은 인쇄 창의 「매수」로 해도 돼요.</p>
+    </div>
+    <button id="go" style="font-size:16px;padding:12px">🖨 인쇄 / PDF로 저장</button>
+    <div class="hint" id="msg"></div>
+  </div>
+  <div id="pages"><div class="card" id="wait" style="padding:40px;text-align:center;color:var(--mut)">불러오는 중…</div></div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var API = "/api/monthly", CODE = "";
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function post(b) {
+    b.code = CODE;
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); })
+      .catch(function () { return { _s: 0, msg: "인터넷 연결을 확인해 주세요." }; });
+  }
+  var PID = new URLSearchParams(location.search).get("id") || "", INFO = null;
+  var FIELDS = [["name", "이름", 1], ["grade", "학년", 1], ["school", "학교", 1], ["phone", "연락처", 0], ["date", "날짜", 1], ["cls", "반", 0]];
+  var S = { aca: "청명학원", color: "#C2185B", f: {} }; try { var o = JSON.parse(lsGet("cm-omr-card") || "{}"); if (o && typeof o === "object") S = Object.assign(S, o); } catch (e) {}
+  FIELDS.forEach(function (f) { if (S.f[f[0]] === undefined) S.f[f[0]] = !!f[2]; });
+  function saveS() { lsSet("cm-omr-card", JSON.stringify({ aca: S.aca, color: S.color, f: S.f })); }
+  $("sAca").value = S.aca; $("sColor").value = S.color;
+  $("sFields").innerHTML = FIELDS.map(function (f) { return '<label class="ck"><input type="checkbox" data-f="' + f[0] + '"' + (S.f[f[0]] ? " checked" : "") + "> " + f[1] + "</label>"; }).join("");
+
+  function card(name) {
+    var it = INFO.items, mc = it.filter(function (x) { return x.t === "mc"; }), sa = it.filter(function (x) { return x.t !== "mc"; });
+    var fs = FIELDS.filter(function (f) { return S.f[f[0]]; });
+    // 객관식: 단 수·줄 높이를 문항 수에 맞춰요
+    var cols = mc.length <= 15 ? 1 : mc.length <= 40 ? 2 : mc.length <= 75 ? 3 : mc.length <= 110 ? 4 : 5;
+    if (cols === 1 && mc.length > 0) cols = Math.min(2, mc.length);
+    var groups = []; mc.forEach(function (x, i) { var prev = mc[i - 1]; if (!prev || prev.ar !== x.ar || x.n !== prev.n + 1) groups.push({ ar: x.ar, list: [] }); groups[groups.length - 1].list.push(x); });
+    var rowsTot = mc.length + groups.length, per = Math.ceil((rowsTot + (groups.length > 1 ? cols - 1 : 0)) / cols); // 이어지는 영역 이름 줄까지 셈
+    var avail = (sa.length ? 165 : 205) - (fs.length > 3 ? 18 : 9); // mm
+    var rh = Math.max(4.6, Math.min(7.2, (avail - 6) / Math.max(1, per)));
+    var colsHtml = [], cur = [], cnt = 0;
+    function flush() { if (cur.length) colsHtml.push(cur); cur = []; cnt = 0; }
+    groups.forEach(function (g) {
+      var showAr = groups.length > 1 || g.ar !== "문제";
+      if (showAr) { if (cnt + 2 > per && cnt) flush(); cur.push({ lab: g.ar }); cnt++; }
+      g.list.forEach(function (x) { if (cnt >= per) { flush(); if (showAr) { cur.push({ lab: g.ar + " (이어서)" }); cnt++; } } cur.push(x); cnt++; });
+    });
+    flush();
+    var bw = cols >= 5 ? 3.6 : cols === 4 ? 4.2 : 4.8;
+    var grid = '<div class="grid" style="--cols:' + Math.max(1, colsHtml.length) + ";--rh:" + rh.toFixed(2) + "mm;--bw:" + bw + "mm;--bf:" + (cols >= 5 ? 5.5 : 6.5) + "pt;--nw:" + (cols >= 5 ? 7 : 8.5) + 'mm">' + colsHtml.map(function (c) {
+      return '<div class="col"><div class="ch"><span>번호</span><span>답 칸</span></div>' + c.map(function (x) {
+        if (x.lab) return '<div class="ar">' + esc(x.lab) + "</div>";
+        return '<div class="r"><div class="n">' + x.n + '</div><div class="bs">' + [1, 2, 3, 4, 5].map(function (d) { return '<span class="bb">' + d + "</span>"; }).join("") + "</div></div>";
+      }).join("") + "</div>";
+    }).join("") + "</div>";
+    var saHtml = "";
+    if (sa.length) {
+      var scols = sa.length > 6 ? 2 : 1, sh = Math.max(7, Math.min(16, (96 / Math.ceil(sa.length / scols)) - 1));
+      saHtml = '<div class="sa" style="--scols:' + scols + ";--sh:" + sh.toFixed(1) + 'mm"><div class="sh"><span>✍ 서술형 · 주관식 (답을 바르게 쓰세요)</span><span>' + sa.length + "문항</span></div><div class=\"sl" + (scols > 1 ? " c2" : "") + "\">" +
+        sa.map(function (x) { return '<div class="s"><div class="n">' + x.n + "<small>" + esc(x.ar) + '</small></div><div class="w"></div></div>'; }).join("") + "</div></div>";
+    }
+    var info = fs.length ? '<div class="info" style="--ic:' + Math.min(3, fs.length) + '">' + fs.map(function (f) { return "<div><b>" + f[1] + "</b><span>" + (f[0] === "name" && name ? esc(name) : f[0] === "cls" && INFO.paper.cls && INFO.paper.cls !== "공통" ? esc(INFO.paper.cls) : "") + "</span></div>"; }).join("") + "</div>" : "";
+    var secs = (INFO.sections || []).map(function (s) { return esc(s.area) + " " + s.n + "문항" + (s.pts ? " " + Math.round(s.pts * 10) / 10 + "점" : ""); }).join(" · ");
+    var tot = INFO.items.reduce(function (a, x) { return a + (x.pt || 1); }, 0);
+    return '<div class="page"><div class="hd"><div class="ttl"><div class="aca">' + esc(S.aca) + '</div><div class="nm">' + esc($("sTitle").value || INFO.paper.title) + '</div><div class="sb">' + INFO.items.length + "문항" + (INFO.paper.minutes ? " · " + INFO.paper.minutes + "분" : "") + (secs ? " · " + secs : "") + '</div></div><div class="tag">OMR<br>답안지</div></div>' +
+      info + '<div class="how"><span>✏️ 컴퓨터용 사인펜(또는 진한 연필)으로 답 칸을 <i class="f"></i> 처럼 꽉 채워 칠하세요.</span><span><i></i><i class="x"></i> 표시·반만 칠하기는 안 돼요. 고칠 땐 깨끗이 지우세요.</span></div>' +
+      grid + saHtml +
+      '<div class="ft"><span>' + esc(S.aca) + " · " + esc(INFO.paper.kind || "시험") + '</span><div class="sc"><b>맞은 수</b><span></span><b>점수</b><span></span><b>/ ' + Math.round(tot * 10) / 10 + "</b></div></div></div>";
+  }
+  function render() {
+    if (!INFO) return;
+    document.documentElement.style.setProperty("--omr", S.color);
+    var light = { "#C2185B": "#FCE4EC", "#1565C0": "#E3F0FC", "#2E7D32": "#E6F4E7", "#444444": "#F0F0F0" }[S.color] || "#F5F5F5";
+    document.documentElement.style.setProperty("--omr2", light);
+    var names = $("sNames").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 80), n = Math.max(1, Math.min(60, +$("sCopies").value || 1));
+    $("pages").innerHTML = (names.length ? names : Array.apply(null, Array(n)).map(function () { return ""; })).map(card).join("");
+    $("msg").textContent = (names.length || n) + "장";
+  }
+  function load() {
+    $("wait").textContent = "불러오는 중…";
+    post({ action: "t_omr_card", id: PID }).then(function (j) {
+      if (j._s === 401) { lsSet("cm-teacher-code", ""); $("loginBox").style.display = ""; $("wait").innerHTML = '<span class="er">' + esc(j.msg || "선생님 코드를 다시 넣어 주세요.") + "</span>"; return; }
+      if (!j.ok) { $("wait").innerHTML = '<span class="er">' + esc(j.msg || "불러오지 못했어요.") + "</span>"; return; }
+      INFO = j; $("sTitle").value = j.paper.title; document.title = j.paper.title + " OMR 카드"; render();
+    });
+  }
+  ["sAca", "sTitle", "sNames", "sCopies"].forEach(function (id) { $(id).oninput = function () { S.aca = $("sAca").value; saveS(); render(); }; });
+  $("sColor").onchange = function () { S.color = this.value; saveS(); render(); };
+  $("sFields").onchange = function (e) { var f = e.target.getAttribute("data-f"); if (f) { S.f[f] = e.target.checked; saveS(); render(); } };
+  $("go").onclick = function () { window.print(); };
+  $("loginBtn").onclick = function () { CODE = $("tcode").value.trim(); if (!CODE) return; lsSet("cm-teacher-code", CODE); $("loginBox").style.display = "none"; load(); };
+  $("tcode").onkeydown = function (e) { if (e.key === "Enter") $("loginBtn").onclick(); };
+  if (!PID) $("wait").innerHTML = '<span class="er">어떤 시험지의 카드인지 몰라요.</span> 시험지 목록에서 🖨 OMR 카드를 눌러 주세요.';
+  else { CODE = lsGet("cm-teacher-code"); if (!CODE) { $("loginBox").style.display = ""; $("wait").textContent = "선생님 코드를 넣어 주세요."; } else load(); }
+})();
+</script>
+</body></html>
