@@ -1073,6 +1073,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function hwTypeUi() { var on = $("hwType").value === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); $("hwLecWrap").style.display = on ? "none" : ""; }
   // ---------- 🎬 인강 과제: 강의 고르기 ----------
   var HW_LEC = [];
+  function ltFmt(sec) { sec = Math.abs(+sec || 0); if (!sec) return ""; if (sec < 60) return "1분 미만"; var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + "시간" + (m % 60 ? " " + (m % 60) + "분" : "") : m + "분"; } // ⏱ 강의 시간
+  function ltTag(sec) { var t = ltFmt(sec); return t ? ' <span style="color:#0B5F60;font-size:12px;font-weight:700;white-space:nowrap" title="1.0배속으로 끝까지 들으면 걸리는 시간">⏱ ' + (sec < 0 ? "약 " : "") + t + "</span>" : ""; }
   var lecName = function (n) { return String(n || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""); };
   function lecBooks() { return (DATA.catalog || []).filter(function (b) { return !b.custom && b.chapters.some(function (c) { return c.units.length; }); }); }
   function lecUnit(id) { var r = null; lecBooks().some(function (b) { return b.chapters.some(function (c) { return c.units.some(function (u) { if (u.id === id) { r = { b: b, c: c, u: u }; return true; } return false; }); }); }); return r; }
@@ -1096,15 +1098,15 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var b = lecBooks().filter(function (x) { return x.id === $("hwLecBook").value; })[0], on = {}; HW_LEC.forEach(function (x) { on[x] = 1; });
     $("hwLecList").innerHTML = !b ? "" : b.chapters.filter(function (c) { return c.units.length; }).map(function (c, ci) {
       var any = c.units.some(function (u) { return on[u.id]; });
-      return '<details' + (any ? " open" : "") + ' style="margin:3px 0"><summary style="cursor:pointer;font-weight:700;font-size:14px">' + esc(c.name) + ' <span class="hint" style="margin:0" data-lcn="' + ci + '"></span></summary><div style="display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0 6px 14px">' +
+      return '<details' + (any ? " open" : "") + ' style="margin:3px 0"><summary style="cursor:pointer;font-weight:700;font-size:14px">' + esc(c.name) + ltTag(c.units.reduce(function (a, u) { return a + Math.abs(u.sec || 0); }, 0)) + ' <span class="hint" style="margin:0" data-lcn="' + ci + '"></span></summary><div style="display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0 6px 14px">' +
         '<label style="font-size:13px;color:var(--muted)"><input type="checkbox" data-lca="' + ci + '"> 단원 전체</label>' +
-        c.units.map(function (u) { return '<label style="font-size:14px"><input type="checkbox" data-lu="' + esc(u.id) + '" data-lc="' + ci + '"' + (on[u.id] ? " checked" : "") + "> " + esc(lecName(u.name)) + "</label>"; }).join("") + "</div></details>";
+        c.units.map(function (u) { return '<label style="font-size:14px"><input type="checkbox" data-lu="' + esc(u.id) + '" data-lc="' + ci + '"' + (on[u.id] ? " checked" : "") + "> " + esc(lecName(u.name)) + ltTag(u.sec) + "</label>"; }).join("") + "</div></details>";
     }).join("");
     Array.prototype.forEach.call($("hwLecList").querySelectorAll("[data-lu]"), function (x) { x.onchange = function () { var id = x.getAttribute("data-lu"); HW_LEC = HW_LEC.filter(function (y) { return y !== id; }); if (x.checked) HW_LEC.push(id); hwLecChips(); }; });
     Array.prototype.forEach.call($("hwLecList").querySelectorAll("[data-lca]"), function (a) { a.onchange = function () { Array.prototype.forEach.call($("hwLecList").querySelectorAll('[data-lc="' + a.getAttribute("data-lca") + '"]'), function (x) { if (x.checked !== a.checked) { x.checked = a.checked; x.onchange(); } }); }; });
   }
   function hwLecChips() {
-    $("hwLecSel").innerHTML = HW_LEC.length ? HW_LEC.map(function (id) { var x = lecUnit(id); return '<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #CDBDF5;border-radius:999px;padding:3px 6px 3px 10px;font-size:13px">' + (x ? '<span class="hint" style="margin:0">' + esc(x.b.name.slice(0, 12)) + "</span> " + esc(lecName(x.u.name)) : esc(id)) + ' <button type="button" class="sm sub" data-lx="' + esc(id) + '" style="padding:0 6px;min-height:0;line-height:1.4">✕</button></span>'; }).join("") + ' <span class="hint" style="margin:0;align-self:center"><b>' + HW_LEC.length + "개</b></span>"
+    $("hwLecSel").innerHTML = HW_LEC.length ? HW_LEC.map(function (id) { var x = lecUnit(id); return '<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #CDBDF5;border-radius:999px;padding:3px 6px 3px 10px;font-size:13px">' + (x ? '<span class="hint" style="margin:0">' + esc(x.b.name.slice(0, 12)) + "</span> " + esc(lecName(x.u.name)) + ltTag(x.u.sec) : esc(id)) + ' <button type="button" class="sm sub" data-lx="' + esc(id) + '" style="padding:0 6px;min-height:0;line-height:1.4">✕</button></span>'; }).join("") + ' <span class="hint" style="margin:0;align-self:center"><b>' + HW_LEC.length + "개</b>" + (function () { var t = HW_LEC.reduce(function (a, id) { var x = lecUnit(id); return a + (x ? Math.abs(x.u.sec || 0) : 0); }, 0); return t ? " · 모두 들으면 <b>⏱ " + ltFmt(t) + "</b>" : ""; })() + "</span>"
       : '<span class="hint" style="margin:0">아직 고른 강의가 없어요.</span>';
     Array.prototype.forEach.call($("hwLecSel").querySelectorAll("[data-lx]"), function (b) { b.onclick = function () { var id = b.getAttribute("data-lx"); HW_LEC = HW_LEC.filter(function (y) { return y !== id; }); hwLecList(); hwLecChips(); }; });
   }
@@ -1808,7 +1810,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     return '<div style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#F6F2FF;border:1px solid #DCCFFA"><b style="color:#4B2FA3">🎬 인강 이행률 ' + avg + "%</b> · 다 한 학생 <b>" + full + "/" + R.length + "명</b>" + (j.hw.lec.np ? " · 사진 없이 인증만 확인하는 과제" : " · 사진 제출과 함께 확인") +
       '<div class="tw" style="margin-top:6px"><table><thead><tr><th>강의</th><th>인증한 학생</th><th>아직</th></tr></thead><tbody>' + L0.items.map(function (x, k) {
         var ok = R.filter(function (r) { return r.lec.items[k].st !== "none"; }), no = R.filter(function (r) { return r.lec.items[k].st === "none"; });
-        return "<tr><td>" + esc(x.t) + '<div class="hint" style="margin:0">' + esc(x.b) + "</div></td><td class=num>" + ok.length + "/" + R.length + "</td><td>" + esc(no.map(function (r) { return r.name; }).join(", ")) + "</td></tr>";
+        return "<tr><td>" + esc(x.t) + ltTag(x.s) + '<div class="hint" style="margin:0">' + esc(x.b) + "</div></td><td class=num>" + ok.length + "/" + R.length + "</td><td>" + esc(no.map(function (r) { return r.name; }).join(", ")) + "</td></tr>";
       }).join("") + '</tbody></table></div><div class="hint" style="margin:4px 0 0">✅ 마감 전 인증 · 🕓 마감 뒤 인증 · ❌ 아직 · ⚠ 시청률 80% 미만 · 공개일(없으면 과제 만든 날) 7일 전부터의 「학습 인증」을 쳐 줘요.</div></div>';
   }
   function hwDetail(h) {

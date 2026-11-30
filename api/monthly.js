@@ -159,7 +159,7 @@ function loadCatalog() {
   const d = bankDir(); if (!d) return null;
   catalog = JSON.parse(fs.readFileSync(path.join(d, "catalog.json"), "utf8"));
   unitIndex = new Map();
-  catalog.books.forEach((b) => b.chapters.forEach((c) => c.units.forEach((u) => unitIndex.set(u.id, { bid: b.id, book: b.name, area: b.area, grade: b.grade, chapter: c.name, name: u.name, n: u.n, lv: u.lv }))));
+  catalog.books.forEach((b) => b.chapters.forEach((c) => c.units.forEach((u) => unitIndex.set(u.id, { bid: b.id, book: b.name, area: b.area, grade: b.grade, chapter: c.name, name: u.name, n: u.n, lv: u.lv, sec: u.sec }))));
   return catalog;
 }
 function loadBook(bid) {
@@ -1128,7 +1128,7 @@ function lecInfo(uid) {
   if (!/^u[0-9a-f]{8}$/.test(uid || "") || !loadCatalog()) return null;
   const x = unitIndex.get(uid); if (!x || custom.data.has(uid)) return null;
   const d = unitData(uid); if (!d || !d.file) return null;
-  return { u: uid, f: d.file, t: String(x.name || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""), b: x.book, c: x.chapter };
+  return { u: uid, f: d.file, t: String(x.name || "").replace(/^강의\s+/, "").replace(/\s*통합\s*강의$/, ""), b: x.book, c: x.chapter, s: x.sec || undefined }; // s = ⏱ 강의 시간(초, 1.0배속)
 }
 // 🎧 받아쓰기 숙제용: 듣기 회차의 문항별 음성 + 대본
 function listenUnit(uid) { const d = unitData(uid); if (!d || d.area !== "듣기") return null; const items = (d.qs || []).filter((q) => q.script).map((q) => ({ id: q.id, audio: q.audio || "", script: q.script })); return items.length ? { name: d.name, book: d.book, items } : null; }

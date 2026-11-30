@@ -235,13 +235,15 @@
   function openHw(h) { if (h.dict) showDict(h); else if (h.lec && h.lec.np) showLec(h); else showHw(h); }
   // 🎬 인강 과제: 강의마다 「학습 인증」을 했는지 (선생님이 고른 강의와 내 인증 기록을 자동으로 맞춰 봐요)
   function lecHref(f) { return "/" + String(f).split("/").map(encodeURIComponent).join("/"); }
+  function ltFmt(sec) { sec = Math.abs(+sec || 0); if (!sec) return ""; if (sec < 60) return "1분 미만"; var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + "시간" + (m % 60 ? " " + (m % 60) + "분" : "") : m + "분"; } // ⏱ 강의 시간 (1.0배속)
   function lecBox(L) {
     if (!L) return "";
+    var tot = 0, left = 0; L.items.forEach(function (x) { var t = Math.abs(x.s || 0); tot += t; if (x.st === "none") left += t; });
     var all = L.done === L.total;
-    return '<div class="lecb"><div class="lech">🎬 인강 과제 <b>' + L.done + " / " + L.total + "</b>" + (all ? " · 다 했어요 👏" : " · 남은 강의 " + (L.total - L.done) + "개") + '</div><div class="lecbar"><i style="width:' + L.rate + '%"></i></div>' +
+    return '<div class="lecb"><div class="lech">🎬 인강 과제 <b>' + L.done + " / " + L.total + "</b>" + (all ? " · 다 했어요 👏" : " · 남은 강의 " + (L.total - L.done) + "개" + (left ? " (⏱ " + ltFmt(left) + ")" : "")) + (tot ? '<span style="font-weight:400;font-size:13px;opacity:.8"> · 전체 ⏱ ' + ltFmt(tot) + "</span>" : "") + '</div><div class="lecbar"><i style="width:' + L.rate + '%"></i></div>' +
       L.items.map(function (x) {
         var st = x.st === "ok" ? '<span class="tag ok">✓ 인증</span>' : x.st === "late" ? '<span class="tag late">늦게 인증</span>' : '<a class="tag go" href="' + esc(lecHref(x.f)) + '">강의 보러 가기 →</a>';
-        return '<div class="leci"><div class="b"><div class="t">' + esc(x.t) + '</div><div class="m">' + esc(x.b) + (x.at ? " · " + esc(x.at.slice(5, 16).replace("T", " ")) : "") + (x.watch != null && x.st !== "none" ? " · 시청 " + x.watch + "%" + (x.watch < 80 ? " ⚠" : "") : "") + "</div></div>" + st + "</div>";
+        return '<div class="leci"><div class="b"><div class="t">' + esc(x.t) + '</div><div class="m">' + esc(x.b) + (x.s ? " · ⏱ " + ltFmt(x.s) : "") + (x.at ? " · " + esc(x.at.slice(5, 16).replace("T", " ")) : "") + (x.watch != null && x.st !== "none" ? " · 시청 " + x.watch + "%" + (x.watch < 80 ? " ⚠" : "") : "") + "</div></div>" + st + "</div>";
       }).join("") + '<p class="sub" style="margin:6px 0 0">강의를 끝까지 보고 오른쪽 아래 <b>「학습 인증」</b>까지 해야 ✓ 로 바뀌어요.</p></div>';
   }
   function showLec(h) {

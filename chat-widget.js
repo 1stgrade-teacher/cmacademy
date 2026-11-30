@@ -20,6 +20,14 @@
     (document.head || document.documentElement).appendChild(lc);
   }
 
+  // ⏱ 강의 런닝타임 표시(lecture-time.js)도 함께 — 강의 HTML은 고칠 필요 없음
+  if (!window.__cmLTLoad) {
+    window.__cmLTLoad = true;
+    var lt = document.createElement("script");
+    lt.src = "/lecture-time.js"; lt.defer = true;
+    (document.head || document.documentElement).appendChild(lt);
+  }
+
   var API = "/api/chat";
   var LS_CODE = "cm-chat-code";
   var SS_KEY = "cm-chat:" + location.pathname;

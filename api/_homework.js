@@ -51,7 +51,7 @@ module.exports = function (ctx) {
       const f = String(l.f).normalize("NFC");
       const mine = certs.filter((c) => (c.path === f || c.path.endsWith("/" + f)) && Date.parse(c.at) >= since);
       const on = mine.filter((c) => Date.parse(c.at) <= due), c = on.length ? on[on.length - 1] : mine[mine.length - 1];
-      return { t: l.t, b: l.b, c: l.c, f: l.f, st: c ? (Date.parse(c.at) <= due ? "ok" : "late") : "none", at: c ? kst(c.at) : "", watch: c ? c.watch : null, verdict: c ? c.verdict : "" };
+      return { t: l.t, b: l.b, c: l.c, f: l.f, s: l.s || undefined, st: c ? (Date.parse(c.at) <= due ? "ok" : "late") : "none", at: c ? kst(c.at) : "", watch: c ? c.watch : null, verdict: c ? c.verdict : "" };
     });
     const done = items.filter((x) => x.st !== "none").length, onTime = items.filter((x) => x.st === "ok").length;
     return { total: items.length, done, onTime, rate: Math.round((done / items.length) * 100), np: !!h.lec.np, items, miss: items.filter((x) => x.st === "none").map((x) => x.t) };
