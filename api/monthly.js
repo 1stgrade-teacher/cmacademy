@@ -1051,9 +1051,12 @@ const Pg = (t) => ({ object: "block", type: "paragraph", paragraph: { rich_text:
 // ---------- 선생님 (일등급샘 = Vercel TEACHER_CODE, 다른 선생님 = 노션 👩‍🏫 선생님 DB의 코드) ----------
 const teacherHash = (code) => crypto.createHash("sha256").update("cm-teacher|" + String(code || "").trim() + "|" + secret()).digest("hex");
 let tCache = null;
+let tDown = false;
 async function teacherRows(fresh) {
   if (!fresh && tCache && Date.now() - tCache.t < 30000) return tCache.rows;
   const rows = await queryAll(TEACHER_DB(), {}, 2);
+  tDown = !rows; // 노션이 잠깐 안 될 때: 코드가 틀린 게 아님
+  if (!rows && tCache) return tCache.rows;
   const out = (rows || []).map((p) => ({ id: normId(p.id), name: P.title(p, "이름"), active: P.chk(p, "사용"), hash: P.text(p, "코드"), contact: P.text(p, "상담 안내"), reportUrl: (p.properties["리포트 위치"] || {}).url || "" })).filter((r) => r.name && r.name !== NET_NAME);
   if (rows) tCache = { t: Date.now(), rows: out };
   return out;
@@ -1102,6 +1105,7 @@ async function whoTeacher(code) {
   }
   const h = teacherHash(code);
   const row = (await teacherRows()).find((r) => r.active && r.hash && r.hash.length === h.length && crypto.timingSafeEqual(Buffer.from(r.hash), Buffer.from(h)));
+  if (!row && tDown) return { down: true }; // 확인을 못 했을 뿐 → 로그인 기록을 지우지 않게
   return row ? { name: row.name, master: false, id: row.id, contact: row.contact, reportUrl: row.reportUrl } : null;
 }
 
@@ -1259,6 +1263,7 @@ module.exports = async function handler(req, res) {
     const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0]).trim() || "x";
     if (tBlocked(ip)) return send(429, { error: "limit", msg: "코드를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." });
     const me = await whoTeacher(b.code);
+    if (me && me.down) return send(503, { error: "down", msg: "선생님 확인이 잠깐 안 됐어요. 잠시 뒤 다시 시도해 주세요." });
     if (!me) { tFail(ip); return send(401, { error: "code", msg: "선생님 코드가 맞지 않아요." }); }
     try { return plusOut(send, Object.assign({ me: { name: me.name } }, await CON().teacher(act, b, me, baseOf(req)))); } catch (e) { return send(500, { ok: false, msg: "잠시 문제가 생겼어요. 다시 시도해 주세요.", debug: clip(e && e.message, 200) }); }
   }
@@ -1284,6 +1289,7 @@ module.exports = async function handler(req, res) {
     const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0]).trim() || "x";
     if (tBlocked(ip)) return send(429, { error: "limit", msg: "코드를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." });
     const me = await whoTeacher(b.code);
+    if (me && me.down) return send(503, { error: "down", msg: "선생님 확인이 잠깐 안 됐어요. 잠시 뒤 다시 시도해 주세요." });
     if (!me) { tFail(ip); return send(401, { error: "code", msg: "선생님 코드가 맞지 않아요." }); }
     return plusOut(send, Object.assign({ me: { name: me.name } }, act.startsWith("t_print") ? await PRT().teacher(act, b, me) : await PLUS().teacher(act, b, me)));
   }
@@ -1296,6 +1302,7 @@ module.exports = async function handler(req, res) {
     const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0]).trim() || "x";
     if (tBlocked(ip)) return send(429, { error: "limit", msg: "코드를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." });
     const me = await whoTeacher(b.code);
+    if (me && me.down) return send(503, { error: "down", msg: "선생님 확인이 잠깐 안 됐어요. 잠시 뒤 다시 시도해 주세요." });
     if (!me) { tFail(ip); return send(401, { error: "code", msg: "선생님 코드가 맞지 않아요." }); }
 
     if (act === "t_hello") return send(200, { ok: true, me: { name: me.name, master: !!me.master } }); // 메인 화면 선생님 로그인 확인
