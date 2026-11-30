@@ -2,14 +2,15 @@
 // 노션: 📦 시험지 보관함 (이름 · 단어장 · 종류 · 범위 · 문항 수 · 제한시간(분) · 난이도 · 설정(JSON) · 메모 · 만든 선생님 · 쓴 횟수 · 사용)
 //   설정 = { units, count, minutes, level, vtypes, exclude, seed, ai }  ← seed가 같으면 '같은 문제'로 다시 만들 수 있어요
 module.exports = function (ctx) {
-  const { notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, getLastErr } = ctx;
+  const { notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, getLastErr, isBtUnit } = ctx;
   const LIB_DB = () => id32(process.env.NOTION_LIB_DB_ID || "419f60b9e8e9813aa078e12a2739a121");
-  const KINDS = ["단어시험", "주간평가", "월간평가", "분기평가", "듣기시험", "반배정시험"];
+  const KINDS = ["단어시험", "주간평가", "월간평가", "분기평가", "듣기시험", "반배정시험", "본문테스트"];
+  const allBt = (units) => !!(isBtUnit && units && units.length && units.every((u) => { try { return isBtUnit(u); } catch (e) { return false; } })); // 📖 본문테스트로 만든 과만 들어 있으면
   const LEVELS = ["기본", "표준", "심화"];
 
   function read(p) {
     let cfg = {}; try { cfg = JSON.parse(P.text(p, "설정") || "{}"); } catch (e) { cfg = {}; }
-    return { id: normId(p.id), name: P.title(p, "이름"), book: P.text(p, "단어장") || "기타", kind: P.sel(p, "종류") || "단어시험", range: P.text(p, "범위"),
+    return { id: normId(p.id), name: P.title(p, "이름"), book: P.text(p, "단어장") || "기타", kind: (P.sel(p, "종류") || "단어시험") === "단어시험" && allBt(cfg.units) ? "본문테스트" : P.sel(p, "종류") || "단어시험", range: P.text(p, "범위"),
       count: P.num(p, "문항 수") || 20, minutes: P.num(p, "제한시간(분)") || 0, level: P.sel(p, "난이도") || "표준", memo: P.text(p, "메모"), by: P.text(p, "만든 선생님"),
       used: P.num(p, "쓴 횟수") || 0, cfg, folder: clip(cfg.folder, 80), created: (p.created_time || "").slice(0, 10) };
   }
@@ -44,7 +45,7 @@ module.exports = function (ctx) {
       pass: f.pass && typeof f.pass === "object" && (f.pass.by === "cnt" || f.pass.by === "pct") && Number(f.pass.v) > 0 ? { by: f.pass.by, v: Math.min(f.pass.by === "pct" ? 100 : 1000, Number(f.pass.v)) } : undefined,
       folder: f.folder !== undefined ? clip(f.folder, 80) || undefined : old && old.folder ? old.folder : undefined }; // 📁 폴더 (한꺼번에 만든 묶음)
     const props = {
-      "이름": { title: rt(name) }, "단어장": { rich_text: rt(clip(bookOf(units), 100)) }, "종류": sel(KINDS.includes(f.kind) ? f.kind : "단어시험"),
+      "이름": { title: rt(name) }, "단어장": { rich_text: rt(clip(bookOf(units), 100)) }, "종류": sel(allBt(units) ? "본문테스트" : KINDS.includes(f.kind) ? f.kind : "단어시험"),
       "범위": { rich_text: rt(clip(rangeText(units), 1900)) }, "문항 수": { number: cfg.count }, "제한시간(분)": { number: cfg.minutes }, "난이도": sel(LEVELS[level - 1]),
       "설정": { rich_text: rtLong(JSON.stringify(cfg)) }, "메모": { rich_text: rt(clip(f.memo, 500)) }, "사용": { checkbox: true },
     };
