@@ -1132,7 +1132,7 @@ function lecInfo(uid) {
 }
 // 🎧 받아쓰기 숙제용: 듣기 회차의 문항별 음성 + 대본
 function listenUnit(uid) { const d = unitData(uid); if (!d || d.area !== "듣기") return null; const items = (d.qs || []).filter((q) => q.script).map((q) => ({ id: q.id, audio: q.audio || "", script: q.script })); return items.length ? { name: d.name, book: d.book, items } : null; }
-let _lib = null; const LIB = () => _lib || (_lib = require("./_library.js")({ notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, getLastErr: () => lastErr }));
+let _lib = null; const LIB = () => _lib || (_lib = require("./_library.js")({ notion, queryAll, P, rt, rtLong, sel, clip, num, normId, id32, unitIndex, rangeText, isBtUnit, getLastErr: () => lastErr }));
 let _sc = null; const SC = () => _sc || (_sc = require("./_schedule.js")({ notion, queryAll, P, rt, sel, clip, normId, id32, getLastErr: () => lastErr }));
 let _prt = null; const PRT = () => _prt || (_prt = require("./_print.js")({ notion, queryAll, P, uuid, normId, id32, STUDENT_DB, EXAM_DB, CERT_DB: () => id32(process.env.NOTION_DB_ID || "d6164dec4d2e461aa2f102de18814b7d"), GAME_DB: () => id32(process.env.NOTION_GAME_DB_ID || "3ef113187ca24388b1a68de4cc535144"), PLUS_DB: () => id32(process.env.NOTION_PLUS_DB_ID || "c539836a490b41ec98df5ddc0b384b6d"), HW, getLastErr: () => lastErr }));
 let _par = null; const PAR = () => _par || (_par = require("./_parent.js")({ ALERT: () => ALERT(), notion, queryAll, P, rt, sel, clip, uuid, normId, id32, STUDENT_DB, EXAM_DB, CERT_DB: () => id32(process.env.NOTION_DB_ID || "d6164dec4d2e461aa2f102de18814b7d"), GAME_DB: () => id32(process.env.NOTION_GAME_DB_ID || "3ef113187ca24388b1a68de4cc535144"), HW, getLastErr: () => lastErr }));
@@ -1202,6 +1202,19 @@ module.exports = async function handler(req, res) {
     const blocks = await blockKids(m[1], 0);
     const hh = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     return page(200, title + " · 청명학원", '<div class="top">📘 청명학원 학습 리포트</div><h1 class="t">' + icon + hh(title) + "</h1>" + renderBlocks(blocks), "청명학원에서 보내 드리는 " + title + "입니다.");
+  }
+  if (req.method === "GET" && /[?&]tl=1\b/.test(req.url || "")) { // 🔗 학생 시험 링크(/t?id=…): 카톡 미리보기에 시험 이름이 보이고, 누르면 시험 화면으로
+    const id = String(new URL(req.url, "http://x").searchParams.get("id") || "").replace(/[^0-9a-fA-F-]/g, "").slice(0, 40);
+    let pp = null; try { if (id) pp = await getPaper(id); } catch (e) {}
+    const h = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const icon = pp && pp.kind === "본문테스트" ? "📖 " : pp && pp.kind === "단어시험" ? "📒 " : "📝 ";
+    const title = pp ? icon + pp.title : "청명학원 시험", desc = pp ? (pp.kind || "시험") + " · " + pp.count + "문항" + (pp.minutes ? " · " + pp.minutes + "분" : "") + " — 눌러서 반·이름을 고르고 시험을 보세요." : "청명학원 시험 보기";
+    const dest = encodeURI("/월간고사/exam.html") + "?id=" + encodeURIComponent(id);
+    const html = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h(title) + " · 청명학원</title>" +
+      '<meta property="og:type" content="website"><meta property="og:site_name" content="청명학원"><meta property="og:title" content="' + h(title) + '"><meta property="og:description" content="' + h(desc) + '"><meta property="og:image" content="https://' + h(req.headers.host || "cmacademy.vercel.app") + '/icon-512.png">' +
+      '<meta http-equiv="refresh" content="0;url=' + h(dest) + '"></head><body style="font-family:sans-serif;padding:30px;text-align:center"><p>' + h(title) + '</p><p><a href="' + h(dest) + '">시험 보러 가기 →</a></p><script>location.replace(' + JSON.stringify(dest) + ")</script></body></html>";
+    res.statusCode = pp || !id ? 200 : 404; res.setHeader("Content-Type", "text/html; charset=utf-8"); res.setHeader("Cache-Control", "public, max-age=60");
+    return res.end(html);
   }
   if (req.method === "GET" && /[?&]pp=1\b/.test(req.url || "")) { // 👪 학부모 링크(/parent?k=…): 카톡 미리보기에 「○○ 학부모님」이 보이게 제목을 넣어서 보내요
     let html = ""; try { const pa = require("path"); html = [pa.join(__dirname, "..", "parent.html"), pa.join(process.cwd(), "parent.html")].map((f) => { try { return fs.readFileSync(f, "utf8"); } catch (e) { return ""; } }).find(Boolean); if (!html) throw new Error("no file"); } catch (e) { res.statusCode = 302; res.setHeader("Location", "/parent.html" + (req.url.split("?")[1] ? "?" + req.url.split("?")[1].replace(/(^|&)pp=1/, "") : "")); return res.end(); }
@@ -1769,6 +1782,37 @@ module.exports = async function handler(req, res) {
     if (act === "t_lib_save") { const r = await LIB().save(me, b.item); return r.status === 200 ? send(200, { ok: true, item: r.item }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
     if (act === "t_lib_move") { const r = await LIB().move(me, b.id, b.folder); return send(r.status, r.status === 200 ? { ok: true } : { ok: false, msg: r.msg }); }
     if (act === "t_lib_folder") { const r = await LIB().folderOp(me, b.from, b.to, !!b.drop); return send(r.status, r.status === 200 ? { ok: true, done: r.done, skipped: r.skipped } : { ok: false, msg: r.msg }); }
+    if (act === "t_lib_rename") { const r = await LIB().rename(me, b.id, b.name); if (r.status === 200 && r.link) await notion("pages/" + id32(r.link), "PATCH", { properties: { "시험명": { title: rt(r.name) } } }).catch(() => null); /* 🔗 링크 시험 이름도 같이 */ return send(r.status, r.status === 200 ? { ok: true, name: r.name } : { ok: false, msg: r.msg }); }
+    if (act === "t_lib_link") { // 🔗 보관함 틀 → 학생에게 카톡으로 보낼 링크 (처음 한 번 「링크 전용 시험지」를 만들어 두고 계속 같은 링크)
+      const t = await LIB().getItem(b.id); if (!t) return send(404, { ok: false, msg: "보관함에서 찾지 못했어요." });
+      const link = (id) => baseOf(req) + "/t?id=" + id;
+      if (t.cfg.link) {
+        const pp = await getPaper(t.cfg.link);
+        if (pp) {
+          let status = pp.status;
+          if (b.reopen && status !== "응시중") {
+            if (!me.master && pp.teacher && pp.teacher !== me.name) return send(403, { ok: false, msg: pp.teacher + "이(가) 만든 링크 시험이라 다시 열 수 없어요. 「" + pp.teacher + "」 선생님께 부탁해 주세요." });
+            if (!(await notion("pages/" + pp.id, "PATCH", { properties: { "상태": sel("응시중") } }))) return send(502, { ok: false, msg: "시험을 다시 열지 못했어요." });
+            status = "응시중";
+          }
+          return send(200, { ok: true, url: link(pp.id), title: pp.title, status, teacher: pp.teacher, made: false });
+        }
+      }
+      const units = (t.cfg.units || []).filter((u) => unitIndex.has(u));
+      if (!units.length) return send(400, { ok: false, msg: "이 틀의 과가 지금 문제은행에 없어서 링크를 만들 수 없어요." });
+      const kind = KINDS.includes(t.kind) ? t.kind : "단어시험", lv = Math.max(1, LEVELS.indexOf(t.level) + 1) || 2;
+      const cfg = { units, books: [], seed: t.cfg.seed || hash(Date.now() + t.name, 12), exclude: (t.cfg.exclude || []).slice(0, 500), vtypes: (t.cfg.vtypes || []).filter((x) => V.VT_IDS.includes(x)), sections: [],
+        pass: passCfg(t.cfg.pass) || (kind === "본문테스트" ? { by: "pct", v: 80 } : undefined), target: { type: "all", grades: [], classes: [], newbies: true }, ai: t.cfg.ai || undefined, lib: t.id, linkOnly: true };
+      const props = {
+        "시험명": { title: rt(clip(t.name, 120)) }, "반": sel(COMMON_CLS), "종류": sel(kind), "상태": sel("응시중"), "출제 방식": sel(MODES.fixed), "난이도": sel(LEVELS[lv - 1]),
+        "문항 수": { number: num(t.cfg.count || t.count, 5, 100, 20) }, "제한시간(분)": { number: num(t.cfg.minutes != null ? t.cfg.minutes : t.minutes, 0, 180, 30) }, "결과 공개": { checkbox: true },
+        "시험 범위": { rich_text: rt(rangeText(units)) }, "설정": { rich_text: rtLong(JSON.stringify(cfg)) }, "출제 선생님": sel(me.name),
+      };
+      const pg = await notion("pages", "POST", { parent: { database_id: PAPER_DB() }, properties: props });
+      if (!pg) return send(502, { ok: false, msg: "링크용 시험지를 만들지 못했어요. 잠시 뒤 다시 해 주세요.", debug: lastErr });
+      const pid = normId(pg.id); await LIB().setLink(t, pid).catch(() => {}); await LIB().used(t.id).catch(() => {});
+      return send(200, { ok: true, url: link(pid), title: t.name, status: "응시중", teacher: me.name, made: true });
+    }
     if (act === "t_lib_del") { const r = await LIB().del(me, b.id); return r.status === 200 ? send(200, { ok: true }) : send(r.status, { ok: false, msg: r.msg }); }
     // 📅 반 일정 (단어시험·평가·휴원 …)
     if (act === "t_sched_month") { const r = await SC().month(clip(b.cls, 40), String(b.ym || ""), false); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
@@ -2121,7 +2165,7 @@ module.exports = async function handler(req, res) {
     if (!rows) return send(502, { error: "notion", msg: "시험 목록을 불러오지 못했어요." });
     if (!rows.some((p) => isAuto(readPaper(p)))) { const ap = await ensureAutoPaper(null).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 선생님이 만들지 않아도 늘 있는 스스로 단어시험
     const grade = T_GRADES.includes(b.grade) ? b.grade : ""; let oneAuto = false;
-    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && (!isAuto(pp) || (!oneAuto && (oneAuto = true)))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
+    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && !(pp.cfg && pp.cfg.linkOnly) && (!isAuto(pp) || (!oneAuto && (oneAuto = true)))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
   }
 
   if (act === "s_join") { // 🆕 신입생: 이름·학교·학년·번호로 스스로 등록 → '신입 반배정' 반 학생이 돼요
