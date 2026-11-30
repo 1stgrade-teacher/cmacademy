@@ -342,7 +342,7 @@ module.exports = function (ctx) {
       const rows = await queryAll(STUDENT_DB(), cls ? { filter: { property: "반", select: { equals: cls } }, sorts: [{ property: "이름", direction: "ascending" }] } : { filter: { property: PROP, rich_text: { is_not_empty: true } }, sorts: [{ property: "이름", direction: "ascending" }] }, 6);
       if (!rows) return { status: 502, msg: "학생 명단을 읽지 못했어요.", debug: getLastErr() };
       const ok = await notion("databases/" + PLUS_DB(), "GET", null, 1);
-      return { status: 200, dbOk: !!ok, dbErr: ok ? null : getLastErr(), students: rows.map(readStu).filter(active).map((s) => ({ id: s.id, name: s.name, cls: s.cls, slots: fmtSlots(s.slots), raw: s.slotText, phone: !!N.phone(s.phone), mute: s.mute })), mode: { in: N.mode(TPL.in), out: N.mode(TPL.out) } };
+      return { status: 200, dbOk: !!ok, dbErr: ok ? null : getLastErr(), students: rows.map(readStu).filter(active).map((s) => ({ id: s.id, name: s.name, cls: s.cls, slots: fmtSlots(s.slots), raw: s.slotText, phone: !!N.phone(s.phone), mute: s.mute, from: s.from || "" })), mode: { in: N.mode(TPL.in), out: N.mode(TPL.out) }, periods: PERIODS.map((p) => ({ name: p[0], start: p[1], end: p[2] })) };
     }
     if (act === "t_plus_board") { const bd = await board(clip(b.date, 10), clip(b.cls, 40)); return bd ? Object.assign({ status: 200 }, bd) : { status: 502, msg: "출결 기록을 읽지 못했어요. 노션 🏫 플러스 수업 출결에 'cmacademy 학습인증' 연결이 있는지 확인해 주세요.", debug: getLastErr() }; }
     if (act === "t_plus_set") {

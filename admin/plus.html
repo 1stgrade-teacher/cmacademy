@@ -28,6 +28,12 @@ pre{white-space:pre-wrap;background:#F6FAFA;border-radius:10px;padding:12px;font
 .bulk{background:#F2FAFA;border:1px dashed #9FD4D1;border-radius:12px;padding:12px;margin:10px 0}
 .addc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.addc input[type=time]{width:120px;padding:6px 8px}
 tr.sel td{background:#F2FAFA}
+.wk th,.wk td{border:1px solid #E3EEEE;vertical-align:top}.wk th{text-align:center;background:#F6FAFA}.wk th.p{text-align:left;width:92px;font-size:12px}.wk th.p b{display:block;font-size:14px;color:#1B2733}
+.wk td{min-width:120px;padding:6px}.wk .n{font-size:12px;color:#5F6E7C;font-weight:700;margin-bottom:4px}.wk .n b{color:#0A5F61;font-size:14px}
+.wk .s{display:inline-block;background:#E3F5EA;color:#1F6E40;border-radius:999px;padding:2px 8px;font-size:12.5px;font-weight:700;margin:1px 2px 1px 0;cursor:pointer;white-space:nowrap}.wk .s small{font-weight:400;color:#4C7A5E}
+.wk .s.hl{background:#0E8A8C;color:#fff}.wk .s.hl small{color:#DDF2F1}.wk .s.dim{opacity:.25}.wk td.empty{background:#FCFDFD}
+tr.hl td{background:#E9F7F6}
+@media print{body{background:#fff;padding:0}.tabs,#warn,.row,#t-week h3 .hint,#logout,nav,.cm-nav{display:none!important}.card{box-shadow:none;padding:0}.tab{display:none!important}#t-week{display:block!important}.tw{overflow:visible}}
 /* ---------- 자습실 출석 화면 ---------- */
 body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
 .scr .wrap{display:none}
@@ -63,7 +69,7 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
 <div id="main" style="display:none">
   <div id="warn"></div>
   <div class="tabs" id="tabs">
-    <button data-t="today" class="on">📋 오늘 현황</button><button data-t="time">🕒 학생별 일정</button><button data-t="scr">📺 출석 화면</button><button data-t="tpl">💬 알림 문구</button>
+    <button data-t="today" class="on">📋 오늘 현황</button><button data-t="week">🗓 주간 시간표</button><button data-t="time">🕒 학생별 일정</button><button data-t="scr">📺 출석 화면</button><button data-t="tpl">💬 알림 문구</button>
   </div>
 
   <div class="card tab" id="t-today">
@@ -74,6 +80,17 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
     <div class="tw"><table><thead><tr><th>시각</th><th>이름</th><th>반</th><th>상태</th><th>출석 · 🏁마침</th><th>방법</th><th>알림 결과 · 메모</th><th>선생님 처리 (알림 없음)</th></tr></thead><tbody id="blist"></tbody></table></div>
     <div class="msg" id="bmsg"></div>
     <div class="hint" style="margin-top:8px">· 결석을 미리 연락받았으면 수업 10분 전까지 <b>면제</b>를 누르면 미참여 알림이 가지 않아요. · 반 일정에 <b>휴원</b>으로 넣은 날은 자동으로 면제돼요.<br>· 선생님이 바꾼 상태는 학부모님께 알림이 가지 않아요.</div>
+  </div>
+
+  <div class="card tab" id="t-week" style="display:none">
+    <h3 style="margin:0 0 6px">🗓 주간 플러스 수업 시간표 <span class="hint">(반별 · 학생별로 보기)</span></h3>
+    <div class="row" style="margin-bottom:8px"><select id="wcls"><option value="">모든 반</option></select><input id="wq" placeholder="🔍 학생 이름" style="max-width:160px"><button class="sub sm" id="wload">새로고침</button><button class="sub sm" id="wcopy" title="학생별 일정을 엑셀에 붙여 넣을 수 있게 복사">📋 엑셀용 복사</button><button class="sub sm" id="wprint">🖨 인쇄</button></div>
+    <div id="wsum" class="hint" style="margin:0 0 8px"></div>
+    <div class="tw"><table class="wk" style="min-width:760px"><thead id="whead"></thead><tbody id="wgrid"><tr><td class="hint">불러오는 중…</td></tr></tbody></table></div>
+    <h3 style="margin:16px 0 6px;font-size:16px">👤 학생별</h3>
+    <div class="tw"><table style="min-width:620px"><thead><tr><th>이름</th><th>반</th><th>주</th><th>플러스 수업 일정</th><th>적용</th></tr></thead><tbody id="wstu"></tbody></table></div>
+    <div id="wnone" style="margin-top:10px"></div>
+    <div class="msg" id="wmsg"></div>
   </div>
 
   <div class="card tab" id="t-time" style="display:none">
@@ -193,7 +210,7 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
     b.onclick = function () {
       document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
       document.querySelectorAll(".tab").forEach(function (t) { t.style.display = t.id === "t-" + b.getAttribute("data-t") ? "" : "none"; });
-      var t = b.getAttribute("data-t"); if (t === "tpl") loadTpl(); if (t === "time" && !STATE.timeLoaded) loadTime(); if (t === "today") loadBoard();
+      var t = b.getAttribute("data-t"); if (t === "week") loadWeek(); if (t === "tpl") loadTpl(); if (t === "time" && !STATE.timeLoaded) loadTime(); if (t === "today") loadBoard();
     };
   });
 
@@ -207,7 +224,7 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
       if (j.mode && j.mode.in === "off") w += '<div class="warn">📵 아직 솔라피가 연결되지 않아 학부모님께 알림이 실제로 가지 않아요. 출결은 그대로 기록되고, 알림 결과 칸에 <b>발송 설정 전</b>과 보낼 문구가 남아요.</div>';
       $("warn").innerHTML = w;
       post({ action: "classes" }).then(function (c) {
-        (c.classes || []).forEach(function (n) { ["bcls", "tcls"].forEach(function (id) { var o = document.createElement("option"); o.value = n; o.textContent = n; $(id).appendChild(o); }); });
+        (c.classes || []).forEach(function (n) { ["bcls", "tcls", "wcls"].forEach(function (id) { var o = document.createElement("option"); o.value = n; o.textContent = n; $(id).appendChild(o); }); });
       });
       if (location.hash === "#time" || !(j.students || []).length) document.querySelector('#tabs button[data-t="time"]').click(); else loadBoard();
     });
@@ -339,6 +356,57 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
     $("bclr").disabled = true; save(sel.map(function (i) { return { i: i, slots: "" }; })).then(function () { $("bclr").disabled = false; });
   };
   $("tcls").onchange = loadTime;
+
+  // ---------- 🗓 주간 시간표 (반별 · 학생별) ----------
+  var WK = { list: [], periods: [], sel: "" };
+  var DN = "일월화수목금토";
+  function parseSl(str) { var out = []; String(str || "").replace(/([일월화수목금토])\s*(\d{1,2}):(\d{2})/g, function (m, d, h, mi) { out.push({ dow: DN.indexOf(d), hm: (h.length < 2 ? "0" + h : h) + ":" + mi }); return m; }); return out; }
+  function perOf(hm) { return WK.periods.filter(function (p) { return p.start === hm; })[0]; }
+  function md(d) { return d ? Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10)) : ""; }
+  function loadWeek() {
+    $("wgrid").innerHTML = '<tr><td class="hint">불러오는 중…</td></tr>';
+    var cls = $("wcls").value;
+    post({ action: "t_plus_list", cls: cls }).then(function (j) {
+      if (!j.ok) { $("wgrid").innerHTML = ""; msg("wmsg", j.msg || "불러오지 못했어요."); return; }
+      msg("wmsg", ""); WK.periods = j.periods || []; WK.all = j.students || [];
+      WK.list = WK.all.map(function (s) { return { id: s.id, name: s.name, cls: s.cls, raw: s.raw || s.slots || "", from: s.from || "", sl: parseSl(s.slots || s.raw) }; });
+      drawWeek();
+    });
+  }
+  function drawWeek() {
+    var q = $("wq").value.trim(), cls = $("wcls").value, L = WK.list.filter(function (s) { return s.sl.length; });
+    var days = [1, 2, 3, 4, 5]; L.forEach(function (s) { s.sl.forEach(function (x) { if (days.indexOf(x.dow) < 0) days.push(x.dow); }); }); days.sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); });
+    var rows = WK.periods.map(function (p) { return { key: p.start, name: p.name, sub: p.start + "~" + p.end }; });
+    var odd = {}; L.forEach(function (s) { s.sl.forEach(function (x) { if (!perOf(x.hm)) odd[x.hm] = 1; }); });
+    Object.keys(odd).sort().forEach(function (hm) { rows.push({ key: hm, name: hm, sub: "(교시 밖 시간)" }); });
+    var match = function (s) { return q && s.name.indexOf(q) >= 0; }, anyQ = q && L.some(match);
+    $("whead").innerHTML = '<tr><th class="p"></th>' + days.map(function (d) { var n = L.reduce(function (a, s) { return a + s.sl.filter(function (x) { return x.dow === d; }).length; }, 0); return "<th>" + DN[d] + ' <span class="hint">' + n + "명</span></th>"; }).join("") + "</tr>";
+    $("wgrid").innerHTML = rows.map(function (r) {
+      return '<tr><th class="p"><b>' + esc(r.name) + "</b>" + esc(r.sub) + "</th>" + days.map(function (d) {
+        var who = L.filter(function (s) { return s.sl.some(function (x) { return x.dow === d && x.hm === r.key; }); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+        if (!who.length) return '<td class="empty"></td>';
+        return '<td><div class="n"><b>' + who.length + "</b>명</div>" + who.map(function (s) { var hl = WK.sel === s.id || match(s); return '<span class="s' + (hl ? " hl" : anyQ || WK.sel ? " dim" : "") + '" data-sid="' + s.id + '" title="' + esc(s.cls + " · " + s.raw) + '">' + esc(s.name) + (cls ? "" : " <small>" + esc(s.cls) + "</small>") + "</span>"; }).join("") + "</td>";
+      }).join("") + "</tr>";
+    }).join("") || '<tr><td class="hint">플러스 수업 일정이 있는 학생이 없어요.</td></tr>';
+    var S = WK.list.filter(function (s) { return s.sl.length && (!q || s.name.indexOf(q) >= 0); }).sort(function (a, b) { return a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : a.name < b.name ? -1 : 1; });
+    var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    $("wstu").innerHTML = S.map(function (s) {
+      return '<tr data-sid="' + s.id + '"' + (WK.sel === s.id ? ' class="hl"' : "") + ' style="cursor:pointer"><td class="nm">' + esc(s.name) + "</td><td>" + esc(s.cls) + "</td><td>" + s.sl.length + "회</td><td>" +
+        s.sl.map(function (x) { var p = perOf(x.hm); return '<span class="chip" style="padding:4px 11px">' + DN[x.dow] + " " + (p ? p.name + " " + p.start + "~" + p.end : x.hm) + "</span>"; }).join("") + "</td><td>" + (s.from && s.from > today ? '<span class="b 대기">' + md(s.from) + "부터</span>" : s.from ? '<span class="hint">학생이 고름</span>' : '<span class="hint">선생님</span>') + "</td></tr>";
+    }).join("") || '<tr><td colspan="5" class="hint">' + (q ? "「" + esc(q) + "」 학생의 일정이 없어요." : "일정이 있는 학생이 없어요.") + "</td></tr>";
+    var none = cls ? WK.list.filter(function (s) { return !s.sl.length; }) : [];
+    $("wnone").innerHTML = none.length ? '<div class="warn" style="margin:0">⏳ 아직 플러스 수업을 고르지 않은 학생 <b>' + none.length + "명</b>: " + none.map(function (s) { return esc(s.name); }).join(", ") + '<br><span class="hint">학생 홈 → 플러스 수업(' + esc(location.origin) + "/플러스/)에서 직접 고르게 안내하거나, 🕒 학생별 일정에서 넣어 주세요.</span></div>" : "";
+    var tot = L.reduce(function (a, s) { return a + s.sl.length; }, 0);
+    $("wsum").innerHTML = (cls ? "<b>" + esc(cls) + "</b> · " : "<b>모든 반</b> · ") + "일정 있는 학생 <b>" + L.length + "명</b> · 한 주 <b>" + tot + "회</b>" + (cls ? " · 안 고른 학생 " + none.length + "명" : "") + ' <span class="hint">(이름을 누르면 그 학생 일정만 강조돼요)</span>';
+    Array.prototype.forEach.call(document.querySelectorAll("#wgrid [data-sid], #wstu [data-sid]"), function (el) { el.onclick = function () { var id = el.getAttribute("data-sid"); WK.sel = WK.sel === id ? "" : id; drawWeek(); }; });
+  }
+  $("wcls").onchange = function () { WK.sel = ""; loadWeek(); }; $("wload").onclick = loadWeek; $("wq").oninput = function () { WK.sel = ""; drawWeek(); };
+  $("wprint").onclick = function () { window.print(); };
+  $("wcopy").onclick = function () {
+    var rows = [["이름", "반", "주 횟수", "일정", "적용"]].concat(WK.list.filter(function (s) { return s.sl.length; }).map(function (s) { return [s.name, s.cls, s.sl.length, s.sl.map(function (x) { var p = perOf(x.hm); return DN[x.dow] + " " + (p ? p.name + "(" + p.start + ")" : x.hm); }).join(", "), s.from ? md(s.from) + "부터" : ""]; }));
+    var t = rows.map(function (r) { return r.join("\t"); }).join("\n");
+    try { navigator.clipboard.writeText(t).then(function () { msg("wmsg", "복사했어요. 엑셀에 붙여 넣으세요 ✓", true); }); } catch (e) { msg("wmsg", "복사하지 못했어요."); }
+  };
 
   // ---------- 출석 화면 ----------
   $("scrOn").onclick = function () {
