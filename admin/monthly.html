@@ -380,7 +380,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <button type="button" class="itile" data-ik="ls"><span class="ic">🎧</span><span><b>듣기 문제</b><span class="d">듣기 문제지·정답 + mp3 음원</span></span></button>
         <button type="button" class="itile" data-ik="ai"><span class="ic">🧠</span><span><b>AI 단어 문제</b><span class="d">저장한 단어장으로 철자·문맥 문제 만들기</span></span></button>
         <button type="button" class="itile" data-ik="drv"><span class="ic">📂</span><span><b>구글 드라이브</b><span class="d">공유 폴더의 문제 파일 가져오기</span></span></button>
-        <button type="button" class="itile" data-ik="edit"><span class="ic">🗂</span><span><b>올린 자료 고치기</b><span class="d">이미 저장한 문제를 열어서 고치기</span></span></button>
+        <button type="button" class="itile" data-ik="edit"><span class="ic">🗂</span><span><b>올린 자료 고치기·빼기</b><span class="d">저장한 문제를 열어서 고치거나 목록에서 빼기</span></span></button>
       </div>
       <p class="hint" id="impPick" style="margin:10px 0 0">👆 위에서 하나를 골라 주세요.</p>
     </div>
@@ -397,10 +397,15 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         • 문제를 처음부터 정리하신다면 <a href="./자료올리기_양식.xlsx" download style="color:#0A5F61;font-weight:700">⬇ 엑셀 양식</a>이 가장 정확해요.</div></details>
     </div>
     <div class="card icard" id="edCard" data-ik="edit" style="display:none">
-      <h2>🗂 올린 자료 고치기</h2>
+      <h2>🗂 올린 자료 고치기 · 빼기</h2>
       <div class="steps"><span>① 자료 고르기</span><span>② 아래에서 고치기</span><span>③ 💾 저장</span></div>
       <div class="row"><select id="mkLoadSel" style="width:auto;max-width:460px"><option value="">— 저장한 자료 고르기 —</option></select><button class="sub" id="mkLoad">열기</button></div>
-      <p class="hint">📒 단어장은 <b>같은 단어장 이름·Day로 다시 올리면</b> 새 내용으로 바뀌어요. 자료를 통째로 지우거나 이름을 바꾸려면 <b>📦 보관함</b> 탭을 쓰세요.</p>
+      <p class="hint">📒 단어장은 <b>같은 단어장 이름·Day로 다시 올리면</b> 새 내용으로 바뀌어요.</p>
+      <h3 style="margin:16px 0 6px;font-size:16px">🗑 올린 자료 빼기</h3>
+      <p class="hint" style="margin-top:0">필요 없는 자료를 골라 빼면 새 시험지·단어시험·문제은행 목록에서 사라져요. 노션 휴지통으로 가서 <b>30일 안에 되살릴 수 있어요</b>. 올린 선생님(과 관리자)만 뺄 수 있어요.</p>
+      <div class="row"><input id="udQ" placeholder="🔍 교재·단원·과 이름으로 찾기" style="flex:1;min-width:200px"><button class="sm warn" id="udGo" disabled>🗑 고른 자료 빼기</button></div>
+      <div id="udList" style="max-height:460px;overflow:auto;margin-top:8px;border:1px solid var(--line, #DCE7E7);border-radius:10px;padding:6px 10px"></div>
+      <div class="msg" id="udMsg"></div>
     </div>
     <div class="card icard" id="mkCard" data-ik="mk" style="display:none">
       <h2>✍️ 문제 직접 쓰기</h2>
@@ -3209,6 +3214,37 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     if (!uids.length) { m.innerHTML = '<span class="ok">이미 모두 만들어져 있어요 ✓</span>'; return; }
     b.disabled = true; ctxRun(uids, function (t) { m.innerHTML = t; }, vt).then(function () { b.disabled = false; });
   };
+  // ---------- 🗑 올린 자료 빼기 ----------
+  var UD_SEL = {};
+  function udFill() {
+    if (!$("udList")) return;
+    var q = $("udQ").value.trim().toLowerCase(), books = (DATA.catalog || []).filter(function (b) { return b.custom; });
+    var html = books.map(function (b, bi) {
+      var bname = b.name.replace(/^📁 /, ""), rows = [];
+      b.chapters.forEach(function (c) { c.units.forEach(function (u) { if (q && (bname + " " + c.name + " " + u.name).toLowerCase().indexOf(q) < 0) return; rows.push({ c: c, u: u }); }); });
+      if (!rows.length) return "";
+      var all = rows.every(function (r) { return UD_SEL[r.u.id]; });
+      return '<div style="margin:6px 0 10px"><label style="display:flex;align-items:center;gap:6px;font-weight:800;color:#0A5F61;cursor:pointer"><input type="checkbox" data-udb="' + bi + '"' + (all ? " checked" : "") + ' style="width:18px;height:18px">📁 ' + esc(bname) + ' <span class="hint" style="margin:0;font-weight:400">' + rows.length + "개 · 통째로 고르기</span></label>" +
+        rows.map(function (r) { return '<label style="display:flex;align-items:center;gap:6px;margin:3px 0 3px 22px;font-size:14px;cursor:pointer"><input type="checkbox" data-ud="' + esc(r.u.id) + '"' + (UD_SEL[r.u.id] ? " checked" : "") + ' style="width:17px;height:17px">' + (r.u.v ? "📒 " : "") + esc(r.c.name) + " › " + esc(r.u.name) + ' <span class="hint" style="margin:0">' + r.u.n + (r.u.v ? "단어" : "문항") + "</span></label>"; }).join("") + "</div>";
+    }).join("");
+    $("udList").innerHTML = html || '<p class="hint">' + (q ? "찾는 자료가 없어요." : "올린 자료가 없어요.") + "</p>";
+    var n = Object.keys(UD_SEL).length; $("udGo").disabled = !n; $("udGo").textContent = "🗑 고른 자료 빼기" + (n ? " (" + n + "개)" : "");
+    Array.prototype.forEach.call($("udList").querySelectorAll("[data-ud]"), function (c) { c.onchange = function () { var id = c.getAttribute("data-ud"); if (c.checked) UD_SEL[id] = 1; else delete UD_SEL[id]; udFill(); }; });
+    Array.prototype.forEach.call($("udList").querySelectorAll("[data-udb]"), function (c) { c.onchange = function () { var b = books[+c.getAttribute("data-udb")], bname = b.name.replace(/^📁 /, "");
+      b.chapters.forEach(function (ch) { ch.units.forEach(function (u) { if (q && (bname + " " + ch.name + " " + u.name).toLowerCase().indexOf(q) < 0) return; if (c.checked) UD_SEL[u.id] = 1; else delete UD_SEL[u.id]; }); }); udFill(); }; });
+  }
+  $("udQ").oninput = udFill;
+  $("udGo").onclick = function () {
+    var ids = Object.keys(UD_SEL); if (!ids.length) return;
+    var used = (DATA.papers || []).filter(function (p) { return p.cfg && (p.cfg.units || []).some(function (u) { return UD_SEL[u]; }); });
+    if (!confirm("올린 자료 " + ids.length + "개를 뺄까요?" + (used.length ? "\n\n⚠️ 이 자료를 쓰는 시험지 " + used.length + "개: " + used.slice(0, 5).map(function (p) { return p.title; }).join(", ") + (used.length > 5 ? " 외" : "") + "\n(이미 본 기록은 그대로지만, 그 시험지로 새로 시험을 보면 이 자료 문제는 안 나와요)" : "") + "\n\n노션 휴지통에서 30일 안에 되살릴 수 있어요.")) return;
+    var bt = this; bt.disabled = true; $("udMsg").innerHTML = '<span class="hint">빼는 중…</span>';
+    post({ action: "t_unit_del", uids: ids }).then(function (j) {
+      if (!j.ok) { bt.disabled = false; $("udMsg").innerHTML = '<span class="er">' + esc(j.msg || "빼지 못했어요.") + "</span>"; return; }
+      DATA.catalog = j.catalog || DATA.catalog; UD_SEL = {}; mkFill();
+      $("udMsg").innerHTML = '<span class="ok">✓ ' + j.deleted + "개를 뺐어요.</span>" + (j.denied && j.denied.length ? ' <span class="er">다른 선생님이 올린 자료라 못 뺀 것: ' + esc(j.denied.slice(0, 8).join(", ")) + (j.denied.length > 8 ? " 외" : "") + "</span>" : "") + (j.failed ? ' <span class="er">' + j.failed + "개는 실패했어요.</span>" : "");
+    });
+  };
   function mkFill() {
     var sel = $("mkLoadSel"), books = (DATA.catalog || []).filter(function (b) { return b.custom; });
     $("bookList").innerHTML = books.map(function (b) { return '<option value="' + esc(b.name.replace(/^📁 /, "")) + '">'; }).join("");
@@ -3218,6 +3254,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       return opts.length ? '<optgroup label="' + esc(b.name) + '">' + opts.join("") + "</optgroup>" : "";
     }).join("");
     if (window.cmQzCheck) cmQzCheck();
+    udFill();
   }
   $("mkBlank").onclick = function () { mkAdd({ manual: true, meta: mkMeta(), questions: [blankQ()], text: "", raw: "" }); };
   $("mkPasteOpen").onclick = function () { var p = $("mkPaste"); p.style.display = p.style.display === "none" ? "" : "none"; if (p.style.display === "") $("mkText").focus(); };

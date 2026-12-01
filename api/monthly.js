@@ -2171,6 +2171,22 @@ module.exports = async function handler(req, res) {
       await loadCustom(true);
       return send(200, { ok: true, uid, n: all.length, added: qs.length, skipped: bad, url: pg.url, catalog: allBooks(), vocab: vocabWords ? { words: vocabWords.length, types: V.typeCounts(all) } : undefined });
     }
+    if (act === "t_unit_del") { // 🗑 올린 자료 빼기: 노션 휴지통으로 (30일 안에 되살릴 수 있어요) · 올린 선생님이나 관리자만
+      const uids = [...new Set((Array.isArray(b.uids) ? b.uids : []).map((x) => String(x)).filter((x) => /^x[0-9a-f]{8,}$/.test(x)))].slice(0, 200);
+      if (!uids.length) return send(400, { error: "input", msg: "뺄 자료를 골라 주세요." });
+      const out = { deleted: 0, denied: [], failed: 0 };
+      for (const uid of uids) {
+        const found = await queryAll(CUSTOM_DB(), { filter: { property: "과ID", rich_text: { equals: uid } } }, 1);
+        if (!found || !found.length) { out.failed++; continue; }
+        for (const p of found) {
+          const by = P.sel(p, "올린 선생님");
+          if (!me.master && by && by !== me.name) { out.denied.push(P.title(p, "과") + " (" + by + ")"); continue; }
+          if (await notion("pages/" + normId(p.id), "PATCH", { archived: true }, 2)) out.deleted++; else out.failed++;
+        }
+      }
+      await loadCustom(true);
+      return send(200, Object.assign({ ok: true, catalog: allBooks() }, out));
+    }
     if (act === "t_drive_list") { // 📂 드라이브 문제은행 폴더 목록 + 이미 가져온 파일 표시
       if (!drive.configured()) return send(200, { ok: false, setup: true, msg: "드라이브가 아직 연결되지 않았어요. (Vercel에 GOOGLE_SERVICE_ACCOUNT, DRIVE_FOLDER_ID 필요)" });
       let d;
