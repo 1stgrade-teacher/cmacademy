@@ -1625,6 +1625,21 @@ module.exports = async function handler(req, res) {
       const pg = await notion("pages/" + id32(b.id), "PATCH", { archived: true });
       return pg ? send(200, { ok: true }) : send(502, { error: "notion", msg: "지우지 못했어요.", debug: lastErr });
     }
+    if (act === "t_plan_data") { // 🗓 시험 대비 플래너: 교과서 강의(듣기·문법·본문)를 교재 → 과별로 · 강의 시간(sec) 포함
+      const cat = loadCatalog(); if (!cat) return send(500, { error: "bank", msg: "문제은행 목록을 읽지 못했어요." });
+      const books = {};
+      cat.books.filter((bk) => /^교과서\//.test(bk.path || "")).forEach((bk) => {
+        const B = loadBook(bk.id); if (!B) return;
+        bk.chapters.forEach((c) => c.units.forEach((u) => {
+          const f = String((B.units[u.id] || {}).file || ""), m = f.match(/^(교과서\/[^/]+\/[^/]+)\/(\d+과)\/(듣기|문법|본문|어휘)\//);
+          if (!m) return;
+          const L = ((books[m[1]] = books[m[1]] || {})[m[2]] = books[m[1]][m[2]] || []);
+          L.push({ id: u.id, n: String(u.name || "").replace(/^(듣기|문법|본문|어휘)\s*·\s*/, "").replace(/\s*—\s*AI\s*강의\s*$/, "").trim(), t: m[3], s: u.sec || 0, f: f.split("/").pop() });
+        }));
+      });
+      Object.values(books).forEach((ls) => Object.values(ls).forEach((L) => L.sort((a, c) => a.t.localeCompare(c.t) || a.f.localeCompare(c.f, "ko", { numeric: true }))));
+      return send(200, { ok: true, books });
+    }
     if (act === "t_omr_ai") { // 📝 시험지 PDF 글 → OMR 정답표(영역·유형·정답·배점)
       if (!aiOn()) return send(400, { error: "ai", msg: "AI 키가 없어서 시험지를 분석할 수 없어요. 정답표를 직접 써 주세요." });
       let raw = String(b.text || "").replace(/\r/g, ""); if (raw.replace(/\s/g, "").length < 200) return send(400, { error: "input", msg: "시험지에서 글을 거의 찾지 못했어요. 스캔한(사진) PDF는 글을 읽을 수 없어요 — 정답표를 직접 써 주세요." });

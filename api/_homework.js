@@ -308,12 +308,17 @@ module.exports = function (ctx) {
     const bad = items.findIndex((x) => !clip(x && x.title, 120) || !clip(x && x.cls, 40) || !toNotionDue(x && x.due));
     if (bad >= 0) return { status: 400, msg: (bad + 1) + "번째 줄: 과제명·반·마감 날짜와 시간을 넣어 주세요." };
     const wantShow = items.some((x) => isDay(x.showFrom)), canShow = wantShow ? await ensureShowProp() : false;
+    // 🎬 인강 과제(lec.u = 강의 id들)도 같이 — 🗓 시험 대비 플래너의 「회차별 인강 과제 만들기」
+    const lecOf = (x) => { const ids = [...new Set((x && x.lec && Array.isArray(x.lec.u) ? x.lec.u : []).map((v) => clip(v, 40)).filter((v) => lecInfo && lecInfo(v)))].slice(0, 40); return ids.length ? JSON.stringify(x.lec.np ? { u: ids, np: 1 } : { u: ids }) : ""; };
+    const wantLec = items.some((x) => lecOf(x)), canLec = wantLec ? await ensureProp(HW_DB(), LKEY, { rich_text: {} }) : false;
+    if (wantLec && !canLec) return { status: 502, msg: "노션 📸 과제 DB에 「인강」 칸을 만들지 못했어요." };
     const out = new Array(items.length);
     for (let s = 0; s < items.length; s += 5) {
       await Promise.all(items.slice(s, s + 5).map(async (x, k) => {
         const props = hwProps(Object.assign({}, x, { active: true }), clip(x.title, 120), clip(x.cls, 40), toNotionDue(x.due));
         props["만든 선생님"] = { rich_text: rt(me.name) }; props["알림 처리"] = { checkbox: false };
         if (canShow && isDay(x.showFrom)) props["공개일"] = { date: { start: x.showFrom } };
+        if (canLec && lecOf(x)) props[LKEY] = { rich_text: rt(lecOf(x)) };
         const pg = await notion("pages", "POST", { parent: { database_id: HW_DB() }, properties: props });
         out[s + k] = pg ? { ok: true, hw: readHw(pg) } : { ok: false, msg: (getLastErr() || {}).msg || "저장 실패" };
       }));

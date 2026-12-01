@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>시험 대비 플래너 · 청명</title>
+<link rel="icon" href="/favicon-32.png">
+<style>
+/* 🗓 시험 대비 플래너: 시험 범위(교과서 과)·시험일 → 강의 시간 + 받아적기·인증·정리 시간으로 회차별 학습 계획 (주2·3·4회) */
+*{box-sizing:border-box}
+body{margin:0;background:#F0F8F8;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;color:#1B2733;padding:14px 12px 60px}
+.wrap{max-width:1180px;margin:0 auto}h1{font-size:21px;color:#0A5F61;margin:4px 0 4px}.lead{color:#5F6E7C;font-size:14px;margin:0 0 12px;line-height:1.6}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(10,60,62,.08)}
+.card h3{margin:0 0 10px;font-size:16px;color:#0A5F61}
+label.l{display:block;font-size:12.5px;color:#5F6E7C;margin:8px 0 4px;font-weight:700}
+input,select{border:1px solid #CFE5E4;border-radius:9px;padding:8px 10px;font-size:15px;background:#fff;color:#1B2733;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:#0E8A8C;box-shadow:0 0 0 3px #DDF2F1}
+input.n{width:64px;text-align:right;padding:6px 8px}
+button{border:0;border-radius:10px;background:#0E8A8C;color:#fff;font-size:15px;font-weight:700;padding:9px 15px;cursor:pointer;font-family:inherit}
+button.sub{background:#EAF3F3;color:#0A5F61}button.sm{padding:6px 10px;font-size:13px}button:disabled{background:#B9CDD0;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.hint{font-size:13px;color:#6B7A88;line-height:1.6}.msg{margin-top:8px;font-size:14px;line-height:1.5}.ok{color:#1F6E40}.er{color:#C0392B}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ck{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #CFE5E4;border-radius:12px;padding:7px 11px;cursor:pointer;background:#fff;font-size:14px;font-weight:700;color:#0A5F61;user-select:none}
+.ck input{display:none}.ck.on{background:#0E8A8C;border-color:#0E8A8C;color:#fff}.ck small{font-weight:500;font-size:11.5px;opacity:.8}
+.ck.dim{color:#9AA7B3}.ck.on.dim{color:#fff}
+.days{display:inline-flex;gap:4px}.days button{background:#fff;color:#0A5F61;border:1px solid #CFE5E4;padding:5px 0;width:32px;font-size:14px;border-radius:8px}.days button.on{background:#0E8A8C;color:#fff;border-color:#0E8A8C}
+.frow{display:grid;grid-template-columns:62px auto 1fr;gap:8px;align-items:center;margin:4px 0}
+.offs span{display:inline-flex;align-items:center;gap:2px;background:#FDE9E7;color:#A93226;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}.offs span button{background:none;color:#A93226;padding:0 5px;font-size:15px}
+table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:5px 6px;font-size:13.5px;border-bottom:1px solid #EEF4F4;text-align:left}table.cfg th{color:#5F6E7C;font-weight:700}
+/* 결과 */
+.sumb{background:#F2FAFA;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.7}
+.fcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:760px){.fcards{grid-template-columns:minmax(0,1fr)}}
+.fc{border:2px solid #DCE7E7;border-radius:14px;padding:12px 14px;cursor:pointer;background:#fff;position:relative}
+.fc.on{border-color:#0E8A8C;box-shadow:0 0 0 3px #DDF2F1}.fc h4{margin:0 0 4px;font-size:17px;color:#0A5F61}
+.fc .st{font-weight:800;margin-top:6px}.fc .st.good{color:#1F6E40}.fc .st.warn{color:#B06A00}.fc .st.bad{color:#C0392B}
+.fc .rec{position:absolute;top:-10px;right:10px;background:#F2C14E;color:#5A3D00;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px}
+.wkh{margin:16px 0 6px;font-size:15px;font-weight:800;color:#0A5F61;display:flex;align-items:center;gap:8px}.wkh .tag{font-size:12px;border-radius:999px;padding:2px 9px;background:#E6F2F1}
+.wkh .tag.p{background:#FDE9E7;color:#A93226}
+.ses{border:1px solid #DCE7E7;border-radius:12px;margin:6px 0;overflow:hidden;background:#fff;break-inside:avoid}
+.ses .sh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#F6FAFA;font-size:14px;flex-wrap:wrap}
+.ses .sh b.no{background:#0E8A8C;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px}.ses.pr .sh b.no{background:#C0392B}.ses.rv .sh b.no{background:#7A8B99}
+.ses .sh .dt{font-weight:800}.ses .sh .bar{flex:1;min-width:90px;height:8px;border-radius:99px;background:#E6EEEE;overflow:hidden}.ses .sh .bar i{display:block;height:100%;background:#0E8A8C}.ses .sh .bar i.over{background:#E67E22}
+.ses ul{margin:0;padding:6px 12px 8px 30px}.ses li{font-size:14px;line-height:1.7}.ses li .tm{color:#6B7A88;font-size:12.5px;margin-left:6px;white-space:nowrap}
+.ses li.est{color:#6B7A88}.ses li a{color:#145A5C;text-decoration:none}.ses li a:hover{text-decoration:underline}
+.ses li.op{list-style:"⏱ ";color:#6B7A88}.ses .hw{border-top:1px dashed #F2C14E;background:#FFFBEE;padding:6px 12px 8px}.ses .hw b{color:#8A5A00;font-size:13.5px}
+.ty{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:0 6px;margin-right:4px}.ty.듣기{background:#E3F0FC;color:#1565C0}.ty.문법{background:#FFF0E0;color:#B3530A}.ty.본문{background:#E8F5E9;color:#2E7D32}.ty.어휘{background:#F3E5F5;color:#7B1FA2}.ty.추가{background:#ECEFF1;color:#455A64}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.phead{display:none}
+@media print{
+  body{background:#fff;padding:0}.noprint,.anav,.totop{display:none!important}.card{box-shadow:none;padding:0;margin:0}
+  .phead{display:block;margin-bottom:8px}.fcards{display:none}.ses{border-color:#bbb}.wkh{margin-top:10px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head>
+<body>
+<div class="wrap">
+<script src="/admin/nav.js" data-here="plan"></script>
+<div class="noprint">
+  <h1>🗓 시험 대비 플래너</h1>
+  <p class="lead">시험 범위(교과서 과)와 시험일을 넣으면, 강의마다 <b>강의 시간 + 받아적기·필기 + 학습인증 + 자기 정리</b> 시간을 더해 80분 수업에 몇 개씩 들어가는지 계산하고, <b>주2·주3·주4회</b> 일정을 짜 줘요. 앞의 2주는 학습, 마지막 1주는 본문테스트·동형모의고사 실전이에요.</p>
+  <div class="card" id="loginBox" style="display:none"><h3>선생님 코드</h3><div class="row"><input id="tcode" type="password" placeholder="선생님 전용 코드"><button id="loginBtn">확인</button></div><div class="msg er" id="loginMsg"></div></div>
+</div>
+  <div id="app" style="display:none">
+    <div class="card noprint"><div class="row"><b style="color:#0A5F61">💾 저장한 계획</b><select id="saved" style="min-width:220px"><option value="">— 불러오기 —</option></select><button class="sub sm" id="delSaved">🗑 지우기</button><span class="hint" id="savedHint">이 기기(브라우저)에 저장돼요.</span></div></div>
+    <div class="grid2 noprint">
+      <div class="card">
+        <h3>📚 시험 범위</h3>
+        <label class="l" for="label">학생·반 이름 <span class="hint">(계획표 제목)</span></label><input id="label" placeholder="예: 중1 사관반 / 김민준 (오류중)" style="width:100%">
+        <div class="row" style="margin-top:4px">
+          <div><label class="l" for="grade">학년</label><select id="grade"><option>중1</option><option>중2</option><option>중3</option></select></div>
+          <div><label class="l" for="pub">교과서</label><select id="pub" style="min-width:150px"></select></div>
+        </div>
+        <label class="l">시험 범위 과 <span class="hint">(보통 두 과 · 칸 아래 숫자 = 올라와 있는 강의 듣기·문법·본문 개수)</span></label>
+        <div class="chips" id="lessons"><span class="hint">불러오는 중…</span></div>
+        <label class="l">범위에 넣을 영역</label>
+        <div class="chips" id="types"></div>
+        <label class="l">추가 학습 <span class="hint">(부교재·프린트 등 — 이름과 걸리는 시간)</span></label>
+        <div id="extras"></div><button class="sub sm" id="addEx" style="margin-top:4px">＋ 추가 학습</button>
+      </div>
+      <div class="card">
+        <h3>📅 날짜 · 수업 요일</h3>
+        <div class="row">
+          <div><label class="l" for="exam">시험일</label><input type="date" id="exam"></div>
+          <div><label class="l" for="start">시작일</label><input type="date" id="start"></div>
+          <button class="sub sm" id="start3" style="margin-top:22px" title="시험일 3주 전으로">3주 전</button>
+        </div>
+        <label class="l">쉬는 날 <span class="hint">(공휴일·학교 행사 등)</span></label>
+        <div class="row"><input type="date" id="offIn"><button class="sub sm" id="offAdd">＋ 추가</button></div><div class="offs" id="offs"></div>
+        <label class="l">수업 요일 <span class="hint">(횟수마다 · 바꿀 수 있어요)</span></label>
+        <div id="freqs"></div>
+        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#0A5F61">⚙️ 시간 계산 기준 (바꿀 수 있어요)</summary>
+          <div class="row" style="margin-top:8px"><span>수업 1회</span><input class="n" id="cLen" type="number" min="30" max="240">분 · <span>시작 점검(지난 내용·단어)</span><input class="n" id="cOpen" type="number" min="0" max="60">분 · <span>실전 기간: 시험 전</span><input class="n" id="cPd" type="number" min="0" max="14">일</div>
+          <div class="row" style="margin-top:6px"><span>학생 수준</span><select id="cLv"><option value="0.8">상 (빠름 · 필기·정리 ×0.8)</option><option value="1">중 (보통)</option><option value="1.25">하 (천천히 · ×1.25)</option></select><span>과 안 순서</span><select id="cOrder"><option value="듣기,문법,본문">듣기 → 문법 → 본문</option><option value="문법,본문,듣기">문법 → 본문 → 듣기</option><option value="본문,문법,듣기">본문 → 문법 → 듣기</option><option value="문법,듣기,본문">문법 → 듣기 → 본문</option></select></div>
+          <table class="cfg" style="margin-top:8px"><thead><tr><th>영역</th><th>받아적기·필기<br><span class="hint">(강의 시간의 %)</span></th><th>학습인증</th><th>자기 정리</th><th>강의가 아직 없을 때<br><span class="hint">개수 × 1개 강의 시간</span></th></tr></thead><tbody id="cfgRows"></tbody></table>
+          <p class="hint">한 강의 = 강의 시간 + 강의 시간×받아적기% + 학습인증 + 자기 정리 (받아적기·인증·정리에는 학생 수준을 곱해요). 강의 시간은 실제 음성 길이(1.0배속)예요.</p>
+          <button class="sub sm" id="cReset">기본값으로</button>
+        </details>
+      </div>
+    </div>
+
+    <div class="card" id="out"><p class="hint">시험 범위 과와 시험일을 고르면 계획이 나와요.</p></div>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var API = "/api/monthly", CODE = "";
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function post(b) {
+    b.code = CODE;
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); })
+      .catch(function () { return { _s: 0, msg: "인터넷 연결을 확인해 주세요." }; });
+  }
+  var TYPES = ["듣기", "문법", "본문", "어휘"], DN = "일월화수목금토";
+  var DEF_CFG = { len: 80, open: 10, pd: 7, lv: "1", order: "듣기,문법,본문",
+    note: { 듣기: 60, 문법: 80, 본문: 60, 어휘: 30 }, cert: { 듣기: 3, 문법: 3, 본문: 3, 어휘: 2 }, sum: { 듣기: 2, 문법: 5, 본문: 5, 어휘: 2 },
+    est: { 듣기: [6, 7], 문법: [2, 7], 본문: [4, 13], 어휘: [0, 10] } };
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function kst() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function addD(d, n) { var t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function dow(d) { return new Date(d + "T00:00:00Z").getUTCDay(); }
+  function md(d) { return Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10)) + "(" + DN[dow(d)] + ")"; }
+  function diff(a, b) { return Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5); }
+  function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "시간" + (m % 60 ? " " + (m % 60) + "분" : "") : m + "분"; }
+
+  var S = null, BOOKS = {}, PUBS = {}, LESS = {}, PLAN = {};
+  function fresh() { var ex = addD(kst(), 21); return { label: "", grade: "중1", pub: "", lessons: [], types: ["듣기", "문법", "본문"], extras: [], exam: ex, start: kst(), off: [], days: { 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5] }, freq: 3, cfg: clone(DEF_CFG), skip: {} }; }
+  try { S = JSON.parse(lsGet("cm-plan-cur") || "null"); } catch (e) { S = null; }
+  if (!S || !S.cfg) S = fresh();
+  S.cfg = Object.assign(clone(DEF_CFG), S.cfg); S.skip = S.skip || {};
+  function saveCur() { lsSet("cm-plan-cur", JSON.stringify(S)); }
+
+  // ---------- 교과서 목록: 사이트의 교과서 화면에서 읽어요 ----------
+  function cards(url) {
+    return fetch(url).then(function (r) { return r.ok ? r.text() : ""; }).then(function (h) {
+      var d = new DOMParser().parseFromString(h, "text/html");
+      return Array.prototype.map.call(d.querySelectorAll("a.book-card"), function (a) { var href = a.getAttribute("href") || "", m = href.match(/^\.\/([^/]+)\/index\.html$/); return m ? { id: decodeURIComponent(m[1]), text: a.textContent.replace(/\s+/g, " ").replace(/\bGo\b/, "").trim() } : null; }).filter(Boolean);
+    }).catch(function () { return []; });
+  }
+  function loadPubs() {
+    var g = S.grade; if (PUBS[g]) return Promise.resolve(PUBS[g]);
+    return cards("/교과서/" + encodeURIComponent(g) + "/index.html").then(function (l) { PUBS[g] = l; return l; });
+  }
+  function loadLess() {
+    var k = S.grade + "/" + S.pub; if (LESS[k]) return Promise.resolve(LESS[k]);
+    return cards("/교과서/" + encodeURIComponent(S.grade) + "/" + encodeURIComponent(S.pub) + "/index.html").then(function (l) { LESS[k] = l; return l; });
+  }
+  function bookPath() { return "교과서/" + S.grade + "/" + S.pub; }
+  function lecOf(lesson) { return ((BOOKS[bookPath()] || {})[lesson]) || []; }
+  function lessonNo(l) { return parseInt(l, 10) || 0; }
+
+  function drawPubs() {
+    loadPubs().then(function (l) {
+      if (!l.length) { $("pub").innerHTML = '<option value="">교과서를 찾지 못했어요</option>'; return; }
+      if (!l.some(function (x) { return x.id === S.pub; })) { var withLec = l.filter(function (x) { return BOOKS["교과서/" + S.grade + "/" + x.id]; })[0]; S.pub = (withLec || l[0]).id; S.lessons = []; }
+      $("pub").innerHTML = l.map(function (x) { var has = !!BOOKS["교과서/" + S.grade + "/" + x.id]; return '<option value="' + esc(x.id) + '"' + (x.id === S.pub ? " selected" : "") + ">" + esc(x.id) + (has ? "" : " (강의 준비 중)") + "</option>"; }).join("");
+      drawLessons();
+    });
+  }
+  function drawLessons() {
+    $("lessons").innerHTML = '<span class="hint">불러오는 중…</span>';
+    loadLess().then(function (l) {
+      var B = BOOKS[bookPath()] || {};
+      $("lessons").innerHTML = l.map(function (x) {
+        var L = B[x.id] || [], c = {}; L.forEach(function (u) { c[u.t] = (c[u.t] || 0) + 1; });
+        var sub = L.length ? ["듣기", "문법", "본문"].map(function (t) { return t[0] + (c[t] || 0); }).join("·") : "강의 준비 중";
+        var on = S.lessons.indexOf(x.id) >= 0;
+        return '<label class="ck' + (on ? " on" : "") + (L.length ? "" : " dim") + '"><input type="checkbox" value="' + esc(x.id) + '"' + (on ? " checked" : "") + ">" + esc(x.id) + " <small>" + esc(sub) + "</small></label>";
+      }).join("") || '<span class="hint">과 목록이 없어요.</span>';
+      Array.prototype.forEach.call($("lessons").querySelectorAll("input"), function (i) { i.onchange = function () {
+        var v = i.value; S.lessons = S.lessons.filter(function (x) { return x !== v; }); if (i.checked) S.lessons.push(v);
+        S.lessons.sort(function (a, b) { return lessonNo(a) - lessonNo(b); }); drawLessons(); recalc();
+      }; });
+      recalc();
+    });
+  }
+  function drawTypes() {
+    $("types").innerHTML = TYPES.map(function (t) { var on = S.types.indexOf(t) >= 0; return '<label class="ck' + (on ? " on" : "") + '"><input type="checkbox" value="' + t + '"' + (on ? " checked" : "") + ">" + t + "</label>"; }).join("");
+    Array.prototype.forEach.call($("types").querySelectorAll("input"), function (i) { i.onchange = function () { S.types = TYPES.filter(function (t) { return t === i.value ? i.checked : S.types.indexOf(t) >= 0; }); drawTypes(); recalc(); }; });
+  }
+  function drawExtras() {
+    $("extras").innerHTML = S.extras.map(function (x, i) { return '<div class="row" style="margin:3px 0"><input data-ex="' + i + '" data-k="n" value="' + esc(x.n) + '" placeholder="예: 부교재 7과 문제 풀이" style="flex:1;min-width:160px"><input class="n" type="number" min="5" max="400" data-ex="' + i + '" data-k="m" value="' + (x.m || 30) + '">분 <select data-ex="' + i + '" data-k="l"><option value="">맨 뒤</option>' + S.lessons.map(function (l) { return "<option" + (x.l === l ? " selected" : "") + ">" + esc(l) + "</option>"; }).join("") + '</select><button class="sub sm" data-exdel="' + i + '">✕</button></div>'; }).join("");
+    Array.prototype.forEach.call($("extras").querySelectorAll("[data-ex]"), function (el) { el.oninput = el.onchange = function () { var x = S.extras[+el.getAttribute("data-ex")], k = el.getAttribute("data-k"); x[k] = k === "m" ? Math.max(5, +el.value || 30) : el.value; recalc(); }; });
+    Array.prototype.forEach.call($("extras").querySelectorAll("[data-exdel]"), function (b) { b.onclick = function () { S.extras.splice(+b.getAttribute("data-exdel"), 1); drawExtras(); recalc(); }; });
+  }
+  function drawOffs() {
+    $("offs").innerHTML = S.off.slice().sort().map(function (d) { return "<span>" + md(d) + ' <button data-off="' + d + '">✕</button></span>'; }).join("");
+    Array.prototype.forEach.call($("offs").querySelectorAll("[data-off]"), function (b) { b.onclick = function () { var d = b.getAttribute("data-off"); S.off = S.off.filter(function (x) { return x !== d; }); drawOffs(); recalc(); }; });
+  }
+  function drawFreqs() {
+    $("freqs").innerHTML = [2, 3, 4].map(function (f) { return '<div class="frow"><b>주' + f + '회</b><span class="days">' + [1, 2, 3, 4, 5, 6].map(function (d) { return '<button data-f="' + f + '" data-d="' + d + '" class="' + (S.days[f].indexOf(d) >= 0 ? "on" : "") + '">' + DN[d] + "</button>"; }).join("") + '</span><span class="hint" id="fh' + f + '"></span></div>'; }).join("");
+    Array.prototype.forEach.call($("freqs").querySelectorAll("[data-f]"), function (b) { b.onclick = function () {
+      var f = +b.getAttribute("data-f"), d = +b.getAttribute("data-d"), a = S.days[f], i = a.indexOf(d);
+      if (i >= 0) a.splice(i, 1); else a.push(d); a.sort(); drawFreqs(); recalc();
+    }; });
+    [2, 3, 4].forEach(function (f) { var n = S.days[f].length; $("fh" + f).textContent = n !== f ? "⚠️ " + n + "개 요일을 골랐어요" : ""; });
+  }
+  function drawCfg() {
+    var c = S.cfg; $("cLen").value = c.len; $("cOpen").value = c.open; $("cPd").value = c.pd; $("cLv").value = c.lv; $("cOrder").value = c.order;
+    $("cfgRows").innerHTML = TYPES.map(function (t) { return "<tr><td><span class='ty " + t + "'>" + t + "</span></td><td><input class='n' type='number' min='0' max='300' data-c='note' data-t='" + t + "' value='" + c.note[t] + "'>%</td><td><input class='n' type='number' min='0' max='30' data-c='cert' data-t='" + t + "' value='" + c.cert[t] + "'>분</td><td><input class='n' type='number' min='0' max='60' data-c='sum' data-t='" + t + "' value='" + c.sum[t] + "'>분</td><td><input class='n' type='number' min='0' max='20' data-c='est0' data-t='" + t + "' value='" + c.est[t][0] + "'>개 × <input class='n' type='number' min='1' max='90' data-c='est1' data-t='" + t + "' value='" + c.est[t][1] + "'>분</td></tr>"; }).join("");
+    Array.prototype.forEach.call($("cfgRows").querySelectorAll("input"), function (i) { i.oninput = function () { var k = i.getAttribute("data-c"), t = i.getAttribute("data-t"), v = Math.max(0, +i.value || 0); if (k === "est0") c.est[t][0] = v; else if (k === "est1") c.est[t][1] = Math.max(1, v); else c[k][t] = v; recalc(); }; });
+  }
+  ["cLen", "cOpen", "cPd"].forEach(function (id) { $(id).oninput = function () { S.cfg[{ cLen: "len", cOpen: "open", cPd: "pd" }[id]] = Math.max(0, +this.value || 0); recalc(); }; });
+  $("cLv").onchange = function () { S.cfg.lv = this.value; recalc(); }; $("cOrder").onchange = function () { S.cfg.order = this.value; recalc(); };
+  $("cReset").onclick = function () { S.cfg = clone(DEF_CFG); drawCfg(); recalc(); };
+  $("label").oninput = function () { S.label = this.value; recalc(); };
+  $("grade").onchange = function () { S.grade = this.value; S.pub = ""; S.lessons = []; drawPubs(); };
+  $("pub").onchange = function () { S.pub = this.value; S.lessons = []; drawLessons(); };
+  $("exam").onchange = function () { var old = S.exam; S.exam = this.value; if (!S.start || S.start === addD(old, -21) || S.start >= S.exam) { S.start = addD(S.exam, -21); if (S.start < kst()) S.start = kst(); $("start").value = S.start; } recalc(); };
+  $("start").onchange = function () { S.start = this.value; recalc(); };
+  $("start3").onclick = function () { if (!S.exam) return; S.start = addD(S.exam, -21); $("start").value = S.start; recalc(); };
+  $("offAdd").onclick = function () { var d = $("offIn").value; if (d && S.off.indexOf(d) < 0) { S.off.push(d); drawOffs(); recalc(); } };
+  $("addEx").onclick = function () { S.extras.push({ n: "", m: 30, l: "" }); drawExtras(); };
+
+  // ---------- 계산 ----------
+  function itemTime(ty, run) {
+    var c = S.cfg, lv = +c.lv || 1; if (ty === "추가") return run;
+    return run + (run * (c.note[ty] || 0) / 100 + (c.cert[ty] || 0) + (c.sum[ty] || 0)) * lv;
+  }
+  function cleanName(n) { // 「중1 2학기 기말대비 중1 동아(윤) 8과 본문1」 → 「본문1」, 「A-2 — A-2」 → 「A-2」
+    n = String(n || "");
+    var m = n.match(/^(.{0,40}?\d+과)\s*[-–:]?\s*(.+)$/); if (m && /중\s?\d|고\s?\d/.test(m[1])) n = m[2];
+    var parts = n.split(/\s+—\s+/), keep = [parts[0]];
+    parts.slice(1).forEach(function (p) { if (!keep.some(function (k) { return k.indexOf(p) >= 0; })) keep.push(p); });
+    return keep.join(" — ").trim() || String(n);
+  }
+  function buildItems() {
+    var out = [], order = S.cfg.order.split(",").concat(["어휘"]);
+    S.lessons.forEach(function (L) {
+      var all = lecOf(L);
+      order.forEach(function (ty) {
+        if (S.types.indexOf(ty) < 0) return;
+        var list = all.filter(function (u) { return u.t === ty; });
+        if (ty === "본문" && list.some(function (u) { return !/full|전체/.test(u.f + u.n); })) list = list.filter(function (u) { return !/full|전체/.test(u.f + u.n); });
+        if (list.length) list.forEach(function (u, i) {
+          var key = u.id, run = (u.s || 0) / 60 || S.cfg.est[ty][1];
+          out.push({ key: key, L: L, ty: ty, i: i + 1, n: cleanName(u.n), run: run, t: itemTime(ty, run), id: u.id, url: "/" + bookPath() + "/" + L + "/" + ty + "/" + u.f, skip: !!S.skip[key] });
+        });
+        else { var e = S.cfg.est[ty]; for (var k = 1; k <= e[0]; k++) out.push({ key: L + ty + k, L: L, ty: ty, i: k, n: L + " " + ty + " " + k + " (강의 준비 중 · 예상)", run: e[1], t: itemTime(ty, e[1]), est: true, skip: !!S.skip[L + ty + k] }); }
+      });
+      S.extras.forEach(function (x, i) { if (x.l === L && x.n) out.push({ key: "x" + i, L: L, ty: "추가", n: x.n, run: x.m, t: x.m, skip: false }); });
+    });
+    S.extras.forEach(function (x, i) { if (!x.l && x.n) out.push({ key: "x" + i, L: "", ty: "추가", n: x.n, run: x.m, t: x.m, skip: false }); });
+    return out;
+  }
+  function datesFor(f) {
+    var out = []; if (!S.exam || !S.start || S.start >= S.exam) return out;
+    for (var d = S.start; d < S.exam; d = addD(d, 1)) if (S.days[f].indexOf(dow(d)) >= 0 && S.off.indexOf(d) < 0) out.push(d);
+    return out;
+  }
+  function practiceTpl(k) { // 마지막 주 실전 회차 내용
+    var Ls = S.lessons.slice(), out = [];
+    if (k <= 0) return out;
+    var lab = function (a) { return a.join("·"); };
+    if (!Ls.length) Ls = ["전 범위"];
+    if (k === 1) return [["📖 본문테스트 (" + lab(Ls) + ") + 📝 동형모의고사", "본문 빈칸·어법·배열 테스트 후 바로 동형 1회 · 오답 정리"]];
+    if (k === 2) return [["📖 본문테스트 (" + lab(Ls) + ") + 오답 정리", "본문 어법·어휘·배열·서술형 · 틀린 문장 다시 쓰기"], ["📝 동형모의고사 + 해설", "실제 시험처럼 시간 재고 풀기 · 오답노트"]];
+    var bt = Math.min(Ls.length, k - 1), groups = [];
+    for (var g = 0; g < bt; g++) groups.push([]);
+    Ls.forEach(function (L, i) { groups[Math.min(bt - 1, Math.floor(i * bt / Ls.length))].push(L); });
+    groups.forEach(function (gp) { out.push(["📖 " + lab(gp) + " 본문테스트 + 오답 정리", "본문 어법·어휘 고르기·배열·내용 일치 · 틀린 문장 다시 쓰기"]); });
+    var D1 = ["📝 동형모의고사 1회 + 해설", "실제 시험처럼 시간 재고 풀기 · 오답노트"], SW = ["✍️ 서술형·어법 집중", "조건 영작·어법 고치기·요약문 완성"], D2 = ["📝 동형모의고사 2회 + 해설", "1회에서 틀린 유형 다시 확인"], FN = ["🔁 최종 점검", "오답노트·본문 암기·단어 최종 확인"];
+    var left = k - out.length, pick = left >= 4 ? [SW, D1, D2, FN] : left === 3 ? [SW, D1, ["📝 동형모의고사 2회 + 최종 점검", "틀린 유형 다시 확인 · 오답노트·본문 암기 최종 확인"]] : left === 2 ? [D1, ["📝 동형모의고사 2회 + 최종 점검", "틀린 유형 다시 확인 · 오답노트·본문 암기 최종 확인"]] : [["📝 동형모의고사 + 최종 점검", "실제 시험처럼 시간 재고 풀기 · 오답노트·본문 암기 확인"]];
+    out = out.concat(pick);
+    while (out.length < k) out.push(["🔁 오답 재시험 · 취약 부분 보충", "틀린 문제 다시 풀기"]);
+    return out.slice(0, k);
+  }
+  // 회차 채우기: ① 강의를 자르지 않고 앞에서부터 → ② 모자라면 회차 경계에서 강의를 나눠 「이어서」 → ③ 그래도 모자라면 회차마다 고르게 나누고 넘치는 부분은 그 회차 숙제
+  var MINP = 10; // 강의를 나눌 때 한 조각 최소 10분
+  function piece(it, t) { return Object.assign({}, it, { t: t, frac: t / it.t }); }
+  function packWhole(items, C) {
+    var ses = [], cur = { items: [], used: 0 };
+    items.forEach(function (it) { if (cur.items.length && cur.used + it.t > C + 0.5) { ses.push(cur); cur = { items: [], used: 0 }; } cur.items.push(piece(it, it.t)); cur.used += it.t; });
+    if (cur.items.length) ses.push(cur);
+    return ses;
+  }
+  function packSplit(items, cap) {
+    var ses = [], cur = { items: [], used: 0 };
+    var next = function () { ses.push(cur); cur = { items: [], used: 0 }; };
+    items.forEach(function (it) {
+      var r = it.t;
+      while (r > 0.01) {
+        var space = cap - cur.used;
+        if (r <= space + 0.5) { cur.items.push(piece(it, r)); cur.used += r; r = 0; }
+        else if (space >= MINP && r - space >= MINP) { cur.items.push(piece(it, space)); cur.used += space; r -= space; next(); }
+        else if (cur.items.length) next();
+        else { var t = Math.min(r, cap); cur.items.push(piece(it, t)); cur.used += t; r -= t; if (r > 0.01) next(); }
+      }
+    });
+    if (cur.items.length) ses.push(cur);
+    return ses;
+  }
+  function packBal(items, n, T) { // 회차 n개에 고르게: 경계(T/n, 2T/n, …)에 걸친 강의는 양쪽이 10분 넘으면 나눠요
+    var seg = T / n, ses = [], a = 0;
+    for (var i = 0; i < n; i++) ses.push({ items: [], used: 0 });
+    var put = function (k, it, t) { ses[k].items.push(piece(it, t)); ses[k].used += t; };
+    items.forEach(function (it) {
+      var r = it.t;
+      while (r > 0.01) {
+        var k = Math.min(n - 1, Math.floor((a + 0.001) / seg)), room = (k + 1) * seg - a;
+        if (k < n - 1 && r > room + 0.5 && room >= MINP && r - room >= MINP) { put(k, it, room); a += room; r -= room; }
+        else { put(Math.min(n - 1, Math.floor((a + r / 2) / seg)), it, r); a += r; r = 0; }
+      }
+    });
+    return ses;
+  }
+  function label(sessions) { // 나눠진 강의: (1/2) (2/2)
+    var cnt = {}, seen = {};
+    sessions.forEach(function (s) { s.items.concat(s.hw || []).forEach(function (x) { cnt[x.key] = (cnt[x.key] || 0) + 1; }); });
+    sessions.forEach(function (s) { s.items.concat(s.hw || []).forEach(function (x) { seen[x.key] = (seen[x.key] || 0) + 1; x.part = cnt[x.key] > 1 ? seen[x.key] + "/" + cnt[x.key] : ""; }); });
+  }
+  function makePlan(f) {
+    var items = buildItems().filter(function (x) { return !x.skip; }), C = Math.max(10, S.cfg.len - S.cfg.open);
+    var dates = datesFor(f), pStart = addD(S.exam, -S.cfg.pd);
+    var learn = dates.filter(function (d) { return d < pStart; }), prac = dates.filter(function (d) { return d >= pStart; });
+    var need = items.reduce(function (a, x) { return a + x.t; }, 0), run = items.reduce(function (a, x) { return a + x.run; }, 0), n = learn.length;
+    var P = { f: f, dates: dates, C: C, need: need, run: run, items: items, learn: [], prac: [], hw: 0, over: 0, spare: 0, cap: n * C, n: items.length };
+    var ses = packWhole(items, C);
+    if (ses.length > n) ses = packSplit(items, C);
+    if (ses.length <= n) { P.spare = n - ses.length; P.learn = learn.map(function (d, i) { return ses[i] ? Object.assign({ d: d, hw: [], hwT: 0 }, ses[i]) : { d: d, review: true, items: [], used: 0, hw: [], hwT: 0 }; }); }
+    else if (n) {
+      var b = packBal(items, n, need);
+      b.forEach(function (s) {
+        s.hw = []; s.hwT = 0;
+        if (s.used <= C + MINP) { P.over = Math.max(P.over, s.used - C); return; } // 10분 넘게 넘치지 않으면 수업 안에서 (조금 빠듯)
+        var keep = [], acc = 0, home = false; // 한 번 숙제로 넘어가면 그 뒤도 숙제 (순서 유지)
+        s.items.forEach(function (x) {
+          if (home || acc >= C - 0.01) { s.hw.push(x); home = true; return; }
+          if (acc + x.t <= C + 0.5) { keep.push(x); acc += x.t; return; }
+          var sp = C - acc;
+          if (x.t - sp < MINP) { keep.push(x); acc += x.t; P.over = Math.max(P.over, acc - C); return; } // 조금만 넘치면 수업 안에서
+          if (sp >= MINP) { var full = x.t / x.frac; keep.push(Object.assign({}, x, { t: sp, frac: sp / full })); s.hw.push(Object.assign({}, x, { t: x.t - sp, frac: (x.t - sp) / full })); acc = C; }
+          else s.hw.push(x);
+          home = true;
+        });
+        s.items = keep; s.used = acc; s.hwT = s.hw.reduce(function (a, x) { return a + x.t; }, 0);
+      });
+      P.learn = learn.map(function (d, i) { return Object.assign({ d: d }, b[i]); });
+      P.hw = P.learn.reduce(function (a, s) { return a + s.hwT; }, 0);
+    } else P.hw = need;
+    label(P.learn);
+    var tp = practiceTpl(prac.length); P.prac = prac.map(function (d, i) { return { d: d, t: tp[i][0], s: tp[i][1] }; });
+    P.needSes = Math.ceil(need / C * 10) / 10;
+    return P;
+  }
+
+  // ---------- 그리기 ----------
+  function lessonsText() { return S.grade + " " + S.pub + " " + S.lessons.join("·"); }
+  function groupShort(items) { // 7과 듣기1, 듣기2, 듣기3 → 7과 듣기 1~3
+    var out = [], cur = null;
+    items.forEach(function (x) {
+      if (x.ty !== "추가" && cur && cur.L === x.L && cur.ty === x.ty && !x.part && !cur.part && x.i === cur.to + 1) { cur.to = x.i; return; }
+      cur = { L: x.L, ty: x.ty, from: x.i, to: x.i, part: x.part, n: x.n, est: x.est }; out.push(cur);
+    });
+    return out.map(function (g) { return g.ty === "추가" ? g.n : (g.L ? g.L + " " : "") + g.ty + " " + (g.from === g.to ? g.from : g.from + "~" + g.to) + (g.part ? " (" + g.part + ")" : ""); }).join(", ");
+  }
+  function itemLi(x) {
+    var nm = esc(x.n) + (x.part ? " (" + x.part + ")" : "");
+    return '<li class="' + (x.est ? "est" : "") + '"><span class="ty ' + x.ty + '">' + x.ty + "</span>" + (x.L ? "<b>" + esc(x.L) + "</b> " : "") + (x.url ? '<a href="' + esc(x.url) + '" target="_blank">' + nm + "</a>" : nm) +
+      '<span class="tm">' + (x.ty === "추가" ? mins(x.t) : "강의 " + mins(x.run * (x.frac || 1)) + " → " + mins(x.t)) + "</span></li>";
+  }
+  function weekOf(d) { return Math.floor(diff(S.start, d) / 7) + 1; }
+  function sesHtml(s, no, kind) {
+    var C = PLAN.cur.C;
+    if (kind === "pr") return '<div class="ses pr"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + '</span><span>실전</span></div><ul><li style="list-style:none;margin-left:-16px"><b>' + esc(s.t) + '</b> <span class="tm">' + esc(s.s) + "</span></li></ul></div>";
+    if (s.review) return '<div class="ses rv"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + '</span><span>여유 회차</span></div><ul><li style="list-style:none;margin-left:-16px"><b>🔁 총정리 · 누적 테스트</b> <span class="tm">단어·문법·본문 빈칸 누적 테스트, 학습인증이 빠진 강의 다시 보기 (실전을 하루 일찍 시작해도 좋아요)</span></li></ul></div>';
+    var pct = Math.min(100, Math.round(s.used / C * 100));
+    return '<div class="ses"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + '</span><span class="bar" title="수업 ' + S.cfg.len + "분 중 학습 " + Math.round(s.used) + '분"><i class="' + (s.used > C + 1 ? "over" : "") + '" style="width:' + pct + '%"></i></span><span class="hint">' + (S.cfg.open ? "점검 " + S.cfg.open + "분 + " : "") + "학습 " + mins(s.used) + " / " + S.cfg.len + "분</span></div><ul>" +
+      (S.cfg.open ? '<li class="op">시작 ' + S.cfg.open + "분: 지난 내용 확인 · 단어 테스트</li>" : "") + s.items.map(itemLi).join("") + "</ul>" +
+      (s.hw && s.hw.length ? '<div class="hw"><b>🏠 다음 수업 전까지 숙제 (' + mins(s.hwT) + ")</b><ul style='padding-left:18px'>" + s.hw.map(itemLi).join("") + "</ul></div>" : "") + "</div>";
+  }
+  function statusOf(P) {
+    if (!P.dates.length) return { c: "bad", t: "수업 날짜가 없어요" };
+    if (!P.learn.length) return { c: "bad", t: "학습 회차가 없어요 (시작일을 앞당겨요)" };
+    if (P.hw > 0.5) return { c: P.hw > P.C * 1.5 ? "bad" : "warn", t: "⚠️ 수업만으로 " + mins(P.hw) + " 모자라요 → 숙제로" };
+    if (P.over > 0.5) return { c: "warn", t: "🟡 빠듯해요 · 회당 최대 " + Math.ceil(P.over) + "분 넘침" };
+    return { c: "good", t: "✅ 2주 안에 끝나요" + (P.spare ? " · 여유 " + P.spare + "회 (총정리)" : "") };
+  }
+  function recalc() {
+    saveCur();
+    var items = buildItems(), act = items.filter(function (x) { return !x.skip; });
+    if (!S.lessons.length && !S.extras.some(function (x) { return x.n; })) { $("out").innerHTML = '<p class="hint">📚 시험 범위 과를 골라 주세요.</p>'; return; }
+    if (!S.exam) { $("out").innerHTML = '<p class="hint">📅 시험일을 넣어 주세요.</p>'; return; }
+    if (S.start >= S.exam) { $("out").innerHTML = '<p class="er">시작일이 시험일보다 앞이어야 해요.</p>'; return; }
+    PLAN = { 2: makePlan(2), 3: makePlan(3), 4: makePlan(4) };
+    var rec = [2, 3, 4].filter(function (f) { return PLAN[f].learn.length && PLAN[f].hw < 0.5 && PLAN[f].over < 0.5; })[0] || [2, 3, 4].filter(function (f) { return PLAN[f].learn.length && PLAN[f].hw < 0.5; })[0];
+    var P = PLAN.cur = PLAN[S.freq], C = P.C;
+    var byTy = {}; act.forEach(function (x) { byTy[x.ty] = byTy[x.ty] || { n: 0, run: 0, t: 0 }; byTy[x.ty].n++; byTy[x.ty].run += x.run; byTy[x.ty].t += x.t; });
+    var estN = act.filter(function (x) { return x.est; }).length;
+    var h = '<div class="noprint"><h3 style="margin:0 0 8px;color:#0A5F61;font-size:16px">📊 학습량</h3><div class="sumb">' +
+      "범위 <b>" + esc(lessonsText()) + "</b> · 시험 <b>" + md(S.exam) + "</b> (시작 " + md(S.start) + ", D-" + diff(kst(), S.exam) + ")<br>" +
+      "강의 <b>" + act.length + "개</b> · 강의 시간 합 <b>" + mins(P.run) + "</b> → 받아적기·인증·정리까지 <b>" + mins(P.need) + "</b> = 80분 수업(학습 " + C + "분) <b>약 " + P.needSes + "회분</b><br>" +
+      '<span class="hint">' + Object.keys(byTy).map(function (t) { return '<span class="ty ' + t + '">' + t + "</span>" + byTy[t].n + "개 " + mins(byTy[t].run) + "→" + mins(byTy[t].t); }).join(" · ") + (estN ? " · 강의 준비 중 " + estN + "개는 예상치" : "") + "</span></div>" +
+      '<div class="fcards">' + [2, 3, 4].map(function (f) { var Q = PLAN[f], st = statusOf(Q); return '<div class="fc' + (f === S.freq ? " on" : "") + '" data-freq="' + f + '">' + (f === rec ? '<span class="rec">추천</span>' : "") + "<h4>주" + f + "회 <span class='hint'>(" + S.days[f].map(function (d) { return DN[d]; }).join("·") + ")</span></h4>" +
+        '<div class="hint">학습 <b>' + Q.learn.length + "회</b> (" + mins(Q.cap) + ") · 실전 <b>" + Q.prac.length + "회</b></div>" + '<div class="st ' + st.c + '">' + st.t + "</div></div>"; }).join("") + "</div>" +
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#0A5F61">🎬 강의별 시간 · 빼고 싶은 강의 고르기 (' + items.length + "개)</summary><div style='max-height:340px;overflow:auto;margin-top:6px'><table class='cfg'><thead><tr><th></th><th>강의</th><th>강의 시간</th><th>받아적기·인증·정리 포함</th></tr></thead><tbody>" +
+      items.map(function (x) { return "<tr><td><input type='checkbox' data-skip='" + esc(x.key) + "'" + (x.skip ? "" : " checked") + "></td><td><span class='ty " + x.ty + "'>" + x.ty + "</span>" + esc((x.L ? x.L + " " : "") + x.n) + "</td><td>" + (x.ty === "추가" ? "-" : mins(x.run)) + "</td><td><b>" + mins(x.t) + "</b></td></tr>"; }).join("") + "</tbody></table></div></details></div>";
+    // 상세
+    var st = statusOf(P), no = 0, all = P.learn.map(function (s) { return { s: s, k: "l" }; }).concat(P.prac.map(function (s) { return { s: s, k: "pr" }; }));
+    h += '<div class="phead"><h2 style="margin:0">📅 ' + esc(S.label || "시험 대비") + " 학습 계획</h2><div>" + esc(lessonsText()) + " · 시험 " + md(S.exam) + " · 주" + S.freq + "회(" + S.days[S.freq].map(function (d) { return DN[d]; }).join("·") + ") · 수업 1회 " + S.cfg.len + "분</div></div>";
+    h += '<h3 style="margin:18px 0 4px;color:#0A5F61;font-size:16px" class="noprint">📅 주' + S.freq + "회 계획 <span class='hint'>(" + st.t + ")</span></h3>";
+    if (!all.length) h += '<p class="er">이 요일로는 시작일~시험 전날 사이에 수업이 없어요.</p>';
+    var lastW = 0;
+    all.forEach(function (o) {
+      var w = weekOf(o.s.d);
+      if (w !== lastW) { var ws = addD(S.start, (w - 1) * 7), we = addD(ws, 6); if (we >= S.exam) we = addD(S.exam, -1); var isP = o.k === "pr"; h += '<div class="wkh">' + w + "주차 <span class='hint'>" + md(ws) + "~" + md(we) + '</span><span class="tag' + (isP ? " p" : "") + '">' + (isP ? "실전" : "학습") + "</span></div>"; lastW = w; }
+      no++; h += sesHtml(o.s, no, o.k === "pr" ? "pr" : "");
+    });
+    h += '<div class="ses pr" style="border-style:dashed"><div class="sh"><b class="no">D-day</b><span class="dt">' + md(S.exam) + "</span><span>🎯 시험</span></div></div>";
+    if (P.hw > 0.5) h += '<p class="hint noprint">💡 숙제를 줄이려면: 주' + (S.freq < 4 ? S.freq + 1 : 4) + "회로 늘리기 · 시작일 앞당기기 · 보강 1회(" + Math.ceil(P.hw / C) + "회분) · 「⚙️ 시간 계산 기준」에서 학생 수준 바꾸기 · 강의 빼기</p>";
+    h += '<div class="acts noprint"><button id="aPrint">🖨 인쇄 / PDF</button><button class="sub" id="aCopy">📋 카톡용 글 복사</button><button class="sub" id="aSave">💾 이 계획 저장</button><button class="sub" id="aHw">📤 회차별 인강 과제 만들기</button></div><div id="hwBox" class="noprint"></div><div class="msg" id="aMsg"></div>';
+    $("out").innerHTML = h;
+    Array.prototype.forEach.call($("out").querySelectorAll("[data-freq]"), function (el) { el.onclick = function () { S.freq = +el.getAttribute("data-freq"); recalc(); }; });
+    Array.prototype.forEach.call($("out").querySelectorAll("[data-skip]"), function (el) { el.onchange = function () { var k = el.getAttribute("data-skip"); if (el.checked) delete S.skip[k]; else S.skip[k] = 1; var op = el.closest("details").open; recalc(); var dd = $("out").querySelector("details"); if (dd && op) dd.open = true; }; });
+    $("aPrint").onclick = function () { window.print(); };
+    $("aCopy").onclick = copyText; $("aSave").onclick = savePlan; $("aHw").onclick = hwPanel;
+  }
+  function planText() {
+    var P = PLAN.cur, no = 0, lastW = 0, L = ["📅 [청명학원] " + (S.label ? S.label + " " : "") + "시험 대비 계획", "범위: " + lessonsText() + " · 시험 " + md(S.exam), "수업: 주" + S.freq + "회 (" + S.days[S.freq].map(function (d) { return DN[d]; }).join("·") + ") · 1회 " + S.cfg.len + "분"];
+    P.learn.map(function (s) { return { s: s, k: "l" }; }).concat(P.prac.map(function (s) { return { s: s, k: "pr" }; })).forEach(function (o) {
+      var w = weekOf(o.s.d); if (w !== lastW) { L.push(""); L.push("━ " + w + "주차 " + (o.k === "pr" ? "(실전)" : "(학습)") + " ━"); lastW = w; }
+      no++; var s = o.s;
+      L.push(no + "회 " + md(s.d) + " " + (o.k === "pr" ? s.t : s.review ? "🔁 총정리 · 누적 테스트" : groupShort(s.items)) + (s.hw && s.hw.length ? "\n   🏠 숙제: " + groupShort(s.hw) : ""));
+    });
+    L.push(""); L.push("🎯 " + md(S.exam) + " 시험! 화이팅 💪");
+    return L.join("\n");
+  }
+  function copyText() {
+    var t = planText();
+    var done = function () { $("aMsg").innerHTML = '<span class="ok">✓ 복사했어요. 카톡에 붙여 넣으세요.</span>'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(t); }); else fallback(t);
+    function fallback(x) { var ta = document.createElement("textarea"); ta.value = x; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { $("aMsg").innerHTML = '<span class="er">복사하지 못했어요.</span>'; } ta.remove(); }
+  }
+  // ---------- 저장 ----------
+  function savedList() { try { return JSON.parse(lsGet("cm-plans") || "[]"); } catch (e) { return []; } }
+  function drawSaved() {
+    var l = savedList();
+    $("saved").innerHTML = '<option value="">— 불러오기 (' + l.length + "개) —</option>" + l.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + " · " + esc(p.at) + "</option>"; }).join("");
+  }
+  function savePlan() {
+    var nm = prompt("계획 이름", (S.label || lessonsText()) + " · 시험 " + md(S.exam) + " · 주" + S.freq + "회"); if (!nm) return;
+    var l = savedList().filter(function (p) { return p.name !== nm; }); l.unshift({ name: nm, at: kst(), s: clone(S) }); lsSet("cm-plans", JSON.stringify(l.slice(0, 40))); drawSaved();
+    $("aMsg").innerHTML = '<span class="ok">✓ 저장했어요. 위 「💾 저장한 계획」에서 불러올 수 있어요.</span>';
+  }
+  $("saved").onchange = function () { var p = savedList()[+this.value]; if (!p) return; S = Object.assign(fresh(), clone(p.s)); S.cfg = Object.assign(clone(DEF_CFG), S.cfg); fillAll(); };
+  $("delSaved").onclick = function () { var i = $("saved").value; if (i === "") return; var l = savedList(); if (!confirm("「" + l[+i].name + "」 계획을 지울까요?")) return; l.splice(+i, 1); lsSet("cm-plans", JSON.stringify(l)); drawSaved(); };
+  // ---------- 📤 회차별 인강 과제 ----------
+  function hwPanel() {
+    var P = PLAN.cur, ses = P.learn.filter(function (s) { return !s.review && s.items.concat(s.hw || []).some(function (x) { return x.id; }); });
+    if (!ses.length) { $("hwBox").innerHTML = '<p class="er">인강 과제로 만들 강의가 없어요. (강의 준비 중인 과는 예상치라 과제로 못 만들어요)</p>'; return; }
+    $("hwBox").innerHTML = '<div style="margin-top:10px;background:#F2FAFA;border:1px dashed #9FD4D1;border-radius:12px;padding:12px">' +
+      '<b>📤 학습 ' + ses.length + '회차를 「🎬 인강 과제」로 만들어요</b><p class="hint" style="margin:4px 0 8px">회차마다 과제 하나 · 그날 공개 · 마감은 그날 밤 · <b>학습인증만 하면 완료</b>(사진 없음). 학생이 강의를 보고 인증했는지 과제 화면에서 바로 확인돼요. 🏠 숙제 강의도 그 회차 과제에 같이 들어가요.</p>' +
+      '<div class="row"><select id="hwCls"><option value="">반 고르기…</option></select><span>마감</span><input type="time" id="hwTime" value="23:00" style="width:120px"><button id="hwGo">만들기</button></div><div class="msg" id="hwMsg"></div></div>';
+    post({ action: "classes" }).then(function (j) { (j.classes || []).forEach(function (c) { var o = document.createElement("option"); o.textContent = c; $("hwCls").appendChild(o); }); });
+    $("hwGo").onclick = function () {
+      var cls = $("hwCls").value, tm = $("hwTime").value || "23:00"; if (!cls) { $("hwMsg").innerHTML = '<span class="er">반을 골라 주세요.</span>'; return; }
+      var all = P.learn.map(function (s, i) { return { s: s, no: i + 1 }; }).filter(function (o) { return ses.indexOf(o.s) >= 0; });
+      var items = all.map(function (o) { var s = o.s, its = s.items.concat(s.hw || []), ids = []; its.forEach(function (x) { if (x.id && ids.indexOf(x.id) < 0) ids.push(x.id); });
+        return { title: "[시험대비 " + o.no + "회] " + md(s.d) + " " + groupShort(s.items), cls: cls, due: s.d + "T" + tm, showFrom: s.d, desc: "🗓 " + lessonsText() + " 시험(" + md(S.exam) + ") 대비 " + o.no + "회차\n수업: " + groupShort(s.items) + (s.hw && s.hw.length ? "\n🏠 숙제: " + groupShort(s.hw) : "") + "\n강의를 보고 받아적은 뒤 학습인증까지 해요.", lec: { u: ids, np: 1 }, notify: false }; });
+      if (!confirm("「" + cls + "」 반에 인강 과제 " + items.length + "개를 만들까요?\n(" + md(all[0].s.d) + " ~ " + md(all[all.length - 1].s.d) + ")")) return;
+      var bt = this; bt.disabled = true; $("hwMsg").innerHTML = '<span class="hint">만드는 중…</span>';
+      post({ action: "t_hw_bulk", items: items }).then(function (j) {
+        bt.disabled = false;
+        if (!j.ok) { $("hwMsg").innerHTML = '<span class="er">' + esc(j.msg || "만들지 못했어요.") + "</span>"; return; }
+        $("hwMsg").innerHTML = '<span class="ok">✓ ' + j.saved + "개를 만들었어요.</span> " + (j.saved < items.length ? '<span class="er">' + (items.length - j.saved) + "개는 실패했어요.</span> " : "") + '<a href="/admin/monthly.html#hw" target="_blank">📸 과제 화면에서 보기 →</a>' + (j.warn ? '<div class="hint">' + esc(j.warn) + "</div>" : "");
+      });
+    };
+  }
+  // ---------- 시작 ----------
+  function fillAll() {
+    $("label").value = S.label || ""; $("grade").value = S.grade; $("exam").value = S.exam || ""; $("start").value = S.start || "";
+    drawTypes(); drawExtras(); drawOffs(); drawFreqs(); drawCfg(); drawSaved(); drawPubs();
+  }
+  function boot() {
+    $("loginMsg").textContent = "불러오는 중…";
+    post({ action: "t_plan_data" }).then(function (j) {
+      if (j._s === 401) { lsSet("cm-teacher-code", ""); $("loginBox").style.display = ""; $("app").style.display = "none"; $("loginMsg").textContent = j.msg || "선생님 코드를 다시 넣어 주세요."; return; }
+      if (!j.ok) { $("loginBox").style.display = ""; $("loginMsg").textContent = j.msg || "불러오지 못했어요. 잠시 뒤 다시 해 주세요."; return; }
+      lsSet("cm-teacher-code", CODE); BOOKS = j.books || {}; $("loginBox").style.display = "none"; $("app").style.display = ""; fillAll();
+    });
+  }
+  $("loginBtn").onclick = function () { CODE = $("tcode").value.trim(); if (CODE) boot(); };
+  $("tcode").onkeydown = function (e) { if (e.key === "Enter") $("loginBtn").onclick(); };
+  CODE = lsGet("cm-teacher-code"); if (CODE) boot(); else $("loginBox").style.display = "";
+})();
+</script>
+</body></html>
