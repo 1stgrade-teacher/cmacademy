@@ -887,7 +887,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   }
 
   // ---------- 📸 사진 과제 ----------
-  var HW_EDIT = null, HW_LIST = [];
+  var HW_EDIT = null, HW_LIST = [], HW_DELMSG = "";
   var hwPad = function (n) { return ("0" + n).slice(-2); };
   function hwDefaultDue() { var d = new Date(Date.now() + 9 * 3600e3 + 2 * 864e5); return d.toISOString().slice(0, 10) + "T21:00"; }
   function hwForm(h) {
@@ -960,12 +960,33 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       if (!j.ok) { $("hwList").innerHTML = '<p class="er">' + esc(j.msg || "불러오지 못했어요.") + "</p>"; return; }
       HW_LIST = j.list; if (!keepMode) $("hwMode").textContent = HW_MODE[j.mode] || "";
       if (!j.list.length) { $("hwList").innerHTML = '<p class="hint">아직 과제가 없어요. 위에서 첫 과제를 만들어 보세요.</p>'; return; }
-      $("hwList").innerHTML = '<div class="tw"><table><thead><tr><th>반</th><th>과제</th><th>마감</th><th>제출</th><th>늦게</th><th>미제출</th><th>상태</th><th></th></tr></thead><tbody>' + j.list.map(function (h, i) {
+      $("hwList").innerHTML = '<div class="row" style="margin:0 0 8px;gap:8px"><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="hwAll" style="width:18px;height:18px"> 모두 고르기</label><button class="sm warn" id="hwDelSel" disabled>🗑 고른 과제 지우기</button><span class="hint" style="margin:0">지운 과제는 노션 휴지통으로 가요(30일 안에 되살릴 수 있어요). 학생 목록·알림에서도 사라져요.</span></div><div class="msg" id="hwDelMsg" style="margin:0 0 6px">' + (HW_DELMSG || "") + "</div>" +
+        '<div class="tw"><table><thead><tr><th style="width:28px"></th><th>반</th><th>과제</th><th>마감</th><th>제출</th><th>늦게</th><th>미제출</th><th>상태</th><th></th></tr></thead><tbody>' + j.list.map(function (h, i) {
         var st = !h.active ? "숨김" : h.hidden ? "공개 전 (" + mpMd(h.show) + "부터)" : !h.past ? "진행 중" : h.done ? "마감 확인 끝" + (h.notify ? " · 알림" : "") : "마감 확인 대기";
-        return "<tr><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b>" + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button></td></tr>';
+        var mineH = DATA.me.master || !h.teacher || h.teacher === DATA.me.name;
+        return '<tr><td>' + (mineH ? '<input type="checkbox" class="hwSel" value="' + i + '" style="width:18px;height:18px">' : '<span class="hint" title="' + esc(h.teacher) + ' 선생님 과제">🔒</span>') + "</td><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b>" + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button>' + (mineH ? ' <button class="sm warn" data-hwx="' + i + '" title="이 과제 지우기">🗑</button>' : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwe]"), function (b) { b.onclick = function () { hwForm(HW_LIST[+b.getAttribute("data-hwe")]); window.scrollTo(0, 0); }; });
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwd]"), function (b) { b.onclick = function () { hwDetail(HW_LIST[+b.getAttribute("data-hwd")]); }; });
+      // 🗑 지우기 (하나 · 고른 것 한꺼번에)
+      var selN = function () { var n = $("hwList").querySelectorAll(".hwSel:checked").length; $("hwDelSel").disabled = !n; $("hwDelSel").textContent = "🗑 고른 과제 지우기" + (n ? " (" + n + "개)" : ""); };
+      var hwDel = function (list, btn) {
+        if (!list.length) return;
+        var names = list.slice(0, 6).map(function (h) { return "· " + h.cls + " " + h.title; }).join("\n") + (list.length > 6 ? "\n… 외 " + (list.length - 6) + "개" : "");
+        if (!confirm("과제 " + list.length + "개를 지울까요?\n" + names + "\n\n학생 과제 목록과 알림에서 사라지고, 노션 휴지통에서 30일 안에 되살릴 수 있어요.")) return;
+        if (btn) btn.disabled = true; $("hwDelMsg").innerHTML = '<span class="hint">지우는 중…</span>';
+        post({ action: "t_hw_del", ids: list.map(function (h) { return h.id; }) }).then(function (r) {
+          if (btn) btn.disabled = false;
+          if (!r.ok) { $("hwDelMsg").innerHTML = '<span class="er">' + esc(r.msg || "지우지 못했어요.") + "</span>"; return; }
+          if (HW_EDIT && list.some(function (h) { return h.id === HW_EDIT.id; })) hwForm(null);
+          HW_DELMSG = '<span class="ok">✓ ' + r.deleted + "개를 지웠어요.</span>" + (r.denied && r.denied.length ? ' <span class="er">다른 선생님 과제라 못 지운 것: ' + esc(r.denied.join(", ")) + "</span>" : "") + (r.failed ? ' <span class="er">' + r.failed + "개는 실패했어요.</span>" : "");
+          hwLoad(true); setTimeout(function () { HW_DELMSG = ""; }, 3000);
+        });
+      };
+      Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwx]"), function (b) { b.onclick = function () { hwDel([HW_LIST[+b.getAttribute("data-hwx")]], b); }; });
+      Array.prototype.forEach.call($("hwList").querySelectorAll(".hwSel"), function (c) { c.onchange = selN; });
+      $("hwAll").onchange = function () { var on = this.checked; Array.prototype.forEach.call($("hwList").querySelectorAll(".hwSel"), function (c) { c.checked = on; }); selN(); };
+      $("hwDelSel").onclick = function () { hwDel(Array.prototype.map.call($("hwList").querySelectorAll(".hwSel:checked"), function (c) { return HW_LIST[+c.value]; }), this); };
     });
   }
   // ---------- 💬 학부모 상담 ----------
