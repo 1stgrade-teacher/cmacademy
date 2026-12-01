@@ -454,14 +454,36 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     if (!ses.length) { $("hwBox").innerHTML = '<p class="er">인강 과제로 만들 강의가 없어요. (강의 준비 중인 과는 예상치라 과제로 못 만들어요)</p>'; return; }
     $("hwBox").innerHTML = '<div style="margin-top:10px;background:#F2FAFA;border:1px dashed #9FD4D1;border-radius:12px;padding:12px">' +
       '<b>📤 학습 ' + ses.length + '회차를 「🎬 인강 과제」로 만들어요</b><p class="hint" style="margin:4px 0 8px">회차마다 과제 하나 · 그날 공개 · 마감은 그날 밤 · <b>학습인증만 하면 완료</b>(사진 없음). 학생이 강의를 보고 인증했는지 과제 화면에서 바로 확인돼요. 🏠 숙제 강의도 그 회차 과제에 같이 들어가요.</p>' +
-      '<div class="row"><select id="hwCls"><option value="">반 고르기…</option></select><span>마감</span><input type="time" id="hwTime" value="23:00" style="width:120px"><button id="hwGo">만들기</button></div><div class="msg" id="hwMsg"></div></div>';
-    post({ action: "classes" }).then(function (j) { (j.classes || []).forEach(function (c) { var o = document.createElement("option"); o.textContent = c; $("hwCls").appendChild(o); }); });
+      '<div class="row"><select id="hwCls"><option value="">반 고르기…</option></select><span>마감</span><input type="time" id="hwTime" value="23:00" style="width:120px"></div>' +
+      '<div class="row" style="margin-top:8px"><b style="font-size:14px">받을 학생</b><label class="ck on" id="tgAllL"><input type="radio" name="tg" value="" checked>반 전체</label><label class="ck" id="tgSomeL"><input type="radio" name="tg" value="some">👤 고른 학생만 (개별 과제)</label></div>' +
+      '<div id="tgBox" style="display:none;margin-top:6px"><div class="hint" style="margin-bottom:4px">교과서·교재가 같은 학생만 골라요. 고른 학생에게만 보이고, 나머지 학생 과제 목록에는 안 나와요. (최대 25명)</div><div class="chips" id="tgList"><span class="hint">반을 먼저 골라 주세요.</span></div><div class="hint" id="tgN" style="margin-top:4px"></div></div>' +
+      '<div class="row" style="margin-top:8px"><button id="hwGo">만들기</button></div><div class="msg" id="hwMsg"></div></div>';
+    post({ action: "classes" }).then(function (j) { (j.classes || []).forEach(function (c) { var o = document.createElement("option"); o.textContent = c; $("hwCls").appendChild(o); }); if (S.hwCls) { $("hwCls").value = S.hwCls; $("hwCls").onchange(); } });
+    var tgMode = function () { return (document.querySelector('input[name="tg"]:checked') || {}).value || ""; };
+    var tgCount = function () { var n = $("tgList").querySelectorAll("input:checked").length; $("tgN").innerHTML = n ? "<b>" + n + "명</b> 골랐어요" + (n > 25 ? ' <span class="er">25명까지만 돼요</span>' : "") : '<span class="er">학생을 골라 주세요</span>'; };
+    var tgLoad = function () {
+      var c = $("hwCls").value; if (!c || tgMode() !== "some") return;
+      $("tgList").innerHTML = '<span class="hint">명단 불러오는 중…</span>';
+      post({ action: "t_students", cls: c }).then(function (j) {
+        if (!j.ok) { $("tgList").innerHTML = '<span class="er">' + esc(j.msg || "명단을 불러오지 못했어요.") + "</span>"; return; }
+        var pre = (S.hwTg || []).concat((j.students || []).filter(function (st) { return S.label && S.label.indexOf(st.name) >= 0; }).map(function (st) { return String(st.id).replace(/-/g, ""); }));
+        $("tgList").innerHTML = (j.students || []).map(function (st) { var id = String(st.id).replace(/-/g, ""), on = pre.indexOf(id) >= 0; return '<label class="ck' + (on ? " on" : "") + '"><input type="checkbox" value="' + esc(id) + '"' + (on ? " checked" : "") + ">" + esc(st.name) + (st.school ? " <small>" + esc(st.school) + "</small>" : "") + "</label>"; }).join("") || '<span class="hint">이 반에 학생이 없어요.</span>';
+        Array.prototype.forEach.call($("tgList").querySelectorAll("input"), function (x) { x.onchange = function () { x.parentNode.classList.toggle("on", x.checked); S.hwTg = Array.prototype.map.call($("tgList").querySelectorAll("input:checked"), function (y) { return y.value; }); saveCur(); tgCount(); }; });
+        tgCount();
+      });
+    };
+    $("hwCls").onchange = function () { if (S.hwCls !== this.value) S.hwTg = []; S.hwCls = this.value; saveCur(); tgLoad(); };
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="tg"]'), function (r) { r.onchange = function () { $("tgAllL").classList.toggle("on", tgMode() === ""); $("tgSomeL").classList.toggle("on", tgMode() === "some"); $("tgBox").style.display = tgMode() === "some" ? "" : "none"; tgLoad(); }; });
     $("hwGo").onclick = function () {
       var cls = $("hwCls").value, tm = $("hwTime").value || "23:00"; if (!cls) { $("hwMsg").innerHTML = '<span class="er">반을 골라 주세요.</span>'; return; }
+      var tg = tgMode() === "some" ? Array.prototype.map.call($("tgList").querySelectorAll("input:checked"), function (x) { return x.value; }) : [];
+      var tgNames = tgMode() === "some" ? Array.prototype.map.call($("tgList").querySelectorAll("input:checked"), function (x) { return x.parentNode.childNodes[1].textContent.trim(); }) : [];
+      if (tgMode() === "some" && !tg.length) { $("hwMsg").innerHTML = '<span class="er">과제를 받을 학생을 골라 주세요.</span>'; return; }
+      if (tg.length > 25) { $("hwMsg").innerHTML = '<span class="er">한 번에 25명까지 고를 수 있어요.</span>'; return; }
       var all = P.learn.map(function (s, i) { return { s: s, no: i + 1 }; }).filter(function (o) { return ses.indexOf(o.s) >= 0; });
       var items = all.map(function (o) { var s = o.s, its = s.items.concat(s.hw || []), ids = []; its.forEach(function (x) { if (x.id && ids.indexOf(x.id) < 0) ids.push(x.id); });
-        return { title: "[시험대비 " + o.no + "회] " + md(s.d) + " " + groupShort(s.items), cls: cls, due: s.d + "T" + tm, showFrom: s.d, desc: "🗓 " + lessonsText() + " 시험(" + md(S.exam) + ") 대비 " + o.no + "회차\n수업: " + groupShort(s.items) + (s.hw && s.hw.length ? "\n🏠 숙제: " + groupShort(s.hw) : "") + "\n강의를 보고 받아적은 뒤 학습인증까지 해요.", lec: { u: ids, np: 1 }, notify: false }; });
-      if (!confirm("「" + cls + "」 반에 인강 과제 " + items.length + "개를 만들까요?\n(" + md(all[0].s.d) + " ~ " + md(all[all.length - 1].s.d) + ")")) return;
+        return { title: "[시험대비" + (tg.length && tgNames.length <= 2 ? " · " + tgNames.join("·") : "") + " " + o.no + "회] " + md(s.d) + " " + groupShort(s.items), cls: cls, due: s.d + "T" + tm, showFrom: s.d, desc: "🗓 " + lessonsText() + " 시험(" + md(S.exam) + ") 대비 " + o.no + "회차\n수업: " + groupShort(s.items) + (s.hw && s.hw.length ? "\n🏠 숙제: " + groupShort(s.hw) : "") + "\n강의를 보고 받아적은 뒤 학습인증까지 해요.", lec: { u: ids, np: 1 }, targets: tg, notify: false }; });
+      if (!confirm("「" + cls + "」 반 " + (tg.length ? "👤 " + tgNames.join(", ") + " 학생에게만" : "전체에") + " 인강 과제 " + items.length + "개를 만들까요?\n(" + md(all[0].s.d) + " ~ " + md(all[all.length - 1].s.d) + ")")) return;
       var bt = this; bt.disabled = true; $("hwMsg").innerHTML = '<span class="hint">만드는 중…</span>';
       post({ action: "t_hw_bulk", items: items }).then(function (j) {
         bt.disabled = false;
