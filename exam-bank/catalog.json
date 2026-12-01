@@ -1,5 +1,5 @@
 {
- "built": "2026-11-30T05:40:04.317Z",
+ "built": "2026-12-01T05:34:20.546Z",
  "books": [
   {
    "id": "b3f6961d3",
@@ -4617,7 +4617,7 @@
    "grade": "중등",
    "name": "플러스구문 Buildup",
    "path": "구문/plus-syntax-buildup",
-   "n": 34,
+   "n": 99,
    "chapters": [
     {
      "key": "_",
@@ -4635,7 +4635,7 @@
        "name": "플러스구문 Build-up UNIT 02 — Syntax",
        "n": 11,
        "lv": 1.7,
-       "sec": 1508
+       "sec": 1310
       },
       {
        "id": "u62d06ab6",
@@ -4643,6 +4643,48 @@
        "n": 13,
        "lv": 1.7,
        "sec": -1489
+      },
+      {
+       "id": "ub5c6bb50",
+       "name": "플러스구문 Build-up UNIT 26 — Syntax",
+       "n": 11,
+       "lv": 1.6,
+       "sec": 961
+      },
+      {
+       "id": "u56fb3ee3",
+       "name": "플러스구문 Build-up UNIT 27 — Syntax",
+       "n": 11,
+       "lv": 1.8,
+       "sec": 1107
+      },
+      {
+       "id": "ue8520b8e",
+       "name": "플러스구문 Build-up UNIT 28 — Syntax",
+       "n": 11,
+       "lv": 1.7,
+       "sec": 1162
+      },
+      {
+       "id": "u7591dac0",
+       "name": "플러스구문 Build-up UNIT 29 — Syntax",
+       "n": 11,
+       "lv": 1.8,
+       "sec": 981
+      },
+      {
+       "id": "u5b90c7da",
+       "name": "플러스구문 Build-up UNIT 30 — Syntax",
+       "n": 11,
+       "lv": 1.6,
+       "sec": 1148
+      },
+      {
+       "id": "u64dba677",
+       "name": "플러스구문 Build-up UNIT 31 — Syntax",
+       "n": 10,
+       "lv": 1.9,
+       "sec": 1101
       }
      ]
     }
@@ -8801,31 +8843,38 @@
       },
       {
        "id": "u4f14b8f9",
-       "name": "본문 · 중1 동아(윤) 6과 본문1",
+       "name": "본문 · 중1 동아윤 6과 Join the Zero-Waste Challenge 본문1 — AI 강의",
        "n": 0,
        "lv": null,
-       "sec": 653
+       "sec": 621
       },
       {
        "id": "u271c8df7",
-       "name": "본문 · 중1 동아(윤) 6과 본문2",
+       "name": "본문 · 중1 동아윤 6과 Join the Zero-Waste Challenge 본문2 — AI 강의",
        "n": 0,
        "lv": null,
-       "sec": 591
+       "sec": 537
       },
       {
        "id": "uda910fca",
-       "name": "본문 · 중1 동아(윤) 6과 본문3",
+       "name": "본문 · 중1 동아윤 6과 Join the Zero-Waste Challenge 본문3 — AI 강의",
        "n": 0,
        "lv": null,
-       "sec": 568
+       "sec": 554
       },
       {
        "id": "ub0eddb28",
-       "name": "본문 · 중1 동아(윤) 6과 본문4",
+       "name": "본문 · 중1 동아윤 6과 Join the Zero-Waste Challenge 본문4 — AI 강의",
        "n": 0,
        "lv": null,
-       "sec": 517
+       "sec": 466
+      },
+      {
+       "id": "u42b1b866",
+       "name": "본문 · 중1 2학기 기말대비 중1 동아(윤) 6과 본문",
+       "n": 0,
+       "lv": null,
+       "sec": 1635
       }
      ]
     },
