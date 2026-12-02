@@ -1,1 +1,4 @@
 tools/node_modules/
+
+# 강의 오디오는 Cloudflare R2(cm-audio)에서 서비스. 로컬 원본만 보관
+구문/plus-syntax-buildup/chapter*/unit*_audio/

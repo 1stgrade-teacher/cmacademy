@@ -3,7 +3,7 @@
   "short_name": "청명학원",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#efe9dd",
+  "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
     {
