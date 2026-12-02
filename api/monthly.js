@@ -1898,6 +1898,7 @@ module.exports = async function handler(req, res) {
       await loadCustom(true);
       return send(fail ? 502 : 200, { ok: !fail, books: gameBooks(true), msg: fail ? "일부를 바꾸지 못했어요. 노션 📚 직접 올린 문항에 '게임 숨김' 칸이 있는지 확인해 주세요." : "", debug: fail ? lastErr : undefined });
     }
+    if (act === "t_hw_titles") { const cls = clip(b.cls, 40); if (!cls) return send(400, { ok: false, msg: "반을 골라 주세요." }); const l = await HW().teacherTitles(cls); return l ? send(200, { ok: true, list: l }) : send(502, { ok: false, msg: "과제 목록을 읽지 못했어요." }); }
     if (act === "t_hw_list") { const l = await HW().teacherList(clip(b.cls, 40)); return l ? send(200, { ok: true, list: l, mode: require("./_notify.js").mode() }) : send(502, { error: "notion", msg: "과제 목록을 읽지 못했어요. 🩺 점검을 눌러 보세요.", debug: lastErr }); }
     if (act === "t_hw_save") { const r = await HW().teacherSave(me, b.hw || {}); return r.status === 200 ? send(200, { ok: true, hw: r.hw, warn: r.warn }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
     if (act === "t_dict_preview") { const r = HW().dictPreview(clip(b.u, 40), b.r); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
@@ -1962,6 +1963,7 @@ module.exports = async function handler(req, res) {
     if (act === "t_sched_save") { const r = await SC().save(me && me.name, b.items); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg, debug: r.debug, failed: r.failed }); }
     if (act === "t_sched_del") { const r = await SC().del(b.ids); return send(200, { ok: true, removed: r.removed }); }
     if (act === "t_hw_month") { const r = await HW().teacherMonth(clip(b.cls, 40), String(b.ym || "")); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
+    if (act === "t_hw_del") { const r = await HW().teacherDelete(me, b.ids || b.id); return send(r.status, Object.assign({ ok: r.status === 200 }, r, { status: undefined })); }
     if (act === "t_hw_bulk") { const r = await HW().teacherBulk(me, b.items); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
     if (act === "t_hw_detail") { const r = await HW().teacherDetail(clip(b.id, 60)); return r ? send(200, Object.assign({ ok: true }, r)) : send(404, { error: "nf", msg: "과제를 찾지 못했어요." }); }
     if (act === "t_hw_check") { const r = await HW().cron({ only: clip(b.id, 60) || undefined }); return send(200, r); }
@@ -2169,6 +2171,22 @@ module.exports = async function handler(req, res) {
       if (!pg) return send(502, { error: "notion", msg: "저장하지 못했어요. 문항이 너무 많으면 나눠서 올려 주세요.", debug: lastErr });
       await loadCustom(true);
       return send(200, { ok: true, uid, n: all.length, added: qs.length, skipped: bad, url: pg.url, catalog: allBooks(), vocab: vocabWords ? { words: vocabWords.length, types: V.typeCounts(all) } : undefined });
+    }
+    if (act === "t_unit_del") { // 🗑 올린 자료 빼기: 노션 휴지통으로 (30일 안에 되살릴 수 있어요) · 올린 선생님이나 관리자만
+      const uids = [...new Set((Array.isArray(b.uids) ? b.uids : []).map((x) => String(x)).filter((x) => /^x[0-9a-f]{8,}$/.test(x)))].slice(0, 200);
+      if (!uids.length) return send(400, { error: "input", msg: "뺄 자료를 골라 주세요." });
+      const out = { deleted: 0, denied: [], failed: 0 };
+      for (const uid of uids) {
+        const found = await queryAll(CUSTOM_DB(), { filter: { property: "과ID", rich_text: { equals: uid } } }, 1);
+        if (!found || !found.length) { out.failed++; continue; }
+        for (const p of found) {
+          const by = P.sel(p, "올린 선생님");
+          if (!me.master && by && by !== me.name) { out.denied.push(P.title(p, "과") + " (" + by + ")"); continue; }
+          if (await notion("pages/" + normId(p.id), "PATCH", { archived: true }, 2)) out.deleted++; else out.failed++;
+        }
+      }
+      await loadCustom(true);
+      return send(200, Object.assign({ ok: true, catalog: allBooks() }, out));
     }
     if (act === "t_drive_list") { // 📂 드라이브 문제은행 폴더 목록 + 이미 가져온 파일 표시
       if (!drive.configured()) return send(200, { ok: false, setup: true, msg: "드라이브가 아직 연결되지 않았어요. (Vercel에 GOOGLE_SERVICE_ACCOUNT, DRIVE_FOLDER_ID 필요)" });

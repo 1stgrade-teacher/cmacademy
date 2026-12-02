@@ -167,6 +167,11 @@ module.exports = function (ctx) {
   }
 
   // ---------- 선생님 ----------
+  // 이 반 과제 이름·마감 (날짜 거르지 않고) — 🗓 플래너가 같은 과제를 두 번 만들지 않게
+  async function teacherTitles(cls) {
+    const rows = await queryAll(HW_DB(), { filter: { property: "반", rich_text: { equals: cls } } }, 4);
+    return rows ? rows.map(readHw).map((h) => ({ id: h.id, title: h.title, due: h.due || "" })) : null;
+  }
   async function teacherList(cls) {
     const f = cls ? { filter: { property: "반", rich_text: { equals: cls } } } : {};
     const rows = await queryAll(HW_DB(), Object.assign(f, { sorts: [{ property: "마감", direction: "descending" }] }), 2);
@@ -312,6 +317,10 @@ module.exports = function (ctx) {
     const lecOf = (x) => { const ids = [...new Set((x && x.lec && Array.isArray(x.lec.u) ? x.lec.u : []).map((v) => clip(v, 40)).filter((v) => lecInfo && lecInfo(v)))].slice(0, 40); return ids.length ? JSON.stringify(x.lec.np ? { u: ids, np: 1 } : { u: ids }) : ""; };
     const wantLec = items.some((x) => lecOf(x)), canLec = wantLec ? await ensureProp(HW_DB(), LKEY, { rich_text: {} }) : false;
     if (wantLec && !canLec) return { status: 502, msg: "노션 📸 과제 DB에 「인강」 칸을 만들지 못했어요." };
+    // 👤 대상 학생(개별 과제): 같은 반이라도 교과서·교재가 다른 학생에게만
+    const tgOf = (x) => (Array.isArray(x && x.targets) ? x.targets : []).map((v) => normId(String(v))).filter((v) => /^[0-9a-f]{32}$/.test(v)).slice(0, 25);
+    const wantTg = items.some((x) => tgOf(x).length), canTg = wantTg ? await ensureProp(HW_DB(), TKEY, { relation: { database_id: uuid(STUDENT_DB()), single_property: {} } }) : false;
+    if (wantTg && !canTg) return { status: 502, msg: "노션 📸 과제 DB에 「대상 학생」 칸을 만들지 못했어요." };
     const out = new Array(items.length);
     for (let s = 0; s < items.length; s += 5) {
       await Promise.all(items.slice(s, s + 5).map(async (x, k) => {
@@ -319,6 +328,7 @@ module.exports = function (ctx) {
         props["만든 선생님"] = { rich_text: rt(me.name) }; props["알림 처리"] = { checkbox: false };
         if (canShow && isDay(x.showFrom)) props["공개일"] = { date: { start: x.showFrom } };
         if (canLec && lecOf(x)) props[LKEY] = { rich_text: rt(lecOf(x)) };
+        if (canTg && tgOf(x).length) props[TKEY] = { relation: tgOf(x).map((v) => ({ id: uuid(v) })) };
         const pg = await notion("pages", "POST", { parent: { database_id: HW_DB() }, properties: props });
         out[s + k] = pg ? { ok: true, hw: readHw(pg) } : { ok: false, msg: (getLastErr() || {}).msg || "저장 실패" };
       }));
@@ -441,5 +451,20 @@ module.exports = function (ctx) {
     return { ok: true, checked: due.length, mode: N.mode(), report };
   }
 
-  return { studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherSave, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw } };
+  // 🗑 과제 지우기: 노션 휴지통으로 (30일 안에 되살릴 수 있어요) · 만든 선생님이나 관리자만
+  async function teacherDelete(me, ids) {
+    ids = [...new Set((Array.isArray(ids) ? ids : [ids]).map((x) => normId(String(x || ""))).filter((x) => /^[0-9a-f]{32}$/.test(x)))].slice(0, 100);
+    if (!ids.length) return { status: 400, msg: "지울 과제를 골라 주세요." };
+    const out = { deleted: 0, denied: [], failed: 0 };
+    for (const id of ids) {
+      const p = await notion("pages/" + uuid(id), "GET", null, 2);
+      if (!p || p.archived || normId(p.parent && p.parent.database_id) !== normId(HW_DB())) { out.failed++; continue; }
+      const h = readHw(p);
+      if (!me.master && h.teacher && h.teacher !== me.name) { out.denied.push(h.title + " (" + h.teacher + ")"); continue; }
+      const r = await notion("pages/" + uuid(id), "PATCH", { archived: true }, 2);
+      if (r) out.deleted++; else out.failed++;
+    }
+    return Object.assign({ status: 200 }, out);
+  }
+  return { studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherTitles, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw } };
 };
