@@ -167,6 +167,11 @@ module.exports = function (ctx) {
   }
 
   // ---------- 선생님 ----------
+  // 이 반 과제 이름·마감 (날짜 거르지 않고) — 🗓 플래너가 같은 과제를 두 번 만들지 않게
+  async function teacherTitles(cls) {
+    const rows = await queryAll(HW_DB(), { filter: { property: "반", rich_text: { equals: cls } } }, 4);
+    return rows ? rows.map(readHw).map((h) => ({ id: h.id, title: h.title, due: h.due || "" })) : null;
+  }
   async function teacherList(cls) {
     const f = cls ? { filter: { property: "반", rich_text: { equals: cls } } } : {};
     const rows = await queryAll(HW_DB(), Object.assign(f, { sorts: [{ property: "마감", direction: "descending" }] }), 2);
@@ -461,5 +466,5 @@ module.exports = function (ctx) {
     }
     return Object.assign({ status: 200 }, out);
   }
-  return { studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw } };
+  return { studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherTitles, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw } };
 };
