@@ -2094,7 +2094,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function tgtUi() {
     var ty = $("eTgt").value; $("eClsWrap").style.display = ty ? "none" : ""; $("tgtBox").style.display = ty ? "" : "none";
     if (!ty) return;
-    var opts = ty === "grade" ? (function () { var g = []; realClasses().forEach(function (c) { var x = gradeOfCls(c); if (x && g.indexOf(x) < 0) g.push(x); }); return GR_ALL.filter(function (x) { return g.indexOf(x) >= 0; }).concat(g.length ? [] : GR_ALL); })() : ty === "classes" ? realClasses() : [];
+    var opts = ty === "grade" ? (function () { var g = ["중1", "중2", "중3", "고1", "고2"]; /* 반 이름에 학년이 없어도 학생의 「학년」으로 찾아요 */ realClasses().forEach(function (c) { var x = gradeOfCls(c); if (x && g.indexOf(x) < 0) g.push(x); }); (TG.grades || []).forEach(function (x) { if (g.indexOf(x) < 0) g.push(x); }); return GR_ALL.filter(function (x) { return g.indexOf(x) >= 0; }); })() : ty === "classes" ? realClasses() : [];
     var cur = ty === "grade" ? TG.grades : TG.classes;
     $("tgtPick").innerHTML = ty === "all" ? "<b>👥 모든 학생</b>" : "<b>" + (ty === "grade" ? "학년" : "반") + " 고르기</b> " + opts.map(function (o) { return '<label style="margin:0;font-weight:600"><input type="checkbox" data-tg="' + esc(o) + '"' + (cur.indexOf(o) >= 0 ? " checked" : "") + "> " + esc(o) + "</label>"; }).join("");
     Array.prototype.forEach.call($("tgtPick").querySelectorAll("[data-tg]"), function (cb) {
