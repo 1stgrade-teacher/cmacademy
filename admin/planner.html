@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>시험 대비 플래너 · 청명</title>
+<meta name="robots" content="noindex"><title>플래너 · 청명</title>
 <link rel="icon" href="/favicon-32.png">
 <style>
 /* 🗓 시험 대비 플래너: 시험 범위(교과서 과)·시험일 → 강의 시간 + 받아적기·인증·정리 시간으로 회차별 학습 계획 (주2·3·4회) */
@@ -47,6 +47,8 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
 .ty{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:0 6px;margin-right:4px}.ty.듣기{background:#E3F0FC;color:#1565C0}.ty.문법{background:#FFF0E0;color:#B3530A}.ty.본문{background:#E8F5E9;color:#2E7D32}.ty.어휘{background:#F3E5F5;color:#7B1FA2}.ty.추가{background:#ECEFF1;color:#455A64}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .phead{display:none}
+.mtabs{display:flex;gap:6px;margin:4px 0 10px}.mtabs button{background:#fff;color:#0A5F61;border:1.5px solid #CFE5E4;font-size:15px;padding:9px 16px}.mtabs button.on{background:#0E8A8C;border-color:#0E8A8C;color:#fff}
+.ses.hwk{border-color:#F2D58A}.ses.hwk .sh{background:#FFFBEE}
 @media print{
   body{background:#fff;padding:0}.noprint,.anav,.totop{display:none!important}.card{box-shadow:none;padding:0;margin:0}
   .phead{display:block;margin-bottom:8px}.fcards{display:none}.ses{border-color:#bbb}.wkh{margin-top:10px}
@@ -57,11 +59,14 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
 <div class="wrap">
 <script src="/admin/nav.js" data-here="plan"></script>
 <div class="noprint">
-  <h1>🗓 시험 대비 플래너</h1>
-  <p class="lead">시험 범위(교과서 과)와 시험일을 넣으면, 강의마다 <b>강의 시간 + 받아적기·필기 + 학습인증 + 자기 정리</b> 시간을 더해 80분 수업에 몇 개씩 들어가는지 계산하고, <b>주2·주3·주4회</b> 일정을 짜 줘요. 앞의 2주는 학습, 마지막 1주는 본문테스트·동형모의고사 실전이에요.</p>
+  <h1 id="ttl">🗓 시험 대비 플래너</h1>
+  <div class="mtabs"><button data-mode="exam" class="on">🗓 시험 대비</button><button data-mode="prog">📘 진도 플래너</button></div>
+  <p class="lead" id="leadE">시험 범위(교과서 과)와 시험일을 넣으면, 강의마다 <b>강의 시간 + 받아적기·필기 + 학습인증 + 자기 정리</b> 시간을 더해 80분 수업에 몇 개씩 들어가는지 계산하고, <b>주2·주3·주4회</b> 일정을 짜 줘요. 앞의 2주는 학습, 마지막 1주는 본문테스트·동형모의고사 실전이에요.</p>
+  <p class="lead" id="leadP" style="display:none">교재 <b>목차(단원 → 과)</b>를 고르고 <b>🏫 주당 실제 수업 횟수 · 🏠 과제(집에서 인강) 횟수 · 진도 마감일</b>을 정하면, 과마다 걸리는 시간(강의 시간 × 받아적기·정리)을 더해 회차별 진도표를 짜 줘요. 회차마다 그대로 과제로 만들 수도 있어요.</p>
   <div class="card" id="loginBox" style="display:none"><h3>선생님 코드</h3><div class="row"><input id="tcode" type="password" placeholder="선생님 전용 코드"><button id="loginBtn">확인</button></div><div class="msg er" id="loginMsg"></div></div>
 </div>
   <div id="app" style="display:none">
+  <div id="mExam">
     <div class="card noprint"><div class="row"><b style="color:#0A5F61">💾 저장한 계획</b><select id="saved" style="min-width:220px"><option value="">— 불러오기 —</option></select><button class="sub sm" id="delSaved">🗑 지우기</button><span class="hint" id="savedHint">이 기기(브라우저)에 저장돼요.</span></div></div>
     <div class="grid2 noprint">
       <div class="card">
@@ -100,6 +105,52 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     </div>
 
     <div class="card" id="out"><p class="hint">시험 범위 과와 시험일을 고르면 계획이 나와요.</p></div>
+  </div>
+  <div id="mProg" style="display:none">
+    <div class="card noprint"><div class="row"><b style="color:#0A5F61">💾 저장한 진도 계획</b><select id="pSaved" style="min-width:220px"></select><button class="sub sm" id="pDelSaved">🗑 지우기</button><button class="sub sm" id="pNew">＋ 새 계획</button><span class="hint">이 기기(브라우저)에 저장돼요.</span></div></div>
+    <div class="grid2 noprint">
+      <div class="card">
+        <h3>📘 교재 · 진도 범위</h3>
+        <label class="l" for="pLabel">학생·반 이름 <span class="hint">(계획표 제목)</span></label><input id="pLabel" placeholder="예: 중2 I반 / 김민준" style="width:100%">
+        <div class="row" style="margin-top:4px">
+          <div><label class="l" for="pArea">영역</label><select id="pArea"><option value="">전체</option><option>문법</option><option>구문</option><option>독해</option><option>교과서</option><option>올린 자료</option><option value="직접">✍️ 목차 직접 입력</option></select></div>
+          <div style="flex:1;min-width:180px"><label class="l" for="pQ">교재 찾기</label><input id="pQ" placeholder="🔍 교재 이름" style="width:100%"></div>
+        </div>
+        <div id="pBookWrap"><label class="l" for="pBook">교재</label><select id="pBook" style="width:100%"></select></div>
+        <div id="pTocWrap" style="display:none">
+          <label class="l" for="pToc">목차 <span class="hint">(한 줄에 한 과 · 단원 제목은 줄 앞에 #)</span></label>
+          <textarea id="pToc" rows="9" style="width:100%;border:1px solid #CFE5E4;border-radius:9px;padding:8px 10px;font-size:14px;font-family:inherit" placeholder="# Chapter 1 문장의 형식&#10;Unit 1 1형식과 2형식&#10;Unit 2 3형식과 4형식&#10;# Chapter 2 시제&#10;Unit 3 현재완료 | 50"></textarea>
+          <div class="hint">과 이름 뒤에 「| 50」처럼 쓰면 그 과만 50분으로 계산해요. 나머지는 아래 「강의가 없는 과」 시간으로 계산해요.</div>
+        </div>
+        <label class="l">진도 범위 <span class="hint">(체크한 과만 · 단원을 누르면 과가 펼쳐져요)</span> <button class="sub sm" id="pAll" style="padding:2px 8px">모두</button> <button class="sub sm" id="pNone" style="padding:2px 8px">모두 해제</button></label>
+        <div id="pTree" style="max-height:420px;overflow:auto;border:1px solid #E3EEEE;border-radius:10px;padding:6px 8px"><span class="hint">교재를 골라 주세요.</span></div>
+      </div>
+      <div class="card">
+        <h3>📅 기간 · 주당 횟수</h3>
+        <div class="row">
+          <div><label class="l" for="pStart">시작일</label><input type="date" id="pStart"></div>
+          <div><label class="l" for="pEnd">진도 마감일 <span class="hint">(이날까지 끝내기)</span></label><input type="date" id="pEnd"></div>
+        </div>
+        <div class="row" style="margin-top:4px"><span class="hint" style="margin:0">빠르게:</span><button class="sub sm" data-pw="4">4주</button><button class="sub sm" data-pw="8">8주</button><button class="sub sm" data-pw="12">12주</button><button class="sub sm" data-pw="16">16주</button></div>
+        <label class="l">🏫 실제 수업 요일 <span class="hint" id="pCN"></span></label>
+        <div class="row"><span class="days" id="pCls"></span><span class="hint" style="margin:0">1회</span><input class="n" id="pClsLen" type="number" min="20" max="240">분 <span class="hint" style="margin:0">중 진도</span><input class="n" id="pClsUse" type="number" min="10" max="240">분</div>
+        <label class="l">🏠 과제(집에서 인강) 요일 <span class="hint" id="pHN"></span></label>
+        <div class="row"><span class="days" id="pHw"></span><span class="hint" style="margin:0">1회</span><input class="n" id="pHwLen" type="number" min="10" max="240">분</div>
+        <label class="l">쉬는 날 <span class="hint">(공휴일·시험 기간 등)</span></label>
+        <div class="row"><input type="date" id="pOffIn"><button class="sub sm" id="pOffAdd">＋ 추가</button></div><div class="offs" id="pOffs"></div>
+        <div class="row" style="margin-top:8px">
+          <div><label class="l" for="pMode">나누는 방법</label><select id="pMode"><option value="even">마감일까지 고르게</option><option value="fast">빨리 끝내기 (회차마다 꽉 채우기)</option></select></div>
+          <div><label class="l" for="pRv">마지막 총정리 수업</label><select id="pRv"><option value="0">없음</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option></select></div>
+        </div>
+        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#0A5F61">⚙️ 과마다 걸리는 시간 계산 (바꿀 수 있어요)</summary>
+          <div class="row" style="margin-top:8px"><span>강의가 있는 과 = 강의 시간 ×</span><input class="n" id="pMul" type="number" min="1" max="4" step="0.1"><span>배 <span class="hint">(받아적기·인증·정리 포함)</span></span></div>
+          <div class="row" style="margin-top:6px"><span>강의가 없는 과</span><input class="n" id="pDef" type="number" min="5" max="240">분</div>
+          <p class="hint">강의 시간은 실제 음성 길이(1.0배속)예요. 예: 10분 강의 × 1.8배 = 18분.</p>
+        </details>
+      </div>
+    </div>
+    <div class="card" id="pOut"><p class="hint">교재와 진도 범위를 고르면 계획이 나와요.</p></div>
+  </div>
   </div>
 </div>
 <script>
@@ -546,6 +597,275 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
       });
     };
   }
+  // =================== 📘 진도 플래너 ===================
+  //  교재 목차(단원 → 과) + 주당 수업·과제 횟수 + 마감일 → 회차별 진도표 (마감일까지 고르게 / 빨리 끝내기)
+  var PROG = [], PP = null, PPLAN = null;
+  function pFresh() { return { label: "", area: "", book: "", toc: "", off: {}, sel: null, start: kst(), end: addD(kst(), 55), cls: [2, 4], hw: [1, 3, 5], clsLen: 80, clsUse: 70, hwLen: 40, mode: "even", rv: 0, mul: 1.8, def: 30, off2: [] }; }
+  try { PP = JSON.parse(lsGet("cm-pplan-cur") || "null"); } catch (e) { PP = null; }
+  PP = Object.assign(pFresh(), PP || {});
+  function pSaveCur() { lsSet("cm-pplan-cur", JSON.stringify(PP)); }
+  function pBookObj() {
+    if (PP.area === "직접") { // ✍️ 직접 입력한 목차
+      var chs = [], cur = null, n = 0;
+      String(PP.toc || "").split(/\r?\n/).forEach(function (ln) {
+        ln = ln.trim(); if (!ln) return;
+        if (/^#/.test(ln)) { cur = { name: ln.replace(/^#+\s*/, ""), units: [] }; chs.push(cur); return; }
+        if (!cur) { cur = { name: "", units: [] }; chs.push(cur); }
+        var m = ln.match(/^(.*?)\s*[|｜]\s*(\d+)\s*(분)?$/); n++;
+        cur.units.push({ id: "", k: "t" + n, n: m ? m[1] : ln, m: m ? +m[2] : 0, s: 0, f: "" });
+      });
+      return { id: "toc", name: PP.label || "직접 입력한 교재", chapters: chs.filter(function (c) { return c.units.length; }) };
+    }
+    return PROG.filter(function (b) { return b.id === PP.book; })[0] || null;
+  }
+  function uKey(u) { return u.id || u.k; }
+  function uName(n) { // 「Chapter 01 Unit 1 check up — Check Up」 → 「Unit 1 check up」
+    n = String(n || ""); var k = n.indexOf(" — ");
+    if (k > 0 && n.slice(0, k).toLowerCase().replace(/\s/g, "").indexOf(n.slice(k + 3).toLowerCase().replace(/\s/g, "")) >= 0) n = n.slice(0, k);
+    var t = n.replace(/^(Chapter|CHAPTER)\s*\d+\s+/, ""); return t.length > 2 ? t : n;
+  }
+  function uMin(u) { if (u.m) return u.m; if (u.s > 0) return Math.max(3, u.s / 60 * (+PP.mul || 1.8)); if (u.s < 0) return Math.max(3, -u.s / 60 * (+PP.mul || 1.8)); return +PP.def || 30; }
+  function pUnits() { // 체크한 과 (목차 순서)
+    var b = pBookObj(), out = []; if (!b) return out;
+    b.chapters.forEach(function (c, ci) { c.units.forEach(function (u) { if (!PP.off[uKey(u)]) out.push({ id: u.id, key: uKey(u), n: uName(u.n), ch: c.name, ci: ci, f: u.f, t: uMin(u), est: !(u.s > 0) && !u.m }); }); });
+    return out;
+  }
+  function pDrawBooks() {
+    var q = ($("pQ").value || "").trim().toLowerCase(), a = PP.area;
+    $("pTocWrap").style.display = a === "직접" ? "" : "none"; $("pBookWrap").style.display = a === "직접" ? "none" : ""; $("pQ").parentNode.style.display = a === "직접" ? "none" : "";
+    var L = PROG.filter(function (b) { return (!a || b.area === a) && (!q || b.name.toLowerCase().indexOf(q) >= 0); });
+    $("pBook").innerHTML = L.length ? '<option value="">교재 고르기… (' + L.length + "권)</option>" + L.map(function (b) { var n = 0; b.chapters.forEach(function (c) { n += c.units.length; }); return '<option value="' + esc(b.id) + '"' + (b.id === PP.book ? " selected" : "") + ">" + esc((a ? "" : "[" + b.area + "] ") + b.name) + " · " + b.chapters.length + "단원 " + n + "과</option>"; }).join("") : '<option value="">찾는 교재가 없어요</option>';
+    pDrawTree();
+  }
+  function pDrawTree() {
+    var b = pBookObj();
+    if (!b || !b.chapters.length) { $("pTree").innerHTML = '<span class="hint">' + (PP.area === "직접" ? "목차를 써 주세요." : "교재를 골라 주세요.") + "</span>"; pRecalc(); return; }
+    $("pTree").innerHTML = b.chapters.map(function (c, ci) {
+      var on = c.units.filter(function (u) { return !PP.off[uKey(u)]; }).length, t = c.units.reduce(function (a, u) { return a + uMin(u); }, 0);
+      return '<details style="margin:2px 0"><summary style="cursor:pointer"><label style="font-weight:700;font-size:14px" onclick="event.stopPropagation()"><input type="checkbox" data-pch="' + ci + '"' + (on === c.units.length ? " checked" : "") + (on && on < c.units.length ? ' data-mid="1"' : "") + "> " + esc(c.name || "(단원)") + "</label> <span class='hint'>" + on + "/" + c.units.length + "과 · " + mins(t) + "</span></summary>" +
+        '<div style="padding:2px 0 4px 24px">' + c.units.map(function (u) { return '<label style="display:block;font-size:13.5px;line-height:1.7"><input type="checkbox" data-pu="' + esc(uKey(u)) + '"' + (PP.off[uKey(u)] ? "" : " checked") + "> " + esc(u.n) + ' <span class="hint">' + (u.s ? (u.s < 0 ? "약 " : "") + "🎬" + mins(Math.abs(u.s) / 60) + " → " : "") + mins(uMin(u)) + "</span></label>"; }).join("") + "</div></details>";
+    }).join("");
+    Array.prototype.forEach.call($("pTree").querySelectorAll("[data-mid]"), function (x) { x.indeterminate = true; });
+    Array.prototype.forEach.call($("pTree").querySelectorAll("[data-pch]"), function (x) { x.onchange = function () { var c = b.chapters[+x.getAttribute("data-pch")]; c.units.forEach(function (u) { if (x.checked) delete PP.off[uKey(u)]; else PP.off[uKey(u)] = 1; }); pKeepOpen(pDrawTree); }; });
+    Array.prototype.forEach.call($("pTree").querySelectorAll("[data-pu]"), function (x) { x.onchange = function () { var k = x.getAttribute("data-pu"); if (x.checked) delete PP.off[k]; else PP.off[k] = 1; pKeepOpen(pDrawTree); }; });
+    pRecalc();
+  }
+  function pKeepOpen(fn) { var open = [], st = $("pTree").scrollTop; Array.prototype.forEach.call($("pTree").querySelectorAll("details"), function (d, i) { if (d.open) open.push(i); }); fn(); var ds = $("pTree").querySelectorAll("details"); open.forEach(function (i) { if (ds[i]) ds[i].open = true; }); $("pTree").scrollTop = st; }
+  function pDays(id, key) {
+    $(id).innerHTML = [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<button data-d="' + d + '" class="' + (PP[key].indexOf(d) >= 0 ? "on" : "") + '">' + DN[d] + "</button>"; }).join("");
+    Array.prototype.forEach.call($(id).querySelectorAll("[data-d]"), function (bt) { bt.onclick = function () { var d = +bt.getAttribute("data-d"), L = PP[key]; if (L.indexOf(d) >= 0) L.splice(L.indexOf(d), 1); else L.push(d); pDays(id, key); pRecalc(); }; });
+    $(key === "cls" ? "pCN" : "pHN").textContent = "(주 " + PP[key].length + "회)";
+  }
+  function pDrawOffs() {
+    $("pOffs").innerHTML = PP.off2.slice().sort().map(function (d) { return "<span>" + md(d) + ' <button data-poff="' + d + '">✕</button></span>'; }).join("");
+    Array.prototype.forEach.call($("pOffs").querySelectorAll("[data-poff]"), function (b) { b.onclick = function () { PP.off2 = PP.off2.filter(function (x) { return x !== b.getAttribute("data-poff"); }); pDrawOffs(); pRecalc(); }; });
+  }
+  function pSessions() { // 시작일 ~ 마감일: 🏫 수업 · 🏠 과제 회차
+    var out = [], d = PP.start, guard = 0;
+    while (d && PP.end && d <= PP.end && guard++ < 800) {
+      if (PP.off2.indexOf(d) < 0) {
+        if (PP.cls.indexOf(dow(d)) >= 0) out.push({ d: d, k: "c", cap: Math.max(10, +PP.clsUse || 70), items: [], used: 0 });
+        else if (PP.hw.indexOf(dow(d)) >= 0) out.push({ d: d, k: "h", cap: Math.max(10, +PP.hwLen || 40), items: [], used: 0 });
+      }
+      d = addD(d, 1);
+    }
+    return out;
+  }
+  function pMake() {
+    var U = pUnits(), ses = pSessions(), R = Math.min(+PP.rv || 0, Math.max(0, ses.filter(function (s) { return s.k === "c"; }).length - 1));
+    // 마지막 총정리 수업 R회
+    for (var i = ses.length - 1, r = 0; i >= 0 && r < R; i--) if (ses[i].k === "c") { ses[i].rv = true; r++; }
+    var work = ses.filter(function (s) { return !s.rv; }), T = U.reduce(function (a, u) { return a + u.t; }, 0), C = work.reduce(function (a, s) { return a + s.cap; }, 0);
+    if (work.length && U.length) {
+      if (PP.mode === "fast" && T <= C) { // 앞에서부터 꽉 채우기 (과는 나누지 않아요)
+        var k = 0; U.forEach(function (u) { while (k < work.length - 1 && work[k].items.length && work[k].used + u.t > work[k].cap + 3) k++; work[k].items.push(u); work[k].used += u.t; });
+      } else { // 마감일까지 고르게: 과의 가운데가 들어가는 회차 (회차 시간 비율대로)
+        var cum = 0, edges = [], e = 0; work.forEach(function (s) { e += s.cap; edges.push(e / C * T); });
+        U.forEach(function (u) { var mid = cum + u.t / 2, k2 = 0; while (k2 < work.length - 1 && mid > edges[k2]) k2++; work[k2].items.push(u); work[k2].used += u.t; cum += u.t; });
+      }
+    }
+    var lastWith = work.filter(function (s) { return s.items.length; }).pop();
+    return { ses: ses, work: work, U: U, T: T, C: C, R: R, done: lastWith ? lastWith.d : "", over: work.reduce(function (a, s) { return Math.max(a, s.used - s.cap); }, 0), nc: work.filter(function (s) { return s.k === "c"; }).length, nh: work.filter(function (s) { return s.k === "h"; }).length };
+  }
+  function pRange(items) { // 같은 단원끼리 묶어 짧게: 「Chapter 01 · Unit 1 ~ Unit 2 check up」
+    var g = [];
+    items.forEach(function (u) { var l = g[g.length - 1]; if (l && l.ch === u.ch) l.list.push(u); else g.push({ ch: u.ch, list: [u] }); });
+    return g.map(function (x) { var a = x.list[0].n, b = x.list[x.list.length - 1].n; return (x.ch ? x.ch.replace(/^(Chapter|CHAPTER|Part|PART)\s*0*(\d+).*$/, "$1 $2") + " " : "") + (x.list.length > 1 ? a + " ~ " + b : a); }).join(" / ");
+  }
+  function pStatus(P) {
+    if (!P.U.length) return { c: "bad", t: "진도 범위가 없어요" };
+    if (!P.work.length) return { c: "bad", t: "기간 안에 수업·과제 날이 없어요" };
+    if (P.T > P.C + 1) { var avg = P.C / P.work.length, need = Math.ceil((P.T - P.C) / avg); return { c: "bad", t: "⚠️ " + mins(P.T - P.C) + " 모자라요 (약 " + need + "회분) → 회차마다 넘쳐요" }; }
+    if (P.over > 5) return { c: "warn", t: "🟡 빠듯해요 · 회차당 최대 " + Math.ceil(P.over) + "분 넘침" };
+    return { c: "good", t: "✅ " + md(P.done) + "에 끝나요" + (P.done < PP.end ? " (마감 " + md(PP.end) + "보다 " + diff(P.done, PP.end) + "일 먼저)" : "") };
+  }
+  function pItemLi(u) { var nm = esc(u.n); return '<li class="' + (u.est ? "est" : "") + '">' + (u.f ? '<a href="' + esc(encodeURI(u.f)) + '" target="_blank" rel="noopener">' + nm + "</a>" : nm) + '<span class="tm">' + (u.est ? "약 " : "") + mins(u.t) + "</span></li>"; }
+  function pRecalc() {
+    pSaveCur(); if (!$("pOut")) return;
+    if (!pBookObj()) { $("pOut").innerHTML = '<p class="hint">📘 교재를 골라 주세요' + (PP.area === "직접" ? " (목차를 써 주세요)" : "") + ".</p>"; return; }
+    if (!PP.start || !PP.end || PP.end < PP.start) { $("pOut").innerHTML = '<p class="er">시작일과 진도 마감일을 확인해 주세요.</p>'; return; }
+    if (!pUnits().length) { $("pOut").innerHTML = '<p class="hint">📘 진도 범위에서 과를 하나 이상 체크해 주세요.</p>'; return; }
+    if (!PP.cls.length && !PP.hw.length) { $("pOut").innerHTML = '<p class="er">🏫 수업 요일이나 🏠 과제 요일을 하나 이상 골라 주세요.</p>'; return; }
+    var P = PPLAN = pMake(), st = pStatus(P), b = pBookObj(), wk = Math.max(1, Math.round((diff(PP.start, PP.end) + 1) / 7 * 10) / 10);
+    var h = '<div class="noprint"><h3 style="margin:0 0 8px;color:#0A5F61;font-size:16px">📊 진도량</h3><div class="sumb">' +
+      "교재 <b>" + esc(b.name) + "</b> · 범위 <b>" + P.U.length + "과</b> (" + esc(pRange([P.U[0]]).slice(0, 40)) + (P.U.length > 1 ? " ~ " + esc(P.U[P.U.length - 1].n.slice(0, 30)) : "") + ")<br>" +
+      "학습 시간 합 <b>" + mins(P.T) + "</b> · 기간 " + md(PP.start) + " ~ <b>" + md(PP.end) + "</b> (약 " + wk + "주)<br>" +
+      "🏫 수업 <b>" + P.nc + "회</b> (주 " + PP.cls.length + "회 × 진도 " + PP.clsUse + "분) + 🏠 과제 <b>" + P.nh + "회</b> (주 " + PP.hw.length + "회 × " + PP.hwLen + "분)" + (P.R ? " + 🔁 총정리 " + P.R + "회" : "") + " = 쓸 수 있는 시간 <b>" + mins(P.C) + "</b>" +
+      (P.work.length ? " · 회차당 평균 <b>" + (Math.round(P.U.length / P.work.length * 10) / 10) + "과</b>" : "") + "<br>" +
+      '<b class="' + (st.c === "good" ? "ok" : st.c === "bad" ? "er" : "") + '"' + (st.c === "warn" ? ' style="color:#B06A00"' : "") + ">" + st.t + "</b></div>";
+    if (P.T > P.C + 1 || P.over > 5) {
+      var avgC = PP.clsUse, avgH = PP.hwLen, lack = Math.max(0, P.T - P.C), weeks = Math.max(1, (diff(PP.start, PP.end) + 1) / 7);
+      h += '<p class="hint">💡 맞추려면: 🏠 과제를 주 <b>' + (PP.hw.length + Math.ceil(lack / avgH / weeks)) + "회</b>로 늘리기 · 또는 🏫 수업을 주 <b>" + (PP.cls.length + Math.ceil(lack / avgC / weeks)) + "회</b>로 · 또는 마감일을 약 <b>" + Math.ceil(lack / ((PP.cls.length * avgC + PP.hw.length * avgH) || 1) * 7) + "일</b> 늦추기 · 「⚙️ 과마다 걸리는 시간」 줄이기</p>";
+    }
+    h += "</div>";
+    h += '<div class="phead"><h2 style="margin:0">📘 ' + esc(PP.label || b.name) + " 진도 계획</h2><div>" + esc(b.name) + " " + P.U.length + "과 · " + md(PP.start) + "~" + md(PP.end) + " · 수업 주" + PP.cls.length + "회(" + PP.cls.map(function (d) { return DN[d]; }).join("·") + ")" + (PP.hw.length ? " · 과제 주" + PP.hw.length + "회(" + PP.hw.map(function (d) { return DN[d]; }).join("·") + ")" : "") + "</div></div>";
+    h += '<h3 style="margin:18px 0 4px;color:#0A5F61;font-size:16px" class="noprint">📅 회차별 진도</h3>';
+    var lastW = 0, no = 0, lastCh = null, doneMark = false;
+    P.ses.forEach(function (s) {
+      var w = Math.floor(diff(PP.start, s.d) / 7) + 1;
+      if (w !== lastW) { var ws = addD(PP.start, (w - 1) * 7), we = addD(ws, 6); if (we > PP.end) we = PP.end; h += '<div class="wkh">' + w + "주차 <span class='hint'>" + md(ws) + "~" + md(we) + "</span></div>"; lastW = w; }
+      no++;
+      var tag = s.rv ? "🔁 총정리" : s.k === "c" ? "🏫 수업" : "🏠 과제", pct = Math.min(100, Math.round(s.used / s.cap * 100));
+      if (s.rv) { h += '<div class="ses rv"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + "</span><span>" + tag + '</span></div><ul><li style="list-style:none;margin-left:-16px"><b>🔁 총정리 · 누적 테스트</b> <span class="tm">배운 범위 전체 복습 · 오답 정리</span></li></ul></div>'; return; }
+      if (!s.items.length) { h += '<div class="ses rv" style="opacity:.75"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + "</span><span>" + tag + '</span><span class="hint">' + (doneMark ? "진도 끝 · 복습·보충" : "여유") + "</span></div></div>"; return; }
+      var li = "";
+      s.items.forEach(function (u) { if (u.ch !== lastCh) { li += '<li style="list-style:none;margin-left:-16px;font-weight:800;color:#0A5F61;font-size:13px">📂 ' + esc(u.ch || "") + "</li>"; lastCh = u.ch; } li += pItemLi(u); });
+      h += '<div class="ses' + (s.k === "h" ? " hwk" : "") + '"><div class="sh"><b class="no"' + (s.k === "h" ? ' style="background:#C98A00"' : "") + ">" + no + '회</b><span class="dt">' + md(s.d) + "</span><span>" + tag + '</span><span class="bar" title="' + s.cap + "분 중 " + Math.round(s.used) + '분"><i class="' + (s.used > s.cap + 3 ? "over" : "") + '" style="width:' + pct + '%"></i></span><span class="hint">' + s.items.length + "과 · " + mins(s.used) + " / " + s.cap + "분</span></div><ul>" + li + "</ul></div>";
+      if (P.done === s.d && !doneMark) { doneMark = true; h += '<div class="hint" style="margin:2px 0 6px 6px;color:#1F6E40;font-weight:800">✅ 여기서 진도 끝!</div>'; }
+    });
+    h += '<div class="ses pr" style="border-style:dashed"><div class="sh"><b class="no">마감</b><span class="dt">' + md(PP.end) + "</span><span>🎯 진도 마감일</span></div></div>";
+    h += '<div class="acts noprint"><button id="pPrint">🖨 인쇄 / PDF</button><button class="sub" id="pCopy">📋 카톡용 글 복사</button><button class="sub" id="pSave">💾 이 계획 저장</button><button id="pHwBtn">📤 회차별 과제로 만들기</button></div><div id="pHwBox"></div><div class="msg" id="pMsg"></div>';
+    $("pOut").innerHTML = h;
+    $("pPrint").onclick = function () { window.print(); };
+    $("pCopy").onclick = function () {
+      var L = ["📘 [청명학원] " + (PP.label ? PP.label + " " : "") + "진도 계획", "교재: " + b.name + " (" + P.U.length + "과) · " + md(PP.start) + " ~ " + md(PP.end), "수업 주" + PP.cls.length + "회(" + PP.cls.map(function (d) { return DN[d]; }).join("·") + ")" + (PP.hw.length ? " · 과제 주" + PP.hw.length + "회(" + PP.hw.map(function (d) { return DN[d]; }).join("·") + ")" : "")], n2 = 0, lw = 0;
+      P.ses.forEach(function (s) { n2++; var w = Math.floor(diff(PP.start, s.d) / 7) + 1; if (w !== lw) { L.push(""); L.push("━ " + w + "주차 ━"); lw = w; } if (s.rv) L.push(n2 + "회 " + md(s.d) + " 🔁 총정리 · 누적 테스트"); else if (s.items.length) L.push(n2 + "회 " + md(s.d) + " " + (s.k === "c" ? "🏫" : "🏠") + " " + pRange(s.items)); });
+      L.push(""); L.push("🎯 " + md(PP.end) + "까지 진도 완료!");
+      var t = L.join("\n"), done = function () { $("pMsg").innerHTML = '<span class="ok">✓ 복사했어요. 카톡에 붙여 넣으세요.</span>'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { prompt("복사해서 쓰세요", t); }); else prompt("복사해서 쓰세요", t);
+    };
+    $("pSave").onclick = function () {
+      var nm = prompt("계획 이름", (PP.label ? PP.label + " · " : "") + b.name + " · ~" + md(PP.end)); if (!nm) return;
+      var l = pSavedList().filter(function (p) { return p.name !== nm; }); l.unshift({ name: nm, at: kst(), s: clone(PP) }); lsSet("cm-pplans", JSON.stringify(l.slice(0, 40))); pDrawSaved();
+      $("pMsg").innerHTML = '<span class="ok">✓ 저장했어요. 위 「💾 저장한 진도 계획」에서 불러올 수 있어요.</span>';
+    };
+    $("pHwBtn").onclick = pHwPanel;
+  }
+  function pSavedList() { try { return JSON.parse(lsGet("cm-pplans") || "[]"); } catch (e) { return []; } }
+  function pDrawSaved() { var l = pSavedList(); $("pSaved").innerHTML = '<option value="">— 불러오기 (' + l.length + "개) —</option>" + l.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + " · " + esc(p.at) + "</option>"; }).join(""); }
+  // ---------- 📤 회차별 과제 ----------
+  function pHwPanel() {
+    var P = PPLAN, O = Object.assign({ c: true, h: true, photo: false, tm: "23:00", hwDue: "next", hwTm: "16:00" }, PP.hwOpt || {}), DUP = {}, OFF = {};
+    $("pHwBox").innerHTML = '<div style="margin-top:10px;background:#F2FAFA;border:1px dashed #9FD4D1;border-radius:12px;padding:12px">' +
+      '<b>📤 회차별 과제로 만들기</b><p class="hint" style="margin:4px 0 8px">회차마다 그날 공개되는 과제를 만들어요. 강의가 있는 과는 🎬 인강 과제(학습인증), 강의가 없는 과는 📸 공부한 쪽 사진 과제가 돼요. 학생 앱 📸 과제와 부모님 앱에 날짜별로 나와요.</p>' +
+      '<div class="row"><select id="pHwCls"><option value="">반 고르기…</option></select><label class="ck' + (O.c ? " on" : "") + '"><input type="checkbox" id="pOc"' + (O.c ? " checked" : "") + '>🏫 수업 회차</label><label class="ck' + (O.h ? " on" : "") + '"><input type="checkbox" id="pOh"' + (O.h ? " checked" : "") + ">🏠 과제 회차</label></div>" +
+      '<div class="row" style="margin-top:6px"><span class="hint" style="margin:0">🏫 수업 회차 마감: 그날</span><input type="time" id="pTm" value="' + O.tm + '" style="width:115px"><span class="hint" style="margin:0">🏠 과제 회차 마감</span><select id="pHwDue"><option value="day">그날 ' + O.tm + '</option><option value="next"' + (O.hwDue === "next" ? " selected" : "") + '>다음 수업 날 수업 전</option></select><input type="time" id="pHwTm" value="' + O.hwTm + '" style="width:115px"></div>' +
+      '<div class="row" style="margin-top:6px"><b style="font-size:14px">받을 학생</b><label class="ck on" id="pTgAllL"><input type="radio" name="ptg" value="" checked>반 전체</label><label class="ck" id="pTgSomeL"><input type="radio" name="ptg" value="some">👤 고른 학생만</label><select id="pPhoto"><option value="">인강: 학습인증만 하면 완료</option><option value="1"' + (O.photo ? " selected" : "") + ">인강: 학습인증 + 필기 사진</option></select></div>" +
+      '<div id="pTgBox" style="display:none;margin-top:6px"><div class="chips" id="pTgList"></div></div>' +
+      '<div id="pHwPrev" style="margin-top:10px"></div><div class="row" style="margin-top:8px"><button id="pHwGo">📤 만들기</button></div><div class="msg" id="pHwMsg"></div></div>';
+    var tgMode = function () { return (document.querySelector('input[name="ptg"]:checked') || {}).value || ""; };
+    var tgSel = function () { return tgMode() === "some" ? Array.prototype.map.call($("pTgList").querySelectorAll("input:checked"), function (x) { return { id: x.value, name: x.getAttribute("data-nm") }; }) : []; };
+    var rows = function () {
+      var out = [], b = pBookObj(), who = tgSel(), w = who.length && who.length <= 2 ? " · " + who.map(function (x) { return x.name; }).join("·") : "";
+      var cdays = P.ses.filter(function (s) { return s.k === "c"; }).map(function (s) { return s.d; });
+      P.work.forEach(function (s, i) {
+        if (!s.items.length || (s.k === "c" && !O.c) || (s.k === "h" && !O.h)) return;
+        var no = P.ses.indexOf(s) + 1, ids = [], est = s.items.filter(function (u) { if (u.id && u.f) { if (ids.indexOf(u.id) < 0) ids.push(u.id); return false; } return true; });
+        var nd = cdays.filter(function (d) { return d > s.d; })[0] || PP.end;
+        var due = s.k === "h" && O.hwDue === "next" ? nd + "T" + O.hwTm : s.d + "T" + O.tm;
+        var title = "[진도" + w + " " + no + "회" + (s.k === "h" ? " 과제" : "") + "] " + md(s.d) + " " + pRange(s.items);
+        var desc = "📘 " + b.name + " 진도 " + no + "회차 (" + (s.k === "c" ? "🏫 수업" : "🏠 과제") + ")\n" + s.items.map(function (u) { return "• " + u.n; }).join("\n") + (ids.length ? "\n📌 강의를 보며 받아적기 → 학습인증 → 자기 정리" : "") + (est.length ? "\n📸 " + (ids.length ? "강의가 없는 과(" + est.length + "개)는 " : "") + "공부한 쪽(풀이·필기)을 사진으로 올려요." : ids.length && O.photo ? "\n📸 필기한 노트를 사진으로 올려요." : "");
+        out.push(Object.assign({ k: s.k, no: no, title: title.slice(0, 120), showFrom: s.d, due: due, desc: desc }, ids.length ? { lec: O.photo || est.length ? { u: ids } : { u: ids, np: 1 } } : {}));
+      });
+      return out;
+    };
+    var prev = function () {
+      var R = rows(), n = R.filter(function (r) { return !OFF[r.title] && !DUP[r.title]; }).length;
+      $("pHwPrev").innerHTML = R.length ? '<div style="max-height:360px;overflow:auto;border:1px solid #DCE7E7;border-radius:10px;background:#fff"><table class="cfg"><thead><tr><th></th><th>회차</th><th>공개</th><th>마감</th><th>과제 이름</th></tr></thead><tbody>' +
+        R.map(function (r, i) { var dup = DUP[r.title]; return "<tr" + (dup ? " style='opacity:.5'" : "") + "><td><input type='checkbox' data-pr='" + i + "'" + (!OFF[r.title] && !dup ? " checked" : "") + "></td><td>" + (r.k === "c" ? "🏫" : "🏠") + " " + r.no + "회" + (r.lec ? " 🎬" : " 📸") + "</td><td>" + md(r.showFrom) + "</td><td>" + md(r.due.slice(0, 10)) + " " + r.due.slice(11) + "</td><td>" + esc(r.title) + (dup ? " <span class='hint'>(이미 있어요)</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+        : '<p class="er">만들 과제가 없어요.</p>';
+      $("pHwGo").textContent = "📤 과제 " + n + "개 만들기"; $("pHwGo").disabled = !n;
+      Array.prototype.forEach.call($("pHwPrev").querySelectorAll("[data-pr]"), function (c) { c.onchange = function () { var t = R[+c.getAttribute("data-pr")].title; if (c.checked) { delete OFF[t]; delete DUP[t]; } else OFF[t] = 1; prev(); }; });
+      return R;
+    };
+    var saveO = function () { PP.hwOpt = O; pSaveCur(); prev(); };
+    $("pOc").onchange = function () { O.c = this.checked; this.parentNode.classList.toggle("on", O.c); saveO(); };
+    $("pOh").onchange = function () { O.h = this.checked; this.parentNode.classList.toggle("on", O.h); saveO(); };
+    $("pTm").onchange = function () { O.tm = this.value || "23:00"; saveO(); };
+    $("pHwDue").onchange = function () { O.hwDue = this.value; saveO(); };
+    $("pHwTm").onchange = function () { O.hwTm = this.value || "16:00"; saveO(); };
+    $("pPhoto").onchange = function () { O.photo = !!this.value; saveO(); };
+    var tgLoad = function () {
+      var c = $("pHwCls").value; if (!c || tgMode() !== "some") return;
+      $("pTgList").innerHTML = '<span class="hint">명단 불러오는 중…</span>';
+      post({ action: "t_students", cls: c }).then(function (j) {
+        if (!j.ok) { $("pTgList").innerHTML = '<span class="er">' + esc(j.msg || "명단을 불러오지 못했어요.") + "</span>"; return; }
+        $("pTgList").innerHTML = (j.students || []).map(function (st) { var id = String(st.id).replace(/-/g, ""), on = !!(PP.label && PP.label.indexOf(st.name) >= 0); return '<label class="ck' + (on ? " on" : "") + '"><input type="checkbox" value="' + esc(id) + '" data-nm="' + esc(st.name) + '"' + (on ? " checked" : "") + ">" + esc(st.name) + "</label>"; }).join("") || '<span class="hint">학생이 없어요.</span>';
+        Array.prototype.forEach.call($("pTgList").querySelectorAll("input"), function (x) { x.onchange = function () { x.parentNode.classList.toggle("on", x.checked); prev(); }; });
+        prev();
+      });
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="ptg"]'), function (r) { r.onchange = function () { $("pTgAllL").classList.toggle("on", tgMode() === ""); $("pTgSomeL").classList.toggle("on", tgMode() === "some"); $("pTgBox").style.display = tgMode() === "some" ? "" : "none"; tgLoad(); prev(); }; });
+    $("pHwCls").onchange = function () {
+      PP.hwCls = this.value; pSaveCur(); DUP = {}; tgLoad(); var c = this.value; if (!c) { prev(); return; }
+      post({ action: "t_hw_titles", cls: c }).then(function (j) { if (j.ok) (j.list || []).forEach(function (x) { DUP[x.title] = 1; }); prev(); });
+    };
+    post({ action: "classes" }).then(function (j) { (j.classes || []).forEach(function (c) { var o = document.createElement("option"); o.textContent = c; $("pHwCls").appendChild(o); }); if (PP.hwCls) { $("pHwCls").value = PP.hwCls; $("pHwCls").onchange(); } });
+    prev();
+    $("pHwGo").onclick = function () {
+      var cls = $("pHwCls").value; if (!cls) { $("pHwMsg").innerHTML = '<span class="er">반을 골라 주세요.</span>'; return; }
+      var tgs = tgSel(), tg = tgs.map(function (x) { return x.id; });
+      if (tgMode() === "some" && !tg.length) { $("pHwMsg").innerHTML = '<span class="er">과제를 받을 학생을 골라 주세요.</span>'; return; }
+      if (tg.length > 25) { $("pHwMsg").innerHTML = '<span class="er">한 번에 25명까지 고를 수 있어요.</span>'; return; }
+      var items = prev().filter(function (r) { return !OFF[r.title] && !DUP[r.title]; }).map(function (r) { return Object.assign({ title: r.title, cls: cls, due: r.due, showFrom: r.showFrom, desc: r.desc.slice(0, 1500), targets: tg, notify: false }, r.lec ? { lec: r.lec } : {}); });
+      if (!items.length) return;
+      if (!confirm("「" + cls + "」 반 " + (tg.length ? "👤 " + tgs.map(function (x) { return x.name; }).join(", ") + " 학생에게만" : "전체에") + " 과제 " + items.length + "개를 만들까요?\n(" + md(items[0].showFrom) + " ~ " + md(items[items.length - 1].due.slice(0, 10)) + ")")) return;
+      var bt = this, made = 0, fail = 0, k = 0; bt.disabled = true;
+      (function next() { // 한 번에 20개씩
+        if (k >= items.length) { bt.disabled = false; prev(); $("pHwMsg").innerHTML = '<span class="ok">✓ ' + made + "개를 만들었어요.</span> " + (fail ? '<span class="er">' + fail + "개는 실패했어요 — 다시 누르면 실패한 것만 만들어요.</span> " : "") + '<a href="/admin/monthly.html#hw" target="_blank">📸 과제 화면에서 보기 →</a>'; return; }
+        var part = items.slice(k, k + 20); $("pHwMsg").innerHTML = '<span class="hint">만드는 중… (' + Math.min(k + 20, items.length) + "/" + items.length + ")</span>";
+        post({ action: "t_hw_bulk", items: part }).then(function (j) {
+          if (!j.ok) { fail += part.length; } else (j.results || []).forEach(function (r, i) { if (r && r.ok) { made++; DUP[part[i].title] = 1; } else fail++; });
+          k += 20; next();
+        });
+      })();
+    };
+  }
+  // 진도 플래너 입력 연결
+  function pFill() {
+    $("pLabel").value = PP.label || ""; $("pArea").value = PP.area || ""; $("pToc").value = PP.toc || ""; $("pStart").value = PP.start; $("pEnd").value = PP.end;
+    $("pClsLen").value = PP.clsLen; $("pClsUse").value = PP.clsUse; $("pHwLen").value = PP.hwLen; $("pMode").value = PP.mode; $("pRv").value = String(PP.rv); $("pMul").value = PP.mul; $("pDef").value = PP.def;
+    pDays("pCls", "cls"); pDays("pHw", "hw"); pDrawOffs(); pDrawSaved(); pDrawBooks();
+  }
+  $("pLabel").oninput = function () { PP.label = this.value; pRecalc(); };
+  $("pArea").onchange = function () { PP.area = this.value; if (PP.area !== "직접" && PP.book && !PROG.some(function (b) { return b.id === PP.book && (!PP.area || b.area === PP.area); })) PP.book = ""; PP.off = {}; pDrawBooks(); };
+  $("pQ").oninput = pDrawBooks;
+  $("pBook").onchange = function () { PP.book = this.value; PP.off = {}; pDrawTree(); };
+  var pTocT = null; $("pToc").oninput = function () { PP.toc = this.value; clearTimeout(pTocT); pTocT = setTimeout(pDrawTree, 400); };
+  $("pAll").onclick = function () { PP.off = {}; pDrawTree(); };
+  $("pNone").onclick = function () { var b = pBookObj(); if (!b) return; b.chapters.forEach(function (c) { c.units.forEach(function (u) { PP.off[uKey(u)] = 1; }); }); pDrawTree(); };
+  $("pStart").onchange = function () { PP.start = this.value; pRecalc(); };
+  $("pEnd").onchange = function () { PP.end = this.value; pRecalc(); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pw]"), function (b) { b.onclick = function () { PP.end = addD(PP.start || kst(), +b.getAttribute("data-pw") * 7 - 1); $("pEnd").value = PP.end; pRecalc(); }; });
+  $("pClsLen").oninput = function () { var v = +this.value || 80, gap = (+PP.clsLen || 80) - (+PP.clsUse || 70); PP.clsLen = v; PP.clsUse = Math.max(10, v - Math.max(0, gap)); $("pClsUse").value = PP.clsUse; pRecalc(); };
+  $("pClsUse").oninput = function () { PP.clsUse = Math.max(10, +this.value || 70); pRecalc(); };
+  $("pHwLen").oninput = function () { PP.hwLen = Math.max(10, +this.value || 40); pRecalc(); };
+  $("pMode").onchange = function () { PP.mode = this.value; pRecalc(); };
+  $("pRv").onchange = function () { PP.rv = +this.value; pRecalc(); };
+  $("pMul").oninput = function () { PP.mul = Math.max(1, +this.value || 1.8); pKeepOpen(pDrawTree); };
+  $("pDef").oninput = function () { PP.def = Math.max(5, +this.value || 30); pKeepOpen(pDrawTree); };
+  $("pOffAdd").onclick = function () { var d = $("pOffIn").value; if (d && PP.off2.indexOf(d) < 0) { PP.off2.push(d); pDrawOffs(); pRecalc(); } };
+  $("pSaved").onchange = function () { var p = pSavedList()[+this.value]; if (!p) return; PP = Object.assign(pFresh(), clone(p.s)); pFill(); };
+  $("pDelSaved").onclick = function () { var i = $("pSaved").value; if (i === "") return; var l = pSavedList(); if (!confirm("「" + l[+i].name + "」 계획을 지울까요?")) return; l.splice(+i, 1); lsSet("cm-pplans", JSON.stringify(l)); pDrawSaved(); };
+  $("pNew").onclick = function () { if (!confirm("지금 계획을 비우고 새로 시작할까요? (저장한 계획은 그대로예요)")) return; PP = pFresh(); pFill(); };
+  // 🗓 시험 대비 / 📘 진도 플래너 탭
+  function setMode(m) {
+    lsSet("cm-plan-mode", m); $("mExam").style.display = m === "prog" ? "none" : ""; $("mProg").style.display = m === "prog" ? "" : "none";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === m); });
+    $("ttl").textContent = m === "prog" ? "📘 진도 플래너" : "🗓 시험 대비 플래너"; $("leadE").style.display = m === "prog" ? "none" : ""; $("leadP").style.display = m === "prog" ? "" : "none";
+    if (location.hash !== "#" + m) history.replaceState(null, "", "#" + m);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"), function (b) { b.onclick = function () { setMode(b.getAttribute("data-mode")); }; });
   // ---------- 시작 ----------
   function fillAll() {
     $("label").value = S.label || ""; $("grade").value = S.grade; $("exam").value = S.exam || ""; $("start").value = S.start || "";
@@ -556,7 +876,8 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     post({ action: "t_plan_data" }).then(function (j) {
       if (j._s === 401) { lsSet("cm-teacher-code", ""); $("loginBox").style.display = ""; $("app").style.display = "none"; $("loginMsg").textContent = j.msg || "선생님 코드를 다시 넣어 주세요."; return; }
       if (!j.ok) { $("loginBox").style.display = ""; $("loginMsg").textContent = j.msg || "불러오지 못했어요. 잠시 뒤 다시 해 주세요."; return; }
-      lsSet("cm-teacher-code", CODE); BOOKS = j.books || {}; $("loginBox").style.display = "none"; $("app").style.display = ""; fillAll();
+      lsSet("cm-teacher-code", CODE); BOOKS = j.books || {}; PROG = j.prog || []; $("loginBox").style.display = "none"; $("app").style.display = ""; fillAll(); pFill();
+      setMode(location.hash === "#prog" ? "prog" : location.hash === "#exam" ? "exam" : lsGet("cm-plan-mode") || "exam");
     });
   }
   $("loginBtn").onclick = function () { CODE = $("tcode").value.trim(); if (CODE) boot(); };

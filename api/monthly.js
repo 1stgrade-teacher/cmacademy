@@ -1685,7 +1685,26 @@ module.exports = async function handler(req, res) {
         }));
       });
       Object.values(books).forEach((ls) => Object.values(ls).forEach((L) => L.sort((a, c) => a.t.localeCompare(c.t) || a.f.localeCompare(c.f, "ko", { numeric: true }))));
-      return send(200, { ok: true, books });
+      // 📘 진도 플래너: 교재 목차(단원 → 과) + 강의 시간 + 강의 주소
+      const prog = allBooks().map((bk) => {
+        const B = /^b[0-9a-f]{8}$/.test(bk.id) ? loadBook(bk.id) : null, own = !B;
+        let chs = (bk.chapters || []).filter((c) => (c.units || []).length);
+        if (chs.length > 1) chs = chs.filter((c) => !(c.key === "_" && c.units.length <= 2)); // 잘못 섞인 「단원」 묶음
+        const order = (us) => { // 과 안 순서: Unit 1 강의 → check up → exercise → Unit 2 … → 필수 어휘 → Chapter Test
+          let carry = 0;
+          return us.map((u, i) => {
+            const n = String(u.name || ""), m = n.match(/\bunit\s*0*(\d+)/i), tail = /chapter\s*test|누적\s*테스트|단원\s*테스트|review\s*test/i.test(n) ? 3 : /필수\s*어휘/.test(n) ? 2 : 0;
+            if (m) carry = +m[1];
+            return { u, i, t: tail, k: m ? +m[1] : carry, sub: /check\s*up/i.test(n) ? 1 : /exercise/i.test(n) ? 2 : 0 };
+          }).sort((a, b) => a.t - b.t || a.k - b.k || a.sub - b.sub || a.i - b.i).map((x) => x.u);
+        };
+        const chapters = chs.map((c) => ({ name: String(c.name || "").replace(/^📁 /, ""), units: order(c.units).map((u) => {
+          const f = B && B.units[u.id] ? String(B.units[u.id].file || "") : "";
+          return { id: u.id, n: String(u.name || "").replace(/\s*—\s*AI\s*강의\s*$/, "").trim(), s: u.sec || 0, f: f ? "/" + f.replace(/^\/+/, "") : "" };
+        }) }));
+        return { id: bk.id, area: own ? "올린 자료" : bk.area || "", name: String(bk.name || "").replace(/^📁 /, ""), grade: bk.grade || "", chapters };
+      }).filter((bk) => bk.chapters.length);
+      return send(200, { ok: true, books, prog });
     }
     if (act === "t_omr_ai") { // 📝 시험지 PDF 글 → OMR 정답표(영역·유형·정답·배점)
       if (!aiOn()) return send(400, { error: "ai", msg: "AI 키가 없어서 시험지를 분석할 수 없어요. 정답표를 직접 써 주세요." });

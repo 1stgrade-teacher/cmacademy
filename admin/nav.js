@@ -12,7 +12,7 @@
     ".totop.on{display:block}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var L = [["monthly", "/admin/monthly.html#list", "🏠 관리 홈 (TEST 관리)"], ["exam", "/admin/exam.html", "📝 점수 입력"],
-    ["plus", "/admin/plus.html#time", "🏫 플러스 수업"], ["plan", "/admin/planner.html", "🗓 시험 대비 플래너"], ["consult", "/admin/consult.html", "📅 상담 예약"], ["print", "/admin/print.html", "🖨️ 리포트 인쇄"], ["sp"], ["student", "/월간고사/index.html", "👀 학생 시험 화면 ↗"], ["student", "/", "🎒 학생용 첫 화면 ↗"]];
+    ["plus", "/admin/plus.html#time", "🏫 플러스 수업"], ["plan", "/admin/planner.html", "🗓 플래너"], ["consult", "/admin/consult.html", "📅 상담 예약"], ["print", "/admin/print.html", "🖨️ 리포트 인쇄"], ["sp"], ["student", "/월간고사/index.html", "👀 학생 시험 화면 ↗"], ["student", "/", "🎒 학생용 첫 화면 ↗"]];
   var nav = document.createElement("nav"); nav.className = "anav"; nav.setAttribute("aria-label", "선생님 화면 이동");
   nav.innerHTML = L.map(function (x) {
     if (x[0] === "sp") return '<span class="sp"></span>';
