@@ -458,6 +458,8 @@
     ".rate button b{display:block;font-size:18px}.rate button.on{border-color:#0E8A8C;background:#DDF2F1}" +
     ".ft{padding:12px 16px;border-top:1px solid #E6ECEF;background:#fff;display:flex;gap:8px;align-items:center}" +
     ".go{height:46px;flex:1;border:0;border-radius:12px;background:#0E8A8C;color:#fff;font-size:16px;font-weight:700;cursor:pointer}" +
+    "a.go.nxt{display:flex;align-items:center;justify-content:center;text-decoration:none}.go.sub2{background:#E6EFEF;color:#0A5F61;flex:0 0 96px}" +
+    ".tip.done2{background:#1E7A45;color:#fff}.tip.done2 a.nx{display:inline-block;margin-left:6px;padding:3px 10px;border-radius:8px;background:#fff;color:#1E7A45;font-weight:800;text-decoration:none}" +
     ".go:disabled{background:#B9CDD0;cursor:default}" +
     ".err{color:#C0392B;font-size:13px;flex:1}" +
     ".big{text-align:center;padding:6px 0 2px}.big .v{font-size:40px;font-weight:800;color:#0A5F61}.big .t{font-size:17px;font-weight:700;margin-top:4px}" +
@@ -487,6 +489,27 @@
   fab.onclick = open;
 
   var submitted = null, showingResult = false;
+  // 이 강의에서 학생별 마지막 제출 (로그아웃해도 남겨서, 같은 학생이 모르고 또 제출하지 않게 알려 줘요)
+  function histGet() { var h = jGet(LS_PROG + ":hist") || {}, now = Date.now(), out = {}; for (var k in h) if (h[k] && now - h[k].at < 7 * 864e5) out[k] = h[k]; return out; }
+  function histSet(sid, v) { var h = histGet(); h[sid] = v; jSet(LS_PROG + ":hist", h); }
+  // 다음 강의: 같은 폴더에서 이름 순서로 바로 다음 강의 (/lecture-times.json)
+  var NEXT = null;
+  (function findNext() {
+    if (BASE) return;
+    try {
+      var cur = decodeURIComponent(location.pathname).replace(/^\/+/, ""), dir = cur.replace(/[^/]*$/, "");
+      fetch("/lecture-times.json", { cache: "default" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var L = Object.keys((j && j.t) || {}).filter(function (k) { return k.indexOf(dir) === 0 && k.slice(dir.length).indexOf("/") < 0; })
+          .sort(function (a, b) { return a.localeCompare(b, "ko", { numeric: true }); });
+        var i = L.indexOf(cur); if (i >= 0 && i < L.length - 1) NEXT = "/" + L[i + 1].split("/").map(encodeURIComponent).join("/");
+      }).catch(function () {});
+    } catch (e) {}
+  })();
+  function doneBanner(name, verdict) { // 결과 창을 닫은 뒤에도 잠깐 보이는 안내 + 다음 강의
+    var b = document.createElement("div"); b.className = "tip done2";
+    b.innerHTML = "✅ <b>" + esc(name || "") + "</b> 학습 인증 완료! " + (NEXT ? '<a class="nx" href="' + NEXT + '">다음 강의 ▶</a> ' : "") + '<a class="nx" href="/과제/">📋 과제 목록</a>';
+    root.appendChild(b); setTimeout(function () { if (b.parentNode) b.remove(); }, 20000);
+  }
   function refreshDone() { var d = jGet(LS_PROG + ":done"), c = sess(); submitted = d && c && d.sid === c.sid ? d : null; }
   refreshDone();
   function paintFab() {
@@ -604,7 +627,7 @@
   }
   function close() {
     dim.classList.remove("on"); fab.classList.remove("hide"); host.style.zIndex = "2147482999";
-    if (showingResult) { QUIZ = null; logout(true); } // 제출을 마치고 닫으면 이 학생의 정보·시청 기록을 지움
+    if (showingResult) { var dn = submitted; QUIZ = null; logout(true); if (dn) doneBanner(dn.name, dn.verdict); } // 제출을 마치고 닫으면 이 학생의 정보·시청 기록을 지움
     else { QUIZ = null; answers = {}; } // 풀다가 닫으면(강의 화면을 다시 보러 가면) 다음에 열 때 새 문제로 바뀜
   }
   // 손대지 않고 오래 두면 자동 로그아웃 (공용 태블릿 보호)
@@ -708,7 +731,10 @@
   function renderMain() {
     var me = sess();
     if (!me) return renderLogin();
+    var hs = histGet()[me.sid], hd = hs ? new Date(hs.at + 9 * 3600e3).toISOString() : "";
     bd.innerHTML = '<div class="card me">🙋 <b>' + esc(me.name) + "</b> · " + esc(me.cls) + '<a class="chg">내가 아니에요</a></div>' +
+      (hs ? '<div class="card" style="background:#E9F8EF;border:1.5px solid #9AD9B1"><b>✅ 이 강의는 이미 인증했어요</b> (' + hd.slice(5, 10).replace("-", "/") + " " + hd.slice(11, 16) + " · " + esc(String(hs.verdict || "").replace(/^[^가-힣]+/, "")) + ')<div class="hint" style="margin-top:4px">다시 제출할 필요 없어요. 다시 제출하면 <b>지금 시청 기록으로 새로 기록</b>돼서, 강의를 안 보고 내면 「재수강 권장」이 될 수 있어요.</div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px">' + (NEXT ? '<a class="go nxt" style="height:40px;font-size:15px" href="' + NEXT + '">다음 강의 ▶</a>' : "") + '<a class="go nxt" style="height:40px;font-size:15px;background:#5F6E7C" href="/과제/">📋 과제 목록</a></div></div>' : "") +
       statsHtml() +
       '<div class="card qbox"><h4>📝 확인 문제</h4><div class="hint"><span class="spin"></span>문제를 준비하고 있어요…</div></div>' +
       (!isPassage() ? "" : '<div class="card"><h4>✍️ ' + (isPassage() ? "본문의 내용을 한 줄로 요약" : "오늘 배운 내용 한 줄 요약") + ' <small style="color:#C0392B;font-weight:400">(필수)</small></h4>' +
@@ -860,8 +886,9 @@
         go.disabled = false; go.textContent = "다시 제출";
         return showErr((x.j && x.j.msg) || "제출하지 못했어요. 잠시 뒤 다시 해 주세요.");
       }
-      submitted = { at: Date.now(), verdict: x.j.verdict, sid: me.sid };
+      submitted = { at: Date.now(), verdict: x.j.verdict, sid: me.sid, name: me.name };
       jSet(LS_PROG + ":done", submitted);
+      histSet(me.sid, { at: Date.now(), verdict: x.j.verdict, cov: coverage() });
       paintFab();
       showingResult = true;
       renderResult(x.j, qs, items);
@@ -901,8 +928,8 @@
     }
     bd.innerHTML = h;
     bd.scrollTop = 0;
-    ft.innerHTML = '<button class="go" type="button">닫기</button>';
-    ft.querySelector(".go").onclick = close;
+    ft.innerHTML = (NEXT ? '<a class="go nxt" href="' + NEXT + '">다음 강의 ▶</a>' : '<a class="go nxt" href="/과제/">📋 과제 목록으로</a>') + '<button class="go sub2" type="button">닫기</button>';
+    ft.querySelector(".sub2").onclick = close;
   }
 
   // ================================================================
