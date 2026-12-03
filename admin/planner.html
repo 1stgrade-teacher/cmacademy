@@ -62,7 +62,7 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
   <h1 id="ttl">🗓 시험 대비 플래너</h1>
   <div class="mtabs"><button data-mode="exam" class="on">🗓 시험 대비</button><button data-mode="prog">📘 진도 플래너</button></div>
   <p class="lead" id="leadE">시험 범위(교과서 과)와 시험일을 넣으면, 강의마다 <b>강의 시간 + 받아적기·필기 + 학습인증 + 자기 정리</b> 시간을 더해 80분 수업에 몇 개씩 들어가는지 계산하고, <b>주2·주3·주4회</b> 일정을 짜 줘요. 앞의 2주는 학습, 마지막 1주는 본문테스트·동형모의고사 실전이에요.</p>
-  <p class="lead" id="leadP" style="display:none">교재 <b>목차(단원 → 과)</b>를 고르고 <b>🏫 주당 실제 수업 횟수 · 🏠 과제(집에서 인강) 횟수 · 진도 마감일</b>을 정하면, 과마다 걸리는 시간(강의 시간 × 받아적기·정리)을 더해 회차별 진도표를 짜 줘요. 회차마다 그대로 과제로 만들 수도 있어요.</p>
+  <p class="lead" id="leadP" style="display:none">교재 <b>목차(단원 → 과)</b>를 고르고 <b>🏫 주당 실제 수업 횟수 · ➕ 플러스 수업 횟수 · 진도 마감일</b>을 정하면, 과마다 걸리는 시간(강의 시간 × 받아적기·정리)을 더해 회차별 진도표를 짜 줘요. 회차마다 그대로 과제로 만들 수도 있어요.</p>
   <div class="card" id="loginBox" style="display:none"><h3>선생님 코드</h3><div class="row"><input id="tcode" type="password" placeholder="선생님 전용 코드"><button id="loginBtn">확인</button></div><div class="msg er" id="loginMsg"></div></div>
 </div>
   <div id="app" style="display:none">
@@ -134,7 +134,7 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
         <div class="row" style="margin-top:4px"><span class="hint" style="margin:0">빠르게:</span><button class="sub sm" data-pw="4">4주</button><button class="sub sm" data-pw="8">8주</button><button class="sub sm" data-pw="12">12주</button><button class="sub sm" data-pw="16">16주</button></div>
         <label class="l">🏫 실제 수업 요일 <span class="hint" id="pCN"></span></label>
         <div class="row"><span class="days" id="pCls"></span><span class="hint" style="margin:0">1회</span><input class="n" id="pClsLen" type="number" min="20" max="240">분 <span class="hint" style="margin:0">중 진도</span><input class="n" id="pClsUse" type="number" min="10" max="240">분</div>
-        <label class="l">🏠 과제(집에서 인강) 요일 <span class="hint" id="pHN"></span></label>
+        <label class="l">➕ 플러스 수업 요일 <span class="hint" id="pHN"></span></label>
         <div class="row"><span class="days" id="pHw"></span><span class="hint" style="margin:0">1회</span><input class="n" id="pHwLen" type="number" min="10" max="240">분</div>
         <label class="l">쉬는 날 <span class="hint">(공휴일·시험 기간 등)</span></label>
         <div class="row"><input type="date" id="pOffIn"><button class="sub sm" id="pOffAdd">＋ 추가</button></div><div class="offs" id="pOffs"></div>
@@ -600,7 +600,7 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
   // =================== 📘 진도 플래너 ===================
   //  교재 목차(단원 → 과) + 주당 수업·과제 횟수 + 마감일 → 회차별 진도표 (마감일까지 고르게 / 빨리 끝내기)
   var PROG = [], PP = null, PPLAN = null;
-  function pFresh() { return { label: "", area: "", book: "", toc: "", off: {}, sel: null, start: kst(), end: addD(kst(), 55), cls: [2, 4], hw: [1, 3, 5], clsLen: 80, clsUse: 70, hwLen: 40, mode: "even", rv: 0, mul: 1.8, def: 30, off2: [] }; }
+  function pFresh() { return { label: "", area: "", book: "", toc: "", off: {}, sel: null, start: kst(), end: addD(kst(), 55), cls: [2, 4], hw: [1, 3, 5], clsLen: 80, clsUse: 70, hwLen: 80, mode: "even", rv: 0, mul: 1.8, def: 30, off2: [] }; }
   try { PP = JSON.parse(lsGet("cm-pplan-cur") || "null"); } catch (e) { PP = null; }
   PP = Object.assign(pFresh(), PP || {});
   function pSaveCur() { lsSet("cm-pplan-cur", JSON.stringify(PP)); }
@@ -660,7 +660,7 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     $("pOffs").innerHTML = PP.off2.slice().sort().map(function (d) { return "<span>" + md(d) + ' <button data-poff="' + d + '">✕</button></span>'; }).join("");
     Array.prototype.forEach.call($("pOffs").querySelectorAll("[data-poff]"), function (b) { b.onclick = function () { PP.off2 = PP.off2.filter(function (x) { return x !== b.getAttribute("data-poff"); }); pDrawOffs(); pRecalc(); }; });
   }
-  function pSessions() { // 시작일 ~ 마감일: 🏫 수업 · 🏠 과제 회차
+  function pSessions() { // 시작일 ~ 마감일: 🏫 수업 · ➕ 플러스 수업 회차
     var out = [], d = PP.start, guard = 0;
     while (d && PP.end && d <= PP.end && guard++ < 800) {
       if (PP.off2.indexOf(d) < 0) {
@@ -705,27 +705,27 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     if (!pBookObj()) { $("pOut").innerHTML = '<p class="hint">📘 교재를 골라 주세요' + (PP.area === "직접" ? " (목차를 써 주세요)" : "") + ".</p>"; return; }
     if (!PP.start || !PP.end || PP.end < PP.start) { $("pOut").innerHTML = '<p class="er">시작일과 진도 마감일을 확인해 주세요.</p>'; return; }
     if (!pUnits().length) { $("pOut").innerHTML = '<p class="hint">📘 진도 범위에서 과를 하나 이상 체크해 주세요.</p>'; return; }
-    if (!PP.cls.length && !PP.hw.length) { $("pOut").innerHTML = '<p class="er">🏫 수업 요일이나 🏠 과제 요일을 하나 이상 골라 주세요.</p>'; return; }
+    if (!PP.cls.length && !PP.hw.length) { $("pOut").innerHTML = '<p class="er">🏫 수업 요일이나 ➕ 플러스 수업 요일을 하나 이상 골라 주세요.</p>'; return; }
     var P = PPLAN = pMake(), st = pStatus(P), b = pBookObj(), wk = Math.max(1, Math.round((diff(PP.start, PP.end) + 1) / 7 * 10) / 10);
     var h = '<div class="noprint"><h3 style="margin:0 0 8px;color:#0A5F61;font-size:16px">📊 진도량</h3><div class="sumb">' +
       "교재 <b>" + esc(b.name) + "</b> · 범위 <b>" + P.U.length + "과</b> (" + esc(pRange([P.U[0]]).slice(0, 40)) + (P.U.length > 1 ? " ~ " + esc(P.U[P.U.length - 1].n.slice(0, 30)) : "") + ")<br>" +
       "학습 시간 합 <b>" + mins(P.T) + "</b> · 기간 " + md(PP.start) + " ~ <b>" + md(PP.end) + "</b> (약 " + wk + "주)<br>" +
-      "🏫 수업 <b>" + P.nc + "회</b> (주 " + PP.cls.length + "회 × 진도 " + PP.clsUse + "분) + 🏠 과제 <b>" + P.nh + "회</b> (주 " + PP.hw.length + "회 × " + PP.hwLen + "분)" + (P.R ? " + 🔁 총정리 " + P.R + "회" : "") + " = 쓸 수 있는 시간 <b>" + mins(P.C) + "</b>" +
+      "🏫 수업 <b>" + P.nc + "회</b> (주 " + PP.cls.length + "회 × 진도 " + PP.clsUse + "분) + ➕ 플러스 수업 <b>" + P.nh + "회</b> (주 " + PP.hw.length + "회 × " + PP.hwLen + "분)" + (P.R ? " + 🔁 총정리 " + P.R + "회" : "") + " = 쓸 수 있는 시간 <b>" + mins(P.C) + "</b>" +
       (P.work.length ? " · 회차당 평균 <b>" + (Math.round(P.U.length / P.work.length * 10) / 10) + "과</b>" : "") + "<br>" +
       '<b class="' + (st.c === "good" ? "ok" : st.c === "bad" ? "er" : "") + '"' + (st.c === "warn" ? ' style="color:#B06A00"' : "") + ">" + st.t + "</b></div>";
     if (P.T > P.C + 1 || P.over > 5) {
       var avgC = PP.clsUse, avgH = PP.hwLen, lack = Math.max(0, P.T - P.C), weeks = Math.max(1, (diff(PP.start, PP.end) + 1) / 7);
-      h += '<p class="hint">💡 맞추려면: 🏠 과제를 주 <b>' + (PP.hw.length + Math.ceil(lack / avgH / weeks)) + "회</b>로 늘리기 · 또는 🏫 수업을 주 <b>" + (PP.cls.length + Math.ceil(lack / avgC / weeks)) + "회</b>로 · 또는 마감일을 약 <b>" + Math.ceil(lack / ((PP.cls.length * avgC + PP.hw.length * avgH) || 1) * 7) + "일</b> 늦추기 · 「⚙️ 과마다 걸리는 시간」 줄이기</p>";
+      h += '<p class="hint">💡 맞추려면: ➕ 플러스 수업을 주 <b>' + (PP.hw.length + Math.ceil(lack / avgH / weeks)) + "회</b>로 늘리기 · 또는 🏫 수업을 주 <b>" + (PP.cls.length + Math.ceil(lack / avgC / weeks)) + "회</b>로 · 또는 마감일을 약 <b>" + Math.ceil(lack / ((PP.cls.length * avgC + PP.hw.length * avgH) || 1) * 7) + "일</b> 늦추기 · 「⚙️ 과마다 걸리는 시간」 줄이기</p>";
     }
     h += "</div>";
-    h += '<div class="phead"><h2 style="margin:0">📘 ' + esc(PP.label || b.name) + " 진도 계획</h2><div>" + esc(b.name) + " " + P.U.length + "과 · " + md(PP.start) + "~" + md(PP.end) + " · 수업 주" + PP.cls.length + "회(" + PP.cls.map(function (d) { return DN[d]; }).join("·") + ")" + (PP.hw.length ? " · 과제 주" + PP.hw.length + "회(" + PP.hw.map(function (d) { return DN[d]; }).join("·") + ")" : "") + "</div></div>";
+    h += '<div class="phead"><h2 style="margin:0">📘 ' + esc(PP.label || b.name) + " 진도 계획</h2><div>" + esc(b.name) + " " + P.U.length + "과 · " + md(PP.start) + "~" + md(PP.end) + " · 수업 주" + PP.cls.length + "회(" + PP.cls.map(function (d) { return DN[d]; }).join("·") + ")" + (PP.hw.length ? " · 플러스 주" + PP.hw.length + "회(" + PP.hw.map(function (d) { return DN[d]; }).join("·") + ")" : "") + "</div></div>";
     h += '<h3 style="margin:18px 0 4px;color:#0A5F61;font-size:16px" class="noprint">📅 회차별 진도</h3>';
     var lastW = 0, no = 0, lastCh = null, doneMark = false;
     P.ses.forEach(function (s) {
       var w = Math.floor(diff(PP.start, s.d) / 7) + 1;
       if (w !== lastW) { var ws = addD(PP.start, (w - 1) * 7), we = addD(ws, 6); if (we > PP.end) we = PP.end; h += '<div class="wkh">' + w + "주차 <span class='hint'>" + md(ws) + "~" + md(we) + "</span></div>"; lastW = w; }
       no++;
-      var tag = s.rv ? "🔁 총정리" : s.k === "c" ? "🏫 수업" : "🏠 과제", pct = Math.min(100, Math.round(s.used / s.cap * 100));
+      var tag = s.rv ? "🔁 총정리" : s.k === "c" ? "🏫 수업" : "➕ 플러스", pct = Math.min(100, Math.round(s.used / s.cap * 100));
       if (s.rv) { h += '<div class="ses rv"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + "</span><span>" + tag + '</span></div><ul><li style="list-style:none;margin-left:-16px"><b>🔁 총정리 · 누적 테스트</b> <span class="tm">배운 범위 전체 복습 · 오답 정리</span></li></ul></div>'; return; }
       if (!s.items.length) { h += '<div class="ses rv" style="opacity:.75"><div class="sh"><b class="no">' + no + '회</b><span class="dt">' + md(s.d) + "</span><span>" + tag + '</span><span class="hint">' + (doneMark ? "진도 끝 · 복습·보충" : "여유") + "</span></div></div>"; return; }
       var li = "";
@@ -738,8 +738,8 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     $("pOut").innerHTML = h;
     $("pPrint").onclick = function () { window.print(); };
     $("pCopy").onclick = function () {
-      var L = ["📘 [청명학원] " + (PP.label ? PP.label + " " : "") + "진도 계획", "교재: " + b.name + " (" + P.U.length + "과) · " + md(PP.start) + " ~ " + md(PP.end), "수업 주" + PP.cls.length + "회(" + PP.cls.map(function (d) { return DN[d]; }).join("·") + ")" + (PP.hw.length ? " · 과제 주" + PP.hw.length + "회(" + PP.hw.map(function (d) { return DN[d]; }).join("·") + ")" : "")], n2 = 0, lw = 0;
-      P.ses.forEach(function (s) { n2++; var w = Math.floor(diff(PP.start, s.d) / 7) + 1; if (w !== lw) { L.push(""); L.push("━ " + w + "주차 ━"); lw = w; } if (s.rv) L.push(n2 + "회 " + md(s.d) + " 🔁 총정리 · 누적 테스트"); else if (s.items.length) L.push(n2 + "회 " + md(s.d) + " " + (s.k === "c" ? "🏫" : "🏠") + " " + pRange(s.items)); });
+      var L = ["📘 [청명학원] " + (PP.label ? PP.label + " " : "") + "진도 계획", "교재: " + b.name + " (" + P.U.length + "과) · " + md(PP.start) + " ~ " + md(PP.end), "수업 주" + PP.cls.length + "회(" + PP.cls.map(function (d) { return DN[d]; }).join("·") + ")" + (PP.hw.length ? " · 플러스 주" + PP.hw.length + "회(" + PP.hw.map(function (d) { return DN[d]; }).join("·") + ")" : "")], n2 = 0, lw = 0;
+      P.ses.forEach(function (s) { n2++; var w = Math.floor(diff(PP.start, s.d) / 7) + 1; if (w !== lw) { L.push(""); L.push("━ " + w + "주차 ━"); lw = w; } if (s.rv) L.push(n2 + "회 " + md(s.d) + " 🔁 총정리 · 누적 테스트"); else if (s.items.length) L.push(n2 + "회 " + md(s.d) + " " + (s.k === "c" ? "🏫" : "➕") + " " + pRange(s.items)); });
       L.push(""); L.push("🎯 " + md(PP.end) + "까지 진도 완료!");
       var t = L.join("\n"), done = function () { $("pMsg").innerHTML = '<span class="ok">✓ 복사했어요. 카톡에 붙여 넣으세요.</span>'; };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { prompt("복사해서 쓰세요", t); }); else prompt("복사해서 쓰세요", t);
@@ -758,8 +758,8 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     var P = PPLAN, O = Object.assign({ c: true, h: true, photo: false, tm: "23:00", hwDue: "next", hwTm: "16:00" }, PP.hwOpt || {}), DUP = {}, OFF = {};
     $("pHwBox").innerHTML = '<div style="margin-top:10px;background:#F2FAFA;border:1px dashed #9FD4D1;border-radius:12px;padding:12px">' +
       '<b>📤 회차별 과제로 만들기</b><p class="hint" style="margin:4px 0 8px">회차마다 그날 공개되는 과제를 만들어요. 강의가 있는 과는 🎬 인강 과제(학습인증), 강의가 없는 과는 📸 공부한 쪽 사진 과제가 돼요. 학생 앱 📸 과제와 부모님 앱에 날짜별로 나와요.</p>' +
-      '<div class="row"><select id="pHwCls"><option value="">반 고르기…</option></select><label class="ck' + (O.c ? " on" : "") + '"><input type="checkbox" id="pOc"' + (O.c ? " checked" : "") + '>🏫 수업 회차</label><label class="ck' + (O.h ? " on" : "") + '"><input type="checkbox" id="pOh"' + (O.h ? " checked" : "") + ">🏠 과제 회차</label></div>" +
-      '<div class="row" style="margin-top:6px"><span class="hint" style="margin:0">🏫 수업 회차 마감: 그날</span><input type="time" id="pTm" value="' + O.tm + '" style="width:115px"><span class="hint" style="margin:0">🏠 과제 회차 마감</span><select id="pHwDue"><option value="day">그날 ' + O.tm + '</option><option value="next"' + (O.hwDue === "next" ? " selected" : "") + '>다음 수업 날 수업 전</option></select><input type="time" id="pHwTm" value="' + O.hwTm + '" style="width:115px"></div>' +
+      '<div class="row"><select id="pHwCls"><option value="">반 고르기…</option></select><label class="ck' + (O.c ? " on" : "") + '"><input type="checkbox" id="pOc"' + (O.c ? " checked" : "") + '>🏫 수업 회차</label><label class="ck' + (O.h ? " on" : "") + '"><input type="checkbox" id="pOh"' + (O.h ? " checked" : "") + ">➕ 플러스 수업 회차</label></div>" +
+      '<div class="row" style="margin-top:6px"><span class="hint" style="margin:0">🏫 수업 회차 마감: 그날</span><input type="time" id="pTm" value="' + O.tm + '" style="width:115px"><span class="hint" style="margin:0">➕ 플러스 수업 회차 마감</span><select id="pHwDue"><option value="day">그날 ' + O.tm + '</option><option value="next"' + (O.hwDue === "next" ? " selected" : "") + '>다음 수업 날 수업 전</option></select><input type="time" id="pHwTm" value="' + O.hwTm + '" style="width:115px"></div>' +
       '<div class="row" style="margin-top:6px"><b style="font-size:14px">받을 학생</b><label class="ck on" id="pTgAllL"><input type="radio" name="ptg" value="" checked>반 전체</label><label class="ck" id="pTgSomeL"><input type="radio" name="ptg" value="some">👤 고른 학생만</label><select id="pPhoto"><option value="">인강: 학습인증만 하면 완료</option><option value="1"' + (O.photo ? " selected" : "") + ">인강: 학습인증 + 필기 사진</option></select></div>" +
       '<div id="pTgBox" style="display:none;margin-top:6px"><div class="chips" id="pTgList"></div></div>' +
       '<div id="pHwPrev" style="margin-top:10px"></div><div class="row" style="margin-top:8px"><button id="pHwGo">📤 만들기</button></div><div class="msg" id="pHwMsg"></div></div>';
@@ -773,8 +773,8 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
         var no = P.ses.indexOf(s) + 1, ids = [], est = s.items.filter(function (u) { if (u.id && u.f) { if (ids.indexOf(u.id) < 0) ids.push(u.id); return false; } return true; });
         var nd = cdays.filter(function (d) { return d > s.d; })[0] || PP.end;
         var due = s.k === "h" && O.hwDue === "next" ? nd + "T" + O.hwTm : s.d + "T" + O.tm;
-        var title = "[진도" + w + " " + no + "회" + (s.k === "h" ? " 과제" : "") + "] " + md(s.d) + " " + pRange(s.items);
-        var desc = "📘 " + b.name + " 진도 " + no + "회차 (" + (s.k === "c" ? "🏫 수업" : "🏠 과제") + ")\n" + s.items.map(function (u) { return "• " + u.n; }).join("\n") + (ids.length ? "\n📌 강의를 보며 받아적기 → 학습인증 → 자기 정리" : "") + (est.length ? "\n📸 " + (ids.length ? "강의가 없는 과(" + est.length + "개)는 " : "") + "공부한 쪽(풀이·필기)을 사진으로 올려요." : ids.length && O.photo ? "\n📸 필기한 노트를 사진으로 올려요." : "");
+        var title = "[진도" + w + " " + no + "회" + (s.k === "h" ? " 플러스" : "") + "] " + md(s.d) + " " + pRange(s.items);
+        var desc = "📘 " + b.name + " 진도 " + no + "회차 (" + (s.k === "c" ? "🏫 수업" : "➕ 플러스") + ")\n" + s.items.map(function (u) { return "• " + u.n; }).join("\n") + (ids.length ? "\n📌 강의를 보며 받아적기 → 학습인증 → 자기 정리" : "") + (est.length ? "\n📸 " + (ids.length ? "강의가 없는 과(" + est.length + "개)는 " : "") + "공부한 쪽(풀이·필기)을 사진으로 올려요." : ids.length && O.photo ? "\n📸 필기한 노트를 사진으로 올려요." : "");
         out.push(Object.assign({ k: s.k, no: no, title: title.slice(0, 120), showFrom: s.d, due: due, desc: desc }, ids.length ? { lec: O.photo || est.length ? { u: ids } : { u: ids, np: 1 } } : {}));
       });
       return out;
@@ -782,7 +782,7 @@ table.cfg{border-collapse:collapse;width:100%}table.cfg th,table.cfg td{padding:
     var prev = function () {
       var R = rows(), n = R.filter(function (r) { return !OFF[r.title] && !DUP[r.title]; }).length;
       $("pHwPrev").innerHTML = R.length ? '<div style="max-height:360px;overflow:auto;border:1px solid #DCE7E7;border-radius:10px;background:#fff"><table class="cfg"><thead><tr><th></th><th>회차</th><th>공개</th><th>마감</th><th>과제 이름</th></tr></thead><tbody>' +
-        R.map(function (r, i) { var dup = DUP[r.title]; return "<tr" + (dup ? " style='opacity:.5'" : "") + "><td><input type='checkbox' data-pr='" + i + "'" + (!OFF[r.title] && !dup ? " checked" : "") + "></td><td>" + (r.k === "c" ? "🏫" : "🏠") + " " + r.no + "회" + (r.lec ? " 🎬" : " 📸") + "</td><td>" + md(r.showFrom) + "</td><td>" + md(r.due.slice(0, 10)) + " " + r.due.slice(11) + "</td><td>" + esc(r.title) + (dup ? " <span class='hint'>(이미 있어요)</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+        R.map(function (r, i) { var dup = DUP[r.title]; return "<tr" + (dup ? " style='opacity:.5'" : "") + "><td><input type='checkbox' data-pr='" + i + "'" + (!OFF[r.title] && !dup ? " checked" : "") + "></td><td>" + (r.k === "c" ? "🏫" : "➕") + " " + r.no + "회" + (r.lec ? " 🎬" : " 📸") + "</td><td>" + md(r.showFrom) + "</td><td>" + md(r.due.slice(0, 10)) + " " + r.due.slice(11) + "</td><td>" + esc(r.title) + (dup ? " <span class='hint'>(이미 있어요)</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
         : '<p class="er">만들 과제가 없어요.</p>';
       $("pHwGo").textContent = "📤 과제 " + n + "개 만들기"; $("pHwGo").disabled = !n;
       Array.prototype.forEach.call($("pHwPrev").querySelectorAll("[data-pr]"), function (c) { c.onchange = function () { var t = R[+c.getAttribute("data-pr")].title; if (c.checked) { delete OFF[t]; delete DUP[t]; } else OFF[t] = 1; prev(); }; });
