@@ -185,7 +185,7 @@
     var td = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     return '<p class="sec">📅 다가오는 일정</p><div class="box" style="background:#F6F2FF;border-color:#DDD2FB">' + L.map(function (e) {
       var n = Math.round((Date.parse(e.date + "T00:00:00Z") - Date.parse(td + "T00:00:00Z")) / 864e5), dd = n === 0 ? "오늘" : n > 0 ? "D-" + n : "";
-      return '<div class="ev1"><span class="d">' + Number(e.date.slice(5, 7)) + "/" + Number(e.date.slice(8, 10)) + "(" + W[new Date(e.date + "T00:00:00Z").getUTCDay()] + ')</span><span class="t"><b>' + (EVI[e.kind] || "📌") + " " + esc(e.title) + "</b>" + (e.range && e.title.indexOf(e.range) < 0 ? '<span class="r">범위: ' + esc(e.range) + "</span>" : "") + (e.memo ? '<span class="r">' + esc(e.memo) + "</span>" : "") + "</span>" + (dd ? '<span class="dd' + (n === 0 ? " t0" : "") + '">' + dd + "</span>" : "") + "</div>";
+      return '<div class="ev1"><span class="d">' + Number(e.date.slice(5, 7)) + "/" + Number(e.date.slice(8, 10)) + "(" + W[new Date(e.date + "T00:00:00Z").getUTCDay()] + ')</span><span class="t"><b>' + (EVI[e.kind] || "📌") + " " + esc(e.title) + "</b>" + (e.time ? '<span class="r" style="color:#4F35A0;font-weight:700">⏰ ' + esc(e.time + (e.end ? "~" + e.end : " 시작")) + "</span>" : "") + (e.range && e.title.indexOf(e.range) < 0 ? '<span class="r">범위: ' + esc(e.range) + "</span>" : "") + (e.memo ? '<span class="r">' + esc(e.memo) + "</span>" : "") + "</span>" + (dd ? '<span class="dd' + (n === 0 ? " t0" : "") + '">' + dd + "</span>" : "") + "</div>";
     }).join("") + "</div>";
   }
   // 🎬 인강 과제: 선생님이 고른 강의를 아이가 보고 「학습 인증」까지 했는지
