@@ -1,6 +1,794 @@
 {
- "built": "2026-12-02T22:59:44.767Z",
+ "built": "2026-12-03T05:23:38.624Z",
  "books": [
+  {
+   "id": "b8c9cb758",
+   "area": "문법",
+   "grade": "중등",
+   "name": "천일문 그래머 1권",
+   "path": "문법/chunilmun-grammar-lv1",
+   "n": 234,
+   "chapters": [
+    {
+     "key": "_",
+     "name": "단원",
+     "units": [
+      {
+       "id": "u8f7a65d2",
+       "name": "7과 문법 비교급과 최상급 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2,
+       "sec": 555
+      },
+      {
+       "id": "u119f175f",
+       "name": "7과 Listen & Watch (Watch) — A Watch and Check (3)",
+       "n": 3,
+       "lv": 1.7,
+       "sec": 506
+      },
+      {
+       "id": "u0ab7e29d",
+       "name": "7과 Listen & Watch A — A Watch and Check (3)",
+       "n": 5,
+       "lv": 1.2,
+       "sec": 536
+      },
+      {
+       "id": "u19aafb6f",
+       "name": "7과 Listen & Watch B — A Watch and Check (3)",
+       "n": 5,
+       "lv": 1,
+       "sec": 543
+      }
+     ]
+    },
+    {
+     "key": "chapter01",
+     "name": "Chapter 01 be동사",
+     "units": [
+      {
+       "id": "ud9d5dbc2",
+       "name": "Chapter Test be동사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1088
+      },
+      {
+       "id": "u19aef888",
+       "name": "Chapter 01 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 977
+      },
+      {
+       "id": "u69ff8628",
+       "name": "Chapter 01 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 763
+      },
+      {
+       "id": "ue90e4d1c",
+       "name": "Unit 1 be동사의 긍정문",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 471
+      },
+      {
+       "id": "uea8d26f5",
+       "name": "Chapter 01 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 511
+      },
+      {
+       "id": "u5f23c7fc",
+       "name": "Chapter 01 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 758
+      },
+      {
+       "id": "u1b6780dd",
+       "name": "Unit 2 be동사의 부정문과 의문문",
+       "n": 4,
+       "lv": 1.5,
+       "sec": 418
+      },
+      {
+       "id": "u391a377d",
+       "name": "Chapter 01 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 955
+      }
+     ]
+    },
+    {
+     "key": "chapter02",
+     "name": "Chapter 02 일반동사",
+     "units": [
+      {
+       "id": "u5869d373",
+       "name": "Chapter Test 일반동사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 916
+      },
+      {
+       "id": "u46170eee",
+       "name": "Chapter 02 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 695
+      },
+      {
+       "id": "u3cebfa2c",
+       "name": "Chapter 02 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 877
+      },
+      {
+       "id": "u2280dd9f",
+       "name": "Unit 1 일반동사의 현재형",
+       "n": 4,
+       "lv": 2,
+       "sec": 592
+      },
+      {
+       "id": "u7ea363ca",
+       "name": "Chapter 02 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 604
+      },
+      {
+       "id": "u2cbc4b9f",
+       "name": "Chapter 02 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 666
+      },
+      {
+       "id": "u23f3204a",
+       "name": "Unit 2 일반동사의 과거형",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 544
+      },
+      {
+       "id": "ua8b48956",
+       "name": "Chapter 02 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 1058
+      }
+     ]
+    },
+    {
+     "key": "chapter03",
+     "name": "Chapter 03 현재진행형과 미래 표현",
+     "units": [
+      {
+       "id": "u247450ac",
+       "name": "Chapter Test 현재진행형과 미래 표현 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1013
+      },
+      {
+       "id": "u80e33c29",
+       "name": "Chapter 03 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 450
+      },
+      {
+       "id": "u3bb74ccf",
+       "name": "Chapter 03 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 590
+      },
+      {
+       "id": "u93271bea",
+       "name": "Unit 1 현재진행형",
+       "n": 5,
+       "lv": 1.6,
+       "sec": 591
+      },
+      {
+       "id": "ua6e345f1",
+       "name": "Chapter 03 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 500
+      },
+      {
+       "id": "u0a5805d2",
+       "name": "Chapter 03 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 572
+      },
+      {
+       "id": "uceba3ef5",
+       "name": "Unit 2 미래 표현",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 606
+      },
+      {
+       "id": "u1358c22e",
+       "name": "Chapter 03 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 1044
+      }
+     ]
+    },
+    {
+     "key": "chapter04",
+     "name": "Chapter 04 조동사",
+     "units": [
+      {
+       "id": "u1d8f9b96",
+       "name": "Chapter Test 조동사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 863
+      },
+      {
+       "id": "u92f05e4a",
+       "name": "Chapter 04 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 584
+      },
+      {
+       "id": "u8d1b0221",
+       "name": "Chapter 04 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 541
+      },
+      {
+       "id": "u9de6d795",
+       "name": "Unit 1 조동사의 기본 형태와 can/may",
+       "n": 4,
+       "lv": 1.5,
+       "sec": 456
+      },
+      {
+       "id": "u7563f92d",
+       "name": "Chapter 04 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 490
+      },
+      {
+       "id": "ue3749812",
+       "name": "Chapter 04 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 471
+      },
+      {
+       "id": "ue2b4e370",
+       "name": "Unit 2 must/have to/should",
+       "n": 6,
+       "lv": 1.3,
+       "sec": 415
+      },
+      {
+       "id": "u5e41a166",
+       "name": "Chapter 04 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 1091
+      }
+     ]
+    },
+    {
+     "key": "chapter05",
+     "name": "Chapter 05 명사와 관사",
+     "units": [
+      {
+       "id": "ud3d1e7cc",
+       "name": "Chapter Test 명사와 관사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 852
+      },
+      {
+       "id": "u4e615b39",
+       "name": "Chapter 05 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 556
+      },
+      {
+       "id": "ub10f253a",
+       "name": "Chapter 05 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 526
+      },
+      {
+       "id": "u5690e425",
+       "name": "Unit 1 셀 수 있는 명사와 셀 수 없는 명사",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 440
+      },
+      {
+       "id": "uaba65ed3",
+       "name": "Chapter 05 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 538
+      },
+      {
+       "id": "uaa590770",
+       "name": "Chapter 05 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 535
+      },
+      {
+       "id": "u42bf2d0f",
+       "name": "Unit 2 관사",
+       "n": 4,
+       "lv": 2,
+       "sec": 384
+      },
+      {
+       "id": "u2b2616d8",
+       "name": "Chapter 05 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 1058
+      }
+     ]
+    },
+    {
+     "key": "chapter06",
+     "name": "Chapter 06 대명사",
+     "units": [
+      {
+       "id": "ue1498de0",
+       "name": "Chapter Test 대명사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 870
+      },
+      {
+       "id": "ub9e7861e",
+       "name": "Chapter 06 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 526
+      },
+      {
+       "id": "u2ad2c96a",
+       "name": "Chapter 06 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 536
+      },
+      {
+       "id": "u2bd2cb16",
+       "name": "Unit 1 인칭대명사와 재귀대명사",
+       "n": 4,
+       "lv": 1.5,
+       "sec": 635
+      },
+      {
+       "id": "u269afbe3",
+       "name": "Chapter 06 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 508
+      },
+      {
+       "id": "u05638a68",
+       "name": "Chapter 06 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 498
+      },
+      {
+       "id": "u46b3e605",
+       "name": "Unit 2 지시대명사와 it",
+       "n": 3,
+       "lv": 1.3,
+       "sec": 619
+      },
+      {
+       "id": "u7ee1466f",
+       "name": "Chapter 06 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 857
+      }
+     ]
+    },
+    {
+     "key": "chapter07",
+     "name": "Chapter 07 형용사, 부사, 비교",
+     "units": [
+      {
+       "id": "u7095c082",
+       "name": "Chapter Test 형용사, 부사, 비교 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 929
+      },
+      {
+       "id": "u1eebacd7",
+       "name": "Chapter 07 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 655
+      },
+      {
+       "id": "ub7b60bb4",
+       "name": "Chapter 07 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 554
+      },
+      {
+       "id": "ua7d30223",
+       "name": "Unit 1 형용사",
+       "n": 3,
+       "lv": 2.3,
+       "sec": 706
+      },
+      {
+       "id": "u2517dda6",
+       "name": "Chapter 07 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 568
+      },
+      {
+       "id": "u9291979e",
+       "name": "Chapter 07 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 599
+      },
+      {
+       "id": "ue63fccb3",
+       "name": "Unit 2 부사",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 527
+      },
+      {
+       "id": "u140e4871",
+       "name": "Chapter 07 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 1001
+      }
+     ]
+    },
+    {
+     "key": "chapter08",
+     "name": "Chapter 08 여러 가지 문장 종류",
+     "units": [
+      {
+       "id": "ue1f282ab",
+       "name": "Chapter Test 여러 가지 문장 종류 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 845
+      },
+      {
+       "id": "u8f36c15d",
+       "name": "Chapter 08 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 504
+      },
+      {
+       "id": "u368129dc",
+       "name": "Chapter 08 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 595
+      },
+      {
+       "id": "u949741ea",
+       "name": "Unit 1 명령문, 제안문, 감탄문",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 577
+      },
+      {
+       "id": "udb0c0d41",
+       "name": "Chapter 08 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 698
+      },
+      {
+       "id": "ubade5754",
+       "name": "Chapter 08 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 709
+      },
+      {
+       "id": "uea7bd7a9",
+       "name": "Unit 2 의문사 의문문",
+       "n": 4,
+       "lv": 2,
+       "sec": 604
+      },
+      {
+       "id": "u302619b9",
+       "name": "Chapter 08 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": 898
+      }
+     ]
+    },
+    {
+     "key": "chapter09",
+     "name": "Chapter 09 문장의 여러 형식",
+     "units": [
+      {
+       "id": "u7faafc00",
+       "name": "Chapter Test 문장의 여러 형식 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": -835
+      },
+      {
+       "id": "uf7551cba",
+       "name": "Chapter 09 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 669
+      },
+      {
+       "id": "u398946d5",
+       "name": "Chapter 09 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -714
+      },
+      {
+       "id": "u3cd9c1a5",
+       "name": "Unit 1 SVC",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 549
+      },
+      {
+       "id": "u1e1e6413",
+       "name": "Chapter 09 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -527
+      },
+      {
+       "id": "u8aa5ba1b",
+       "name": "Chapter 09 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -490
+      },
+      {
+       "id": "u9850cbf4",
+       "name": "Unit 2 SVOO",
+       "n": 3,
+       "lv": 2,
+       "sec": -583
+      },
+      {
+       "id": "u35495bec",
+       "name": "Chapter 09 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": -1021
+      }
+     ]
+    },
+    {
+     "key": "chapter10",
+     "name": "Chapter 10 to부정사와 동명사",
+     "units": [
+      {
+       "id": "ud9cd7fa2",
+       "name": "Chapter Test to부정사와 동명사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": -1045
+      },
+      {
+       "id": "u2b7bc692",
+       "name": "Chapter 10 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -717
+      },
+      {
+       "id": "uad133d00",
+       "name": "Chapter 10 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -624
+      },
+      {
+       "id": "uff758088",
+       "name": "Unit 1 to부정사의 명사적 쓰임",
+       "n": 4,
+       "lv": 2.3,
+       "sec": -872
+      },
+      {
+       "id": "u3780fe07",
+       "name": "Chapter 10 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -746
+      },
+      {
+       "id": "u4aa56023",
+       "name": "Chapter 10 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -746
+      },
+      {
+       "id": "u430c39ed",
+       "name": "Unit 2 to부정사의 부사적, 형용사적 쓰임",
+       "n": 4,
+       "lv": 1.8,
+       "sec": -629
+      },
+      {
+       "id": "uf42170e0",
+       "name": "Chapter 10 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": -1295
+      }
+     ]
+    },
+    {
+     "key": "chapter11",
+     "name": "Chapter 11 전치사",
+     "units": [
+      {
+       "id": "ubac86592",
+       "name": "Chapter Test 전치사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": -872
+      },
+      {
+       "id": "u3ead7a75",
+       "name": "Chapter 11 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -617
+      },
+      {
+       "id": "ubb7d9314",
+       "name": "Chapter 11 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -672
+      },
+      {
+       "id": "ufa53044e",
+       "name": "Unit 1 장소, 위치, 방향 전치사",
+       "n": 5,
+       "lv": 1.4,
+       "sec": -512
+      },
+      {
+       "id": "u4a53aef3",
+       "name": "Chapter 11 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -668
+      },
+      {
+       "id": "u6fd55444",
+       "name": "Chapter 11 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -722
+      },
+      {
+       "id": "u0d13cf37",
+       "name": "Unit 2 시간을 나타내는 전치사",
+       "n": 4,
+       "lv": 2,
+       "sec": -624
+      },
+      {
+       "id": "u07b273d8",
+       "name": "Chapter 11 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": -1285
+      }
+     ]
+    },
+    {
+     "key": "chapter12",
+     "name": "Chapter 12 접속사",
+     "units": [
+      {
+       "id": "u733dbe48",
+       "name": "Chapter Test 접속사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": -916
+      },
+      {
+       "id": "u961b237d",
+       "name": "Chapter 12 Unit 1 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -595
+      },
+      {
+       "id": "u44c993db",
+       "name": "Chapter 12 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -523
+      },
+      {
+       "id": "u19b810e0",
+       "name": "Unit 1 and/but/or",
+       "n": 4,
+       "lv": 2,
+       "sec": -654
+      },
+      {
+       "id": "ua53abdef",
+       "name": "Chapter 12 Unit 2 check up — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -651
+      },
+      {
+       "id": "u4721ef94",
+       "name": "Chapter 12 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -632
+      },
+      {
+       "id": "ud755d591",
+       "name": "Unit 2 여러 가지 접속사",
+       "n": 4,
+       "lv": 2,
+       "sec": -693
+      },
+      {
+       "id": "u7c357328",
+       "name": "Chapter 12 필수 어휘 — 영영정의",
+       "n": 10,
+       "lv": 1,
+       "sec": -1113
+      }
+     ]
+    }
+   ]
+  },
   {
    "id": "b3f6961d3",
    "area": "문법",
