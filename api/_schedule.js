@@ -17,7 +17,7 @@ module.exports = function (ctx) {
   function read(p) {
     const d = P.date(p, "날짜");
     return { id: normId(p.id), title: P.title(p, "일정명"), cls: P.text(p, "반"), date: d && d.start ? kDay(d.start) : "", time: d ? kHm(d.start) : "", end: d && d.end ? kHm(d.end) : "", kind: P.sel(p, "종류") || "기타",
-      range: P.text(p, "범위"), memo: P.text(p, "메모"), active: P.chk(p, "사용"), pid: P.text(p, "시험지"), notify: P.chk(p, "알림"), sent: P.chk(p, "알림 보냄") };
+      range: P.text(p, "범위"), memo: P.text(p, "메모"), active: P.chk(p, "사용"), pid: P.text(p, "시험지"), notify: P.chk(p, "알림"), sent: P.chk(p, "알림 보냄"), at: p.created_time || "" };
   }
   const forCls = (cls) => (cls ? { or: [{ property: "반", rich_text: { equals: cls } }, { property: "반", rich_text: { equals: ALL } }] } : null);
 
