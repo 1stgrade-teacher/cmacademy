@@ -185,7 +185,7 @@ const custom = { t: 0, books: [], data: new Map(), ids: [] };
 const AREAS_ORDER = ["문법", "구문", "독해", "교과서", "어휘", "기타"];
 async function loadCustom(force) {
   if (!force && custom.t && Date.now() - custom.t < 60000) return custom;
-  const rows = await queryAll(CUSTOM_DB(), { filter: { property: "사용", checkbox: { equals: true } } }, 5);
+  const rows = await queryAll(CUSTOM_DB(), { filter: { property: "사용", checkbox: { equals: true } } }, 40); // 올린 자료가 500개를 넘어도 모두 (예전엔 5쪽=500개까지만 읽어서 뒤에 올린 단어장이 빠졌어요)
   if (!rows) { custom.t = Date.now() - 45000; return custom; } // 연결 전이면 조용히 건너뜀 (15초 뒤 다시 시도)
   custom.ids.forEach((id) => unitIndex.delete(id));
   custom.data = new Map(); custom.ids = [];
@@ -1196,6 +1196,53 @@ async function audioUrl(pid, n) {
 }
 const audioPath = (uid, n) => "/api/monthly?au=" + encodeURIComponent(uid) + "&n=" + n;
 
+// 📅 반 일정 ↔ 📝 단어시험지: 일정 날짜·시간에만 열리는 시험지
+const isHmS = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s || "");
+const periodOfDay = (d) => d.slice(0, 4) + "년 " + Number(d.slice(5, 7)) + "월";
+const dayAfter = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+const dowOfDay = (d) => new Date(d + "T00:00:00Z").getUTCDay();
+async function mkSchedPaper(me, x) {
+  const date = String(x && x.date || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const units = (Array.isArray(x.units) ? x.units : []).map(String).filter((u) => unitIndex.has(u)).slice(0, 40); if (!units.length) return "";
+  const cls = clip(x.cls, 40); if (!cls) return "";
+  const all = cls === SC().ALL;
+  const cfg = { units, books: [], seed: hash(Date.now() + "|" + date + "|" + units.join(","), 12), exclude: [], vtypes: (Array.isArray(x.vtypes) ? x.vtypes : []).filter((t) => V.VT_IDS.includes(t)), sections: [],
+    pass: passCfg(x.pass) || undefined, when: { days: [dowOfDay(date)], from: isHmS(x.time) ? x.time : "", to: isHmS(x.end) && x.end > (x.time || "") ? x.end : "" }, sched: 1, target: all ? { type: "all", grades: [], classes: [] } : undefined, kbd: true };
+  const props = {
+    "시험명": { title: rt(clip(x.title, 120) || "단어시험") }, "반": sel(all ? COMMON_CLS : cls), "종류": sel("단어시험"), "시기": sel(periodOfDay(date)), "상태": sel("응시중"),
+    "출제 방식": sel(MODES.fixed), "난이도": sel(LEVELS[num(x.lv, 1, 3, 2) - 1]), "문항 수": { number: num(x.count, 5, 100, 30) }, "제한시간(분)": { number: num(x.minutes, 0, 180, 0) }, "결과 공개": { checkbox: true },
+    "시험 범위": { rich_text: rt(rangeText(units)) }, "설정": { rich_text: rtLong(JSON.stringify(cfg)) }, "시험 기간": { date: { start: date, end: dayAfter(date) } }, "출제 선생님": sel(me.name),
+  };
+  const pg = await notion("pages", "POST", { parent: { database_id: PAPER_DB() }, properties: props });
+  return pg ? normId(pg.id) : "";
+}
+async function syncSchedPaper(pid, it) {
+  const pp = await getPaper(clip(pid, 60)); if (!pp || !pp.cfg || !pp.cfg.sched) return false;
+  const date = String(it.date || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const cfg = Object.assign({}, pp.cfg, { when: { days: [dowOfDay(date)], from: isHmS(it.time) ? it.time : "", to: isHmS(it.end) && it.end > (it.time || "") ? it.end : "" } });
+  return !!(await notion("pages/" + pp.id, "PATCH", { properties: { "시험명": { title: rt(clip(it.title, 120)) }, "설정": { rich_text: rtLong(JSON.stringify(cfg)) }, "시험 기간": { date: { start: date, end: dayAfter(date) } }, "시기": sel(periodOfDay(date)) } }));
+}
+// 🔔 전날 저녁(18~23시) 학부모 앱 알림: 「알림」을 켠 내일 일정 (반마다 한 번만)
+async function schedRemind() {
+  const t0 = Date.now(), k = new Date(t0 + 9 * 3600e3), hh = k.getUTCHours();
+  if (hh < 18 || hh >= 23) return { skipped: "전날 18~23시에만 보내요" };
+  const tmr = SC().addDays(SC().today(), 1);
+  const evs = (await SC().between("", tmr, SC().addDays(tmr, 1), true)) || [];
+  const todo = evs.filter((e) => e.notify && !e.sent && e.cls && e.cls !== SC().ALL), out = [];
+  for (const e of todo) {
+    if (Date.now() - t0 > 30000) { out.push({ title: e.title, skipped: "다음 확인 때" }); continue; }
+    const ros = await roster(e.cls); if (!ros) { out.push({ title: e.title, error: "명단을 읽지 못함" }); continue; }
+    const when = Number(e.date.slice(5, 7)) + "/" + Number(e.date.slice(8, 10)) + "(" + DOW[dowOfDay(e.date)] + ")" + (e.time ? " " + e.time + (e.end ? "~" + e.end : "") : "");
+    const body = "내일 " + when + "\n" + e.title + (e.range && e.title.indexOf(e.range) < 0 ? "\n범위: " + e.range : "") + (e.memo ? "\n" + e.memo : "") + (e.pid ? "\n📝 시험은 학생 과제 화면 🗓 일정에서 「시험 보기」로 봐요." : "");
+    let qi = 0, pushed = 0;
+    const one = async () => { while (qi < ros.length) { const st = ros[qi++]; const r = await ALERT().deliver(st.id, { kind: "시험", title: "📅 내일 " + (e.kind || "일정") + " 안내", body, by: "자동 알림", tag: "sched-" + e.id }).catch(() => null); if (r && r.ok) pushed++; } };
+    await Promise.all([one(), one(), one(), one()]);
+    await SC().markSent(e.id);
+    out.push({ title: e.title, cls: e.cls, students: ros.length, pushed });
+  }
+  return out;
+}
+
 // ✅ 채점 → 응시 기록 저장 (학생 제출 s_submit · 선생님이 종이 OMR 답을 대신 입력 t_omr_enter 가 같이 씀)
 //    who = { sid, name, cls } · o = { away, paper(선생님 입력), date }
 async function finishAttempt(pp, key, answers, who, o) {
@@ -1371,7 +1418,7 @@ module.exports = async function handler(req, res) {
   if (act === "hw_cron") { // ⏰ 과제 마감 확인 (GitHub Actions가 30분마다). 몇 번을 불러도 과제마다 한 번만 처리돼요.
     const sec = String(process.env.HW_CRON_SECRET || "").trim();
     if (sec && String(b.secret || "") !== sec) return send(401, { error: "secret" });
-    try { return send(200, await HW().cron()); } catch (e) { return send(500, { ok: false, msg: clip(e && e.message, 200) }); }
+    try { const out = await HW().cron(); try { out.sched = await schedRemind(); } catch (e) { out.sched = { error: clip(e && e.message, 120) }; } return send(200, out); } catch (e) { return send(500, { ok: false, msg: clip(e && e.message, 200) }); }
   }
   // =================== 🏫 플러스 수업 출결 ===================
   if (act === "plus_cron") { // GitHub Actions(예비, 5분마다)
@@ -1960,8 +2007,28 @@ module.exports = async function handler(req, res) {
     if (act === "t_lib_del") { const r = await LIB().del(me, b.id); return r.status === 200 ? send(200, { ok: true }) : send(r.status, { ok: false, msg: r.msg }); }
     // 📅 반 일정 (단어시험·평가·휴원 …)
     if (act === "t_sched_month") { const r = await SC().month(clip(b.cls, 40), String(b.ym || ""), false); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
+    if (act === "t_sched_upcoming") { // 📋 앞으로의 일정 목록 (오늘부터 n일)
+      const t = SC().today(), days = num(b.days, 7, 180, 56), cls = clip(b.cls, 40);
+      const list = await SC().between(cls && cls !== SC().ALL ? cls : "", t, SC().addDays(t, days), false);
+      return list ? send(200, { ok: true, list, today: t }) : send(502, { ok: false, msg: "일정을 읽지 못했어요." });
+    }
+    if (act === "t_sched_mkpapers") { // 📝 일정마다 그날·그 시간에만 열리는 단어시험지 만들기
+      const L = (Array.isArray(b.items) ? b.items : []).slice(0, 60), pids = [];
+      for (let i = 0; i < L.length; i += 3) pids.push(...(await Promise.all(L.slice(i, i + 3).map((x) => mkSchedPaper(me, x).catch(() => "")))));
+      return send(200, { ok: true, pids, made: pids.filter(Boolean).length, debug: pids.some((x) => !x) ? lastErr : undefined });
+    }
+    if (act === "t_sched_save") {
+      // 📝 시험지가 연결된 일정의 날짜·시간·이름을 바꾸면 시험지도 같이 맞춰요
+      (Array.isArray(b.items) ? b.items : []).forEach((it) => { if (it && it.id && it.pid && it.sync) it.resend = true; });
+      const syncs = (Array.isArray(b.items) ? b.items : []).filter((it) => it && it.pid && it.sync).slice(0, 60);
+      for (const it of syncs) await syncSchedPaper(it.pid, it).catch(() => false);
+    }
     if (act === "t_sched_save") { const r = await SC().save(me && me.name, b.items); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg, debug: r.debug, failed: r.failed }); }
-    if (act === "t_sched_del") { const r = await SC().del(b.ids); return send(200, { ok: true, removed: r.removed }); }
+    if (act === "t_sched_del") {
+      const r = await SC().del(b.ids); let papers = 0;
+      for (const pid of (Array.isArray(b.papers) ? b.papers : []).slice(0, 60)) { const pp = await getPaper(clip(pid, 60)).catch(() => null); if (pp && pp.cfg && pp.cfg.sched && (await notion("pages/" + pp.id, "PATCH", { archived: true }, 2))) papers++; }
+      return send(200, { ok: true, removed: r.removed, papers });
+    }
     if (act === "t_hw_month") { const r = await HW().teacherMonth(clip(b.cls, 40), String(b.ym || "")); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
     if (act === "t_hw_del") { const r = await HW().teacherDelete(me, b.ids || b.id); return send(r.status, Object.assign({ ok: r.status === 200 }, r, { status: undefined })); }
     if (act === "t_hw_bulk") { const r = await HW().teacherBulk(me, b.items); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
@@ -2197,7 +2264,7 @@ module.exports = async function handler(req, res) {
           : /token/.test(e.message) ? "구글 인증에 실패했어요. GOOGLE_SERVICE_ACCOUNT 값(JSON 전체)을 확인해 주세요." : /403/.test(e.message) ? "Google Drive API가 꺼져 있거나 권한이 없어요. 구글 클라우드에서 Drive API를 '사용'으로 해 주세요." : "드라이브를 읽지 못했어요.";
         return send(200, { ok: false, msg: why, email, debug: clip(e.message, 300) });
       }
-      const rows = await queryAll(CUSTOM_DB(), {}, 5) || [];
+      const rows = await queryAll(CUSTOM_DB(), {}, 40) || [];
       const done = {};
       rows.forEach((p) => { let refs = []; try { refs = JSON.parse(P.text(p, "드라이브") || "[]"); } catch (e) { refs = []; } refs.forEach((r) => { done[r.id] = { m: r.m, unit: P.title(p, "과"), book: P.text(p, "교재"), chapter: P.text(p, "단원"), url: p.url }; }); });
       return send(200, { ok: true, root: d.root, email: (drive.account() || {}).client_email, files: d.files.map((f) => Object.assign(f, { done: done[f.id] || null, changed: !!(done[f.id] && done[f.id].m && f.modified && done[f.id].m !== f.modified) })) });
@@ -2331,7 +2398,7 @@ module.exports = async function handler(req, res) {
     if (!rows) return send(502, { error: "notion", msg: "시험 목록을 불러오지 못했어요." });
     if (!rows.some((p) => isAuto(readPaper(p)))) { const ap = await ensureAutoPaper(null).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 선생님이 만들지 않아도 늘 있는 스스로 단어시험
     const grade = T_GRADES.includes(b.grade) ? b.grade : ""; let oneAuto = false;
-    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && !(pp.cfg && pp.cfg.linkOnly) && (!isAuto(pp) || (!oneAuto && (oneAuto = true)))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
+    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && !(pp.cfg && pp.cfg.linkOnly) && !(pp.cfg && pp.cfg.sched && pp.start && pp.start > SC().addDays(today(), 7)) && (!isAuto(pp) || (!oneAuto && (oneAuto = true)))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
   }
 
   if (act === "s_join") { // 🆕 신입생: 이름·학교·학년·번호로 스스로 등록 → '신입 반배정' 반 학생이 돼요

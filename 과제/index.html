@@ -55,7 +55,7 @@
   .evs h3{margin:0 0 6px;font-size:15px;color:#4F35A0}
   .ev1{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed #DDD2FB}.ev1:first-of-type{border-top:0}
   .ev1 .d{min-width:62px;font-weight:800;color:#4F35A0;font-size:14px}.ev1 .t{flex:1;font-size:14.5px;line-height:1.45}.ev1 .r{display:block;color:var(--muted);font-size:13px}
-  .ev1 .dd{font-size:12px;font-weight:800;color:#fff;background:#7A5AF8;border-radius:999px;padding:2px 8px;white-space:nowrap}.ev1 .dd.t0{background:#E5484D}
+  .ev1 .tl{display:inline-block;margin-top:4px;padding:4px 10px;border-radius:8px;background:#7A5AF8;color:#fff;font-weight:800;font-size:13px;text-decoration:none}.ev1 .dd{font-size:12px;font-weight:800;color:#fff;background:#7A5AF8;border-radius:999px;padding:2px 8px;white-space:nowrap}.ev1 .dd.t0{background:#E5484D}
   .lg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lg .ch{display:inline-block;font-size:12px;padding:2px 6px}
   .hw.lock{cursor:default;background:#F7F9FA}.hw.lock .t{color:var(--muted)}.tag.lock{background:#EEF1F3;color:#6B7883}
   .dq .dqh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.dq audio{flex:1;min-width:0;height:40px}
@@ -161,8 +161,8 @@
   }
   function dday(day) { var n = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5); return n === 0 ? "오늘" : n > 0 ? "D-" + n : ""; }
   function evRow(e, withDate) {
-    var dd = dday(e.date);
-    return '<div class="ev1">' + (withDate ? '<span class="d">' + md(e.date) + "(" + WD[new Date(e.date + "T00:00:00Z").getUTCDay()] + ")</span>" : "") + '<span class="t"><b>' + esc(evName(e)) + "</b>" + (e.range && e.title.indexOf(e.range) < 0 ? '<span class="r">범위: ' + esc(e.range) + "</span>" : "") + (e.memo ? '<span class="r">' + esc(e.memo) + "</span>" : "") + "</span>" + (dd ? '<span class="dd' + (dd === "오늘" ? " t0" : "") + '">' + dd + "</span>" : "") + "</div>";
+    var dd = dday(e.date), tm = e.time ? e.time + (e.end ? "~" + e.end : "") : "";
+    return '<div class="ev1">' + (withDate ? '<span class="d">' + md(e.date) + "(" + WD[new Date(e.date + "T00:00:00Z").getUTCDay()] + ")</span>" : "") + '<span class="t"><b>' + esc(evName(e)) + "</b>" + (tm ? '<span class="r" style="color:#4F35A0;font-weight:700">⏰ ' + esc(tm) + (e.end ? "" : " 시작") + "</span>" : "") + (e.pid && dd !== "" ? '<a class="tl" href="/t?id=' + encodeURIComponent(e.pid) + '">📝 시험 보기' + (dd === "오늘" ? "" : " (" + md(e.date) + (tm ? " " + esc(e.time) : "") + "부터)") + "</a>" : "") + (e.range && e.title.indexOf(e.range) < 0 ? '<span class="r">범위: ' + esc(e.range) + "</span>" : "") + (e.memo ? '<span class="r">' + esc(e.memo) + "</span>" : "") + "</span>" + (dd ? '<span class="dd' + (dd === "오늘" ? " t0" : "") + '">' + dd + "</span>" : "") + "</div>";
   }
   function upcomingBox(L) { return L && L.length ? '<div class="evs"><h3>📅 다가오는 일정 <span style="font-weight:500;color:var(--muted);font-size:12.5px">3주 · 더 뒤의 일정은 🗓 달력에서</span></h3>' + L.map(function (e) { return evRow(e, true); }).join("") + "</div>" : ""; }
   function hwRow(h, i, key) {
