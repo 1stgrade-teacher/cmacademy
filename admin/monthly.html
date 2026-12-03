@@ -632,9 +632,13 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
           <div style="grid-column:span 2"><label class="l">시작 Day</label><select id="scFrom"></select></div>
           <div><label class="l">한 번에 몇 Day</label><input id="scPer" type="number" min="1" max="20" value="1"></div>
           <div><label class="l">시작 날짜</label><input id="scStart" type="date"></div>
-          <div><label class="l">횟수 (비우면 단어장 끝까지)</label><input id="scCount" type="number" min="1" max="80" placeholder="끝까지"></div>
+          <div><label class="l">끝나는 날짜 <span class="hint" style="margin:0">(선택)</span></label><input id="scUntil" type="date"></div>
+          <div><label class="l">횟수 (비우면 끝까지)</label><input id="scCount" type="number" min="1" max="80" placeholder="끝까지"></div>
           <div><label class="l">종류</label><select id="scKind"></select></div>
         </div>
+        <label class="l" style="margin-top:8px">⏸ 쉬는 기간 <span class="hint" style="margin:0">(시험 기간·방학 등 · 이 기간에는 일정을 넣지 않고, 다음 진도는 끝난 뒤에 이어서 해요)</span></label>
+        <div class="row" style="gap:6px"><input id="scPzA" type="date" style="width:auto"><span>~</span><input id="scPzB" type="date" style="width:auto"><button class="sm sub" id="scPzAdd" type="button">＋ 쉬는 기간 넣기</button></div>
+        <div id="scPz" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
         <label class="l" style="margin-top:8px">시험 요일</label><div class="wk" id="scWk"></div>
         <div class="grid" style="margin-top:8px">
           <div><label class="l">시험 시작 시간</label><input id="scTime" type="time"></div>
@@ -1297,6 +1301,19 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     }; });
   }
   $("scLv").onchange = function () { var v = +this.value; SC_VT = v ? VT_LV[v].slice() : (DATA.vtypes || []).map(function (t) { return t.id; }); lsSet("cm-sc-vt", JSON.stringify(SC_VT)); scVtRender(); };
+  var SC_PZ = (function () { try { var v = JSON.parse(lsGet("cm-sc-pz") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
+  function scPzRender() {
+    SC_PZ = SC_PZ.filter(function (p) { return p.b >= mpToday(); }); lsSet("cm-sc-pz", SC_PZ.length ? JSON.stringify(SC_PZ) : "");
+    $("scPz").innerHTML = SC_PZ.map(function (p, i) { return '<span style="display:inline-flex;align-items:center;gap:4px;background:#FFF4D6;color:#8A5A00;border-radius:999px;padding:3px 6px 3px 11px;font-size:13px;font-weight:700">⏸ ' + mpMd(p.a) + (p.a !== p.b ? "~" + mpMd(p.b) : "") + ' <button class="sm sub" type="button" data-pzx="' + i + '" style="padding:0 6px;background:none;color:#8A5A00">✕</button></span>'; }).join("");
+    Array.prototype.forEach.call($("scPz").querySelectorAll("[data-pzx]"), function (b) { b.onclick = function () { SC_PZ.splice(+b.getAttribute("data-pzx"), 1); scPzRender(); }; });
+  }
+  function scPaused(d) { return SC_PZ.some(function (p) { return d >= p.a && d <= p.b; }); }
+  $("scPzAdd").onclick = function () {
+    var a = $("scPzA").value, b = $("scPzB").value || a; if (!a) { alert("쉬는 기간의 시작 날짜를 골라 주세요."); return; }
+    if (b < a) { var t = a; a = b; b = t; } SC_PZ.push({ a: a, b: b }); SC_PZ.sort(function (x, y) { return x.a.localeCompare(y.a); }); $("scPzA").value = ""; $("scPzB").value = ""; scPzRender();
+  };
+  $("scPzA").onchange = function () { if (!$("scPzB").value || $("scPzB").value < this.value) $("scPzB").value = this.value; };
+  scPzRender();
   function scWhen(e) { return e.time ? e.time + (e.end ? "~" + e.end : "") : ""; }
   function scLink(pid) { return location.origin + "/t?id=" + pid; }
   function scMonthOf(ym, cls) { return Promise.all([post({ action: "t_sched_month", cls: cls === "전체" ? "" : cls, ym: ym }), cls === "전체" ? Promise.resolve({ ok: true, list: [] }) : post({ action: "t_hw_month", cls: cls, ym: ym })]); }
@@ -1502,6 +1519,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var wk = Array.prototype.filter.call($("scWk").querySelectorAll("input"), function (i) { return i.checked; }).map(function (i) { return +i.value; });
     if (!wk.length) { $("scGenMsg").innerHTML = '<span class="er">시험 요일을 하나 이상 골라 주세요.</span>'; return; }
     var start = $("scStart").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) { $("scGenMsg").innerHTML = '<span class="er">시작 날짜를 골라 주세요.</span>'; return; }
+    var until = $("scUntil").value || ""; if (until && until < start) { $("scGenMsg").innerHTML = '<span class="er">끝나는 날짜가 시작 날짜보다 뒤여야 해요.</span>'; return; }
     var cnt = parseInt($("scCount").value, 10), need = Math.ceil((us.length - from) / per); cnt = cnt > 0 ? Math.min(cnt, need, 80) : Math.min(need, 80);
     var pat = $("scPat").value.trim() || "{범위} 단어시험", kind = $("scKind").value, memo = $("scMemo").value.trim(), short = String(bk.name).replace(/^[^0-9A-Za-z가-힣]+/, "").trim();
     lsSet("cm-sc-wk", wk.join(",")); lsSet("cm-sc-pat", pat);
@@ -1510,8 +1528,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var lv = +$("scLv").value || 2, vts = Array.prototype.filter.call($("scVt").querySelectorAll("[data-scvt]"), function (x) { return x.checked; }).map(function (x) { return x.getAttribute("data-scvt"); });
     if (kind === "단어시험" && $("scMk").checked && !vts.length) { $("scGenMsg").innerHTML = '<span class="er">📝 문제 유형을 하나 이상 골라 주세요.</span>'; return; }
     var mk = kind === "단어시험" && $("scMk").checked ? { count: Math.max(5, Math.min(100, parseInt($("scQn").value, 10) || 30)), lv: lv, vtypes: vts, minutes: Math.max(0, Math.min(180, parseInt($("scMin").value, 10) || 0)), pass: (+$("scPass").value > 0 ? { by: "pct", v: Math.min(100, +$("scPass").value) } : null) } : null;
-    // 휴원 날짜: 시작 달부터 넉 달 치 일정을 읽어서 건너뛰어요
-    var months = []; for (var k = 0; k < 4; k++) { var y = +start.slice(0, 4), m = +start.slice(5, 7) - 1 + k; months.push(new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7)); }
+    // 휴원 날짜: 시작 달부터 여섯 달 치 일정을 읽어서 건너뛰어요
+    var months = []; for (var k = 0; k < 6; k++) { var y = +start.slice(0, 4), m = +start.slice(5, 7) - 1 + k; months.push(new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7)); }
     $("scGenMsg").textContent = "만드는 중…";
     Promise.all(months.map(function (ym) { return post({ action: "t_sched_month", cls: SC.cls === "전체" ? "" : SC.cls, ym: ym }); })).then(function (rs) {
       var off = {}, have = {}; rs.forEach(function (j) { (j.list || []).forEach(function (e) { if (e.kind === "휴원" && e.active) off[e.date] = 1; if (e.kind === kind && e.active && SC.del.indexOf(e.id) < 0 && (SC.cls === "전체" || e.cls === SC.cls)) have[e.date] = (have[e.date] || []).concat(e.range || e.title); }); });
@@ -1519,17 +1537,18 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       if (oldGen.length) { if (confirm("아래 목록에 아직 저장하지 않은 " + kind + " 일정 " + oldGen.length + "개가 있어요.\n\n[확인] 지우고 새로 만들기\n[취소] 그대로 두고 더하기")) SC.drafts = SC.drafts.filter(function (d) { return oldGen.indexOf(d) < 0; }); }
       SC.drafts.forEach(function (d) { if (d.kind === kind) have[d.date] = (have[d.date] || []).concat(d.range || d.title); });
       var pre = [], dd0 = start, g0 = 0, ui0 = from, n0 = 0; // 이미 같은 종류 일정이 있는 날 미리 세기
-      while (n0 < cnt && ui0 < us.length && g0++ < 400) { if (wk.indexOf(mpDow(dd0)) >= 0 && !off[dd0]) { if (have[dd0]) pre.push(dd0); ui0 += per; n0++; } dd0 = mpAddDays(dd0, 1); }
+      while (n0 < cnt && ui0 < us.length && g0++ < 400 && (!until || dd0 <= until)) { if (wk.indexOf(mpDow(dd0)) >= 0 && !off[dd0] && !scPaused(dd0)) { if (have[dd0]) pre.push(dd0); ui0 += per; n0++; } dd0 = mpAddDays(dd0, 1); }
       var skipHave = false;
       if (pre.length) {
         if (!confirm("⚠️ 이미 " + kind + " 일정이 있는 날이 " + pre.length + "일 있어요.\n" + pre.slice(0, 6).map(function (d) { return "· " + mpMd(d) + " " + have[d].join(", "); }).join("\n") + (pre.length > 6 ? "\n…" : "") + "\n\n[확인] 그 날짜는 건너뛰고 만들기\n[취소] 그만두기 (아래 📋 앞으로의 일정에서 예전 일정을 먼저 지우거나 옮겨요)")) { $("scGenMsg").innerHTML = '<span class="hint">만들지 않았어요. 아래 📋 앞으로의 일정에서 예전 일정을 확인해 보세요.</span>'; return; }
         skipHave = true;
       }
       SC.drafts.forEach(function (d) { if (d.kind === "휴원") off[d.date] = 1; });
-      var day = start, made = 0, skipped = 0, skipped2 = 0, guard = 0, ui = from, firstD = "", lastD = "";
-      while (made < cnt && ui < us.length && guard++ < 400) {
+      var day = start, made = 0, skipped = 0, skipped2 = 0, paused = 0, guard = 0, ui = from, firstD = "", lastD = "";
+      while (made < cnt && ui < us.length && guard++ < 400 && (!until || day <= until)) {
         if (wk.indexOf(mpDow(day)) >= 0) {
-          if (off[day]) skipped++;
+          if (scPaused(day)) paused++;
+          else if (off[day]) skipped++;
           else if (skipHave && have[day]) skipped2++;
           else {
             var a = us[ui], z = us[Math.min(us.length - 1, ui + per - 1)], rg = scRange(a.label, z.label);
@@ -1542,7 +1561,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         day = mpAddDays(day, 1);
       }
       scSort(); scRender(); scDrafts();
-      $("scGenMsg").innerHTML = made ? '<span class="ok">일정 ' + made + "개를 넣었어요 (" + mpMd(firstD) + "~" + mpMd(lastD) + ")" + (skipped ? " · 휴원 " + skipped + "일 건너뜀" : "") + (skipped2 ? " · 이미 일정 있는 " + skipped2 + "일 건너뜀" : "") + (mk ? " · 💾를 누르면 단어시험지 " + made + "개도 만들어요" : "") + ". 아래 목록에서 확인하고 💾를 누르세요.</span>" : '<span class="er">넣을 일정이 없어요. 시작 Day·요일을 확인해 주세요.</span>';
+      $("scGenMsg").innerHTML = made ? '<span class="ok">일정 ' + made + "개를 넣었어요 (" + mpMd(firstD) + "~" + mpMd(lastD) + ")" + (paused ? " · ⏸ 쉬는 기간 " + paused + "일 건너뜀" : "") + (skipped ? " · 휴원 " + skipped + "일 건너뜀" : "") + (until && ui < us.length ? " · " + mpMd(until) + "까지 (다음은 " + us[ui].label + "부터)" : "") + (skipped2 ? " · 이미 일정 있는 " + skipped2 + "일 건너뜀" : "") + (mk ? " · 💾를 누르면 단어시험지 " + made + "개도 만들어요" : "") + ". 아래 목록에서 확인하고 💾를 누르세요.</span>" : '<span class="er">넣을 일정이 없어요. 시작 Day·요일을 확인해 주세요.</span>';
     });
   };
   function mpNextN() { var st = parseInt($("mpStart").value, 10); st = isNaN(st) ? 1 : st; return st + MP.drafts.filter(function (d) { return d.pat; }).length; }
