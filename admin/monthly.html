@@ -187,8 +187,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   <!-- 목록 -->
   <section id="v-list">
     <div class="card">
-      <div class="row"><select id="fCls" style="max-width:220px"></select><select id="fSt" style="max-width:160px"><option value="">모든 상태</option><option>준비중</option><option>응시중</option><option>마감</option></select>
-        <label style="font-size:14px"><input type="checkbox" id="fMine"> 내 시험지만</label><button class="sub" id="reload">새로고침</button><span class="hint" id="bankInfo" style="margin:0 0 0 auto"></span></div>
+      <div class="row"><input id="fQ" type="search" placeholder="🔍 시험지 찾기 (이름·범위·종류·선생님)" style="max-width:300px"><select id="fCls" style="max-width:220px"></select><select id="fSt" style="max-width:160px"><option value="">모든 상태</option><option>준비중</option><option>응시중</option><option>마감</option></select>
+        <label style="font-size:14px"><input type="checkbox" id="fMine"> 내 시험지만</label><span class="hint" id="fQn" style="margin:0;font-weight:700"></span><button class="sub" id="reload">새로고침</button><span class="hint" id="bankInfo" style="margin:0 0 0 auto"></span></div>
       <div id="paperList"></div>
     </div>
   </section>
@@ -2068,8 +2068,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function studentLink(p) { return location.origin + "/월간고사/exam.html?id=" + p.id + (p.target ? "" : "&c=" + encodeURIComponent(p.cls)); }
   function renderList() {
     var fc = $("fCls").value, fs = $("fSt").value, mine = $("fMine").checked;
-    var list = DATA.papers.filter(function (p) { return paperFor(p, fc) && (!fs || p.status === fs) && (!mine || !p.teacher || p.teacher === DATA.me.name); });
-    if (!list.length) { $("paperList").innerHTML = '<p class="hint">시험지가 없어요. 위의 <b>➕ 새 시험지</b>를 눌러 만들어 보세요.</p>'; return; }
+    var qs = ($("fQ").value || "").toLowerCase().replace(/\s+/g, " ").trim().split(" ").filter(Boolean); // 여러 낱말은 모두 들어간 것만 (예: 「중2 8과」)
+    var hay = function (p) { return [p.title, p.range, p.kind, p.cls, p.teacher, p.period, p.status, p.level, p.cfg && p.cfg.target ? JSON.stringify(p.cfg.target) : ""].join(" ").toLowerCase().replace(/\s+/g, " "); };
+    var list = DATA.papers.filter(function (p) { if (!(paperFor(p, fc) && (!fs || p.status === fs) && (!mine || !p.teacher || p.teacher === DATA.me.name))) return false; if (!qs.length) return true; var h = hay(p), hn = h.replace(/[\s()[\]{}·.,_\-~:/]/g, ""); return qs.every(function (q) { return h.indexOf(q) >= 0 || hn.indexOf(q.replace(/[()[\]{}·.,_\-~:/]/g, "")) >= 0; }); });
+    $("fQn").textContent = qs.length ? list.length + "개 찾음" : "";
+    if (!list.length) { $("paperList").innerHTML = qs.length ? '<p class="hint">「' + esc($("fQ").value.trim()) + '」에 맞는 시험지가 없어요. ' + (mine ? "「내 시험지만」을 끄거나 " : "") + '반·상태 고르기도 확인해 보세요.</p>' : '<p class="hint">시험지가 없어요. 위의 <b>➕ 새 시험지</b>를 눌러 만들어 보세요.</p>'; return; }
     var groups = {}; list.forEach(function (p) { var k = p.cls + " · " + (p.period || "시기 없음"); (groups[k] = groups[k] || []).push(p); });
     $("paperList").innerHTML = Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, "ko", { numeric: true }); }).map(function (k) {
       return '<div class="grp"><div class="gh">' + esc(k) + "</div>" + groups[k].map(function (p) {
@@ -2124,6 +2127,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   }
   function paperById(id) { return DATA.papers.filter(function (p) { return p.id === id; })[0]; }
   $("fCls").onchange = renderList; $("fSt").onchange = renderList; $("fMine").onchange = renderList;
+  var fqT = null; $("fQ").oninput = function () { clearTimeout(fqT); fqT = setTimeout(renderList, 150); };
+  $("fQ").onkeydown = function (e) { if (e.key === "Escape") { this.value = ""; renderList(); } };
   $("reload").onclick = function () { post({ action: "t_init" }).then(function (j) { if (j.ok) { DATA = j; renderList(); } }); };
 
   // ---------- 📒 단어 문제 유형 ----------
