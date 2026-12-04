@@ -2098,6 +2098,22 @@ module.exports = async function handler(req, res) {
         units: (() => { try { return JSON.parse(P.text(p, "단원 분석") || "[]"); } catch (e) { return []; } })() }));
       return send(200, { ok: true, cls, from, to, students: (ros || []).map((s) => ({ sid: s.id, name: s.name })), records: recs.map((r) => Object.assign(r, { name: names.get(r.sid) || "" })) });
     }
+    if (act === "t_day_recs") { // 📅 날짜별 모아 보기: 그날(기간)에 본 모든 시험 결과 (온라인 응시 + 직접 입력)
+      const isD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || ""), from = b.from, to = b.to || b.from;
+      if (!isD(from) || !isD(to) || to < from) return send(400, { error: "input", msg: "날짜를 골라 주세요." });
+      if ((Date.parse(to) - Date.parse(from)) / 864e5 > 62) return send(400, { error: "input", msg: "한 번에 두 달까지 볼 수 있어요." });
+      const f = [{ property: "시험일", date: { on_or_after: from } }, { property: "시험일", date: { on_or_before: to } }];
+      if (b.cls) f.push({ property: "반", select: { equals: clip(b.cls, 40) } });
+      if (b.kind && KINDS.includes(b.kind)) f.push({ property: "종류", select: { equals: b.kind } });
+      const [rows, all] = await Promise.all([queryAll(EXAM_DB(), { filter: { and: f }, sorts: [{ property: "시험일", direction: "ascending" }] }, 15), STU().all()]);
+      if (!rows) return send(502, { error: "notion", msg: "시험 기록을 불러오지 못했어요.", debug: lastErr });
+      const nm = new Map(((all && all.students) || []).map((x) => [normId(x.id), x]));
+      const recs = rows.map((p) => {
+        const sid = normId(P.rel(p, "학생")[0] || ""), st = nm.get(sid), fm = P.formula(p, "환산점수");
+        return { rec: normId(p.id), sid, name: st ? st.name : P.text(p, "학생 이름") || "(이름 없음)", status: st ? st.status || "" : "", paper: normId(P.rel(p, "시험지")[0] || ""), title: P.title(p, "시험명"), kind: P.sel(p, "종류"), cls: P.sel(p, "반"), date: ((P.date(p, "시험일") || {}).start || "").slice(0, 10), range: P.text(p, "시험 범위"), score: P.num(p, "점수"), total: P.num(p, "만점"), pct: typeof fm === "number" ? fm : null, grade: P.sel(p, "종합 평가"), how: P.sel(p, "응시 방식"), comment: P.text(p, "코멘트") };
+      });
+      return send(200, { ok: true, from, to, recs, more: rows.length >= 1500 });
+    }
     if (act === "t_kind_table") { // 🗂 반 · 시험 종류별로 날짜순 모아 보기 (온라인 응시 + 직접 입력한 점수 모두)
       const cls = clip(b.cls, 40), kind = KINDS.includes(b.kind) ? b.kind : "", isD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
       if (!cls || !kind || !isD(b.from) || !isD(b.to)) return send(400, { error: "input", msg: "반·종류·기간을 골라 주세요." });
