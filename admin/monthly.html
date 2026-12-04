@@ -849,8 +849,16 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function post(b) {
     b.code = CODE; if (!b.ai) b.ai = lsGet("cm-ai"); if (!b.aiModels) { try { b.aiModels = JSON.parse(lsGet("cm-ai-models") || "{}"); } catch (e) { b.aiModels = {}; } }
     return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; if (r.status === 401 && j.error === "code" && b.action !== "t_init") { j.msg = "🔒 선생님 확인이 풀렸어요 (코드가 바뀌었을 수 있어요). 화면 맨 위 안내를 눌러 다시 들어와 주세요."; authLost(); } return j; }); })
       .catch(function () { return { _s: 0, msg: "인터넷 연결을 확인해 주세요." }; });
+  }
+  function authLost() { // 쓰는 도중 코드가 안 맞게 되면 (관리자 코드가 바뀌었거나 선생님 줄이 꺼졌을 때) 위에 한 번 알려요
+    if (document.getElementById("authLost")) return;
+    var d = document.createElement("div"); d.id = "authLost";
+    d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#C0392B;color:#fff;padding:10px 16px;font-weight:700;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.2)";
+    d.innerHTML = '🔒 선생님 확인이 풀렸어요. 코드가 바뀌었을 수 있어요. <button type="button" style="margin-left:8px;background:#fff;color:#C0392B;border:0;border-radius:8px;padding:5px 12px;font-weight:800;cursor:pointer">코드 다시 넣기</button>';
+    d.querySelector("button").onclick = function () { lsSet("cm-teacher-code", ""); lsSet("cm-teacher-name", ""); location.reload(); };
+    document.body.appendChild(d);
   }
   var kst = function (d) { return new Date((d || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10); };
   var pct = function (r, t) { return t ? Math.round(r / t * 100) : 0; };
