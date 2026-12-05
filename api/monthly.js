@@ -1494,7 +1494,16 @@ module.exports = async function handler(req, res) {
       return send(200, { ok: true, me: { name: me.name, master: me.master, contact: me.contact, reportUrl: me.reportUrl }, classes: (classes || []).concat((classes || []).includes(PLACE_CLS()) ? [] : [PLACE_CLS()]), papers: rows.map((p) => Object.assign(pub(readPaper(p)), { cfg: readPaper(p).cfg, show: P.chk(p, "결과 공개"), takers: P.rollup(p, "응시 인원"), avg: P.rollup(p, "평균 점수"), url: p.url })), catalog: allBooks(), ai: aiOn(), ais: AI.list(), aiDefault: AI.defaultId(), vtypes: V.VTYPES });
     }
     if (act === "t_paper_print") { // 🖨 종이 시험지: 학생이 받는 것과 같은 방식으로 한 벌 뽑기 (정답·해설 포함, A형·B형은 순서만 달라요)
-      const pp = await getPaper(b.id); if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
+      let pp = null;
+      if (b.lib) { // 📦 보관함 틀 그대로 출력 (「같은 문제로」와 같은 문제 · 시험지를 따로 만들지 않아요)
+        const t = await LIB().getItem(b.lib); if (!t) return send(404, { error: "nf", msg: "보관함에서 찾지 못했어요." });
+        const units = (t.cfg.units || []).filter((u) => unitIndex.has(u));
+        if (!units.length) return send(400, { error: "nf", msg: "이 틀의 과가 지금 문제은행에 없어서 출력할 수 없어요." });
+        const kind = KINDS.includes(t.kind) ? t.kind : "단어시험", lv = Math.max(1, LEVELS.indexOf(t.level) + 1) || 2;
+        pp = { id: "lib" + normId(t.id).slice(0, 12), title: t.name, cls: "", kind, period: "", status: "응시중", mode: "fixed", level: lv, count: num(t.cfg.count || t.count, 1, 100, 20), minutes: num(t.cfg.minutes != null ? t.cfg.minutes : t.minutes, 0, 180, 30), start: "", end: "", show: true, range: rangeText(units), teacher: t.by || "",
+          cfg: { units, books: [], seed: t.cfg.seed || hash(t.id + t.name, 12), exclude: (t.cfg.exclude || []).slice(0, 500), vtypes: (t.cfg.vtypes || []).filter((x) => V.VT_IDS.includes(x)), sections: [], ai: t.cfg.ai || undefined, lib: t.id } };
+      } else pp = await getPaper(b.id);
+      if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
       const tg = targetOf(pp);
       const paper = { id: pp.id, title: pp.title, kind: pp.kind, cls: tg ? targetText(tg) : pp.cls, period: pp.period, mode: pp.mode, auto: isAuto(pp), minutes: pp.minutes, count: pp.count, level: pp.level, range: pp.range, sections: hasSections(pp) ? pp.cfg.sections : undefined };
       if (omrOf(pp)) return send(400, { error: "omr", msg: "📝 종이 시험지 + OMR 답 입력 시험이에요. 문제는 원래 종이 시험지를 출력해 주세요." });
