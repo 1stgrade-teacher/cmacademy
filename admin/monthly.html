@@ -187,7 +187,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   <!-- 목록 -->
   <section id="v-list">
     <div class="card">
-      <div class="row"><input id="fQ" type="search" placeholder="🔍 시험지 찾기 (이름·범위·종류·선생님)" style="max-width:300px"><select id="fCls" style="max-width:220px"></select><select id="fSt" style="max-width:160px"><option value="">모든 상태</option><option>준비중</option><option>응시중</option><option>마감</option></select>
+      <div class="row"><input id="fQ" type="search" placeholder="🔍 시험지 찾기 (이름·범위·종류·선생님)" style="max-width:300px"><select id="fCls" style="max-width:220px"></select><select id="fKind" style="max-width:170px" title="시험 종류"><option value="">모든 종류</option></select><select id="fSt" style="max-width:160px"><option value="">모든 상태</option><option>준비중</option><option>응시중</option><option>마감</option></select>
         <label style="font-size:14px"><input type="checkbox" id="fMine"> 내 시험지만</label><span class="hint" id="fQn" style="margin:0;font-weight:700"></span><button class="sub" id="reload">새로고침</button><span class="hint" id="bankInfo" style="margin:0 0 0 auto"></span></div>
       <div id="paperList"></div>
     </div>
@@ -2088,10 +2088,10 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function stPill(s) { return '<span class="pill ' + (s === "응시중" ? "go" : s === "마감" ? "end" : "") + '">' + esc(s) + "</span>"; }
   function studentLink(p) { return location.origin + "/월간고사/exam.html?id=" + p.id + (p.target ? "" : "&c=" + encodeURIComponent(p.cls)); }
   function renderList() {
-    var fc = $("fCls").value, fs = $("fSt").value, mine = $("fMine").checked;
+    var fc = $("fCls").value, fs = $("fSt").value, mine = $("fMine").checked, fk = fKindFill();
     var qs = ($("fQ").value || "").toLowerCase().replace(/\s+/g, " ").trim().split(" ").filter(Boolean); // 여러 낱말은 모두 들어간 것만 (예: 「중2 8과」)
     var hay = function (p) { return [p.title, p.range, p.kind, p.cls, p.teacher, p.period, p.status, p.level, p.cfg && p.cfg.target ? JSON.stringify(p.cfg.target) : ""].join(" ").toLowerCase().replace(/\s+/g, " "); };
-    var list = DATA.papers.filter(function (p) { if (!(paperFor(p, fc) && (!fs || p.status === fs) && (!mine || !p.teacher || p.teacher === DATA.me.name))) return false; if (!qs.length) return true; var h = hay(p), hn = h.replace(/[\s()[\]{}·.,_\-~:/]/g, ""); return qs.every(function (q) { return h.indexOf(q) >= 0 || hn.indexOf(q.replace(/[()[\]{}·.,_\-~:/]/g, "")) >= 0; }); });
+    var list = DATA.papers.filter(function (p) { if (!(paperFor(p, fc) && (!fs || p.status === fs) && (!fk || p.kind === fk) && (!mine || !p.teacher || p.teacher === DATA.me.name))) return false; if (!qs.length) return true; var h = hay(p), hn = h.replace(/[\s()[\]{}·.,_\-~:/]/g, ""); return qs.every(function (q) { return h.indexOf(q) >= 0 || hn.indexOf(q.replace(/[()[\]{}·.,_\-~:/]/g, "")) >= 0; }); });
     $("fQn").textContent = qs.length ? list.length + "개 찾음" : "";
     if (!list.length) { $("paperList").innerHTML = qs.length ? '<p class="hint">「' + esc($("fQ").value.trim()) + '」에 맞는 시험지가 없어요. ' + (mine ? "「내 시험지만」을 끄거나 " : "") + '반·상태 고르기도 확인해 보세요.</p>' : '<p class="hint">시험지가 없어요. 위의 <b>➕ 새 시험지</b>를 눌러 만들어 보세요.</p>'; return; }
     var groups = {}; list.forEach(function (p) { var k = p.cls + " · " + (p.period || "시기 없음"); (groups[k] = groups[k] || []).push(p); });
@@ -2147,6 +2147,17 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     });
   }
   function paperById(id) { return DATA.papers.filter(function (p) { return p.id === id; })[0]; }
+  // 시험 종류 고르기: 지금 있는 시험지의 종류만 (개수와 함께)
+  var F_KORD = ["단어시험", "본문테스트", "듣기시험", "주간평가", "월간평가", "분기평가", "반배정시험", "레벨테스트", "모의고사"];
+  function fKindFill() {
+    var sel = $("fKind"), cur = sel.value || lsGet("cm-f-kind") || "", n = {};
+    (DATA.papers || []).forEach(function (p) { if (p.kind) n[p.kind] = (n[p.kind] || 0) + 1; });
+    var ks = Object.keys(n).sort(function (a, b) { var i = F_KORD.indexOf(a), j = F_KORD.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b, "ko"); });
+    var html = '<option value="">모든 종류</option>' + ks.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + " (" + n[k] + ")</option>"; }).join("");
+    if (sel.getAttribute("data-h") !== html) { sel.innerHTML = html; sel.setAttribute("data-h", html); }
+    sel.value = n[cur] ? cur : ""; return sel.value;
+  }
+  $("fKind").onchange = function () { lsSet("cm-f-kind", this.value); renderList(); };
   $("fCls").onchange = renderList; $("fSt").onchange = renderList; $("fMine").onchange = renderList;
   var fqT = null; $("fQ").oninput = function () { clearTimeout(fqT); fqT = setTimeout(renderList, 150); };
   $("fQ").onkeydown = function (e) { if (e.key === "Escape") { this.value = ""; renderList(); } };
