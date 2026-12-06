@@ -135,7 +135,10 @@ Store.init = async function () {
   try {
     const j = await api('ls_ping');
     if (j.ready) Object.assign(Store, RemoteStore);
-    else Store.serverNote = '서버 저장소(Cloudflare R2) 설정 전이라, 지금은 이 기기에만 저장돼요.';
+    else { // 저장소 설정 전이어도, 사이트에서는 선생님 로그인을 cmacademy 선생님 코드로 (임시 비밀번호 1234 안 씀)
+      Store.serverNote = '서버 저장소(Cloudflare R2) 설정 전이라, 지금은 이 기기에만 저장돼요.';
+      Store.serverAuth = true; Store.teacherHello = RemoteStore.teacherHello;
+    }
   } catch (e) { Store.serverNote = '서버에 연결하지 못해서, 지금은 이 기기에만 저장돼요.'; }
 };
 /* 로그인이 풀렸을 때(401) 공통 처리 */

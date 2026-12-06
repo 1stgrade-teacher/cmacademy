@@ -11,7 +11,7 @@ const CONFIG = {
   APP_NAME: '일등급샘 리스닝 스튜디오',
   APP_SUB: '듣기 · 받아쓰기 · 쉐도잉',
   CLASSES: ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'], // 반/학년 버튼 (3단계에서 학생 명단의 반으로 바뀝니다)
-  TEACHER_PASSWORD: '1234',   // 임시 관리자 비밀번호 (3단계에서 cmacademy 선생님 코드로 바뀝니다)
+  TEACHER_PASSWORD: '1234',   // PC에서 파일을 직접 열어 테스트할 때만 쓰는 비밀번호 (사이트에서는 cmacademy 선생님 코드로 로그인)
   RATES: [0.8, 1.0, 1.2],
   REWIND_SEC: 3,
   LOOP_GAP_MS: 900,

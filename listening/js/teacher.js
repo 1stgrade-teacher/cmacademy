@@ -52,7 +52,7 @@ function teacherHTML() {
   return `<header class="topbar"><div class="wrap wide topbar-row">
       <div class="brand"><span class="brand-mark">${ICON.key}</span><span class="brand-name">선생님 대시보드</span></div>
       <div class="spacer"></div>
-      ${Store.mode === 'remote' ? `<span class="chip hide-sm">${ICON.user}${esc((T.me && T.me.name) || Auth.teacherName() || '선생님')}</span><button class="btn btn-outline btn-sm hide-sm" data-act="tLogout">로그아웃</button>` : ''}
+      ${Store.mode === 'remote' || Store.serverAuth ? `<span class="chip hide-sm">${ICON.user}${esc((T.me && T.me.name) || Auth.teacherName() || '선생님')}</span><button class="btn btn-outline btn-sm hide-sm" data-act="tLogout">로그아웃</button>` : ''}
       <button class="btn btn-outline btn-sm" data-act="tExit">${ICON.chevL} 학생 화면으로</button>
     </div></header>
     <main class="wrap wide tpage">${body}</main>`;
@@ -551,7 +551,8 @@ async function tDetailAfter() {
 /* ---------- 선생님 버튼 동작 ---------- */
 Object.assign(ACTIONS, {
   async teacher() {
-    if (Store.mode === 'remote') {
+    const remote = Store.mode === 'remote' || Store.serverAuth; // 사이트에서 열면 선생님 코드, 파일로 직접 열면 임시 비밀번호
+    if (remote) {
       const saved = Auth.code();
       if (saved) {
         const done = busy('선생님 코드를 확인하는 중이에요…');
@@ -559,7 +560,6 @@ Object.assign(ACTIONS, {
         catch (e) { done(); if (e.status === 401) Auth.clearTeacher(); else return toast(esc(e.message || '확인하지 못했어요.')); }
       }
     }
-    const remote = Store.mode === 'remote';
     const ok = await showModal({
       title: `${ICON.key} 선생님 관리`,
       html: `<p class="muted">${remote ? 'cmacademy <b>선생님 코드</b>를 입력하세요. (관리 페이지와 같은 코드)' : '관리자 비밀번호를 입력하세요.'}</p><input class="input" id="tPw" type="password" autocomplete="off" placeholder="${remote ? '선생님 코드' : '비밀번호'}"><p class="err" id="tErr"></p>`,
