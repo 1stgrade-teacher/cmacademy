@@ -69,7 +69,7 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
 <div id="main" style="display:none">
   <div id="warn"></div>
   <div class="tabs" id="tabs">
-    <button data-t="today" class="on">📋 오늘 현황</button><button data-t="week">🗓 주간 시간표</button><button data-t="time">🕒 학생별 일정</button><button data-t="scr">📺 출석 화면</button><button data-t="tpl">💬 알림 문구</button>
+    <button data-t="today" class="on">📋 오늘 현황</button><button data-t="week">🗓 주간 시간표</button><button data-t="time">🕒 학생별 일정</button><button data-t="extra">➕ 보충 수업</button><button data-t="scr">📺 출석 화면</button><button data-t="tpl">💬 알림 문구</button>
   </div>
 
   <div class="card tab" id="t-today">
@@ -105,6 +105,21 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
     <div class="tw"><table style="min-width:820px"><thead><tr><th><input type="checkbox" id="tall" title="모두 고르기"></th><th>이름</th><th>반</th><th>플러스 수업 일정</th><th>일정 추가</th><th>학부모 연락처</th></tr></thead><tbody id="tlist"><tr><td colspan="6" class="hint">위에서 반을 골라 주세요.</td></tr></tbody></table></div>
     <div class="msg" id="tmsg"></div>
     <div class="hint" style="margin-top:8px">· 일주일에 두 번 오는 학생은 일정을 두 개 넣으면 돼요. (예: 화 17:00, 목 18:00) · 연락처가 <span class="er">없음</span>인 학생은 출결은 기록되지만 학부모 알림이 가지 않아요.</div>
+  </div>
+
+  <div class="card tab" id="t-extra" style="display:none">
+    <h3 style="margin:0 0 6px">➕ 보충 수업 <span class="hint">(그날 한 번만 · 매주 플러스 수업과 따로)</span></h3>
+    <p class="hint" style="margin:0 0 10px">결석 보충·시험 대비처럼 <b>그날 한 번만</b> 오는 수업이에요. 넣으면 그날 자습실 출석 화면에서 플러스 수업처럼 <b>출석 · 미참여 확인 · 학부모 알림</b>이 되고, 학부모 앱에 일정이 보여요.</p>
+    <div class="bulk" style="margin-top:0">
+      <div class="row" style="margin-bottom:8px"><select id="xcls"><option value="">반을 고르세요</option></select><input id="xq" placeholder="🔍 학생 이름" style="max-width:150px"><span class="hint" id="xn"></span></div>
+      <div id="xstu" style="display:flex;flex-wrap:wrap;gap:4px 12px;max-height:180px;overflow:auto;margin-bottom:10px"><span class="hint">반을 고르면 학생이 나와요.</span></div>
+      <div class="addc"><input type="date" id="xdate" style="width:auto"><input type="time" id="xtime" value="17:40"><span id="xper" class="days"></span></div>
+      <div class="addc" style="margin-top:8px"><input id="xmemo" placeholder="사유 (예: 12/3 결석 보충) · 학부모님께 보여요" style="flex:1;min-width:220px"><label style="font-size:14px;white-space:nowrap"><input type="checkbox" id="xnotify" checked> 📱 학부모 앱으로 알리기</label><button id="xadd">➕ 보충 넣기</button></div>
+      <div class="msg" id="xmsg"></div>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:16px">📋 보충 일정 <span class="hint">(지난 14일 · 앞으로)</span> <button class="sub sm" id="xload">새로고침</button></h3>
+    <div class="tw"><table style="min-width:620px"><thead><tr><th>날짜·시각</th><th>이름</th><th>반</th><th>사유</th><th></th></tr></thead><tbody id="xlist"><tr><td colspan="5" class="hint">불러오는 중…</td></tr></tbody></table></div>
+    <div class="msg" id="xlmsg"></div>
   </div>
 
   <div class="card tab" id="t-scr" style="display:none">
@@ -210,7 +225,7 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
     b.onclick = function () {
       document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
       document.querySelectorAll(".tab").forEach(function (t) { t.style.display = t.id === "t-" + b.getAttribute("data-t") ? "" : "none"; });
-      var t = b.getAttribute("data-t"); if (t === "week") loadWeek(); if (t === "tpl") loadTpl(); if (t === "time" && !STATE.timeLoaded) loadTime(); if (t === "today") loadBoard();
+      var t = b.getAttribute("data-t"); if (t === "week") loadWeek(); if (t === "tpl") loadTpl(); if (t === "time" && !STATE.timeLoaded) loadTime(); if (t === "today") loadBoard(); if (t === "extra") xInit();
     };
   });
 
@@ -224,11 +239,66 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
       if (j.mode && j.mode.in === "off") w += '<div class="warn">📵 아직 솔라피가 연결되지 않아 학부모님께 알림이 실제로 가지 않아요. 출결은 그대로 기록되고, 알림 결과 칸에 <b>발송 설정 전</b>과 보낼 문구가 남아요.</div>';
       $("warn").innerHTML = w;
       post({ action: "classes" }).then(function (c) {
-        (c.classes || []).forEach(function (n) { ["bcls", "tcls", "wcls"].forEach(function (id) { var o = document.createElement("option"); o.value = n; o.textContent = n; $(id).appendChild(o); }); });
+        (c.classes || []).forEach(function (n) { ["bcls", "tcls", "wcls", "xcls"].forEach(function (id) { var o = document.createElement("option"); o.value = n; o.textContent = n; $(id).appendChild(o); }); });
       });
-      if (location.hash === "#time" || !(j.students || []).length) document.querySelector('#tabs button[data-t="time"]').click(); else loadBoard();
+      if (location.hash === "#extra") document.querySelector('#tabs button[data-t="extra"]').click(); else if (location.hash === "#time" || !(j.students || []).length) document.querySelector('#tabs button[data-t="time"]').click(); else loadBoard();
     });
   }
+
+  // ---------- ➕ 보충 수업 ----------
+  var XS = { list: [], pick: {}, periods: [] };
+  function xInit() {
+    if (!$("xdate").value) $("xdate").value = kday();
+    $("xper").innerHTML = (XS.periods.length ? XS.periods : [{ name: "1교시", start: "16:20" }, { name: "2교시", start: "17:40" }, { name: "3교시", start: "19:00" }, { name: "4교시", start: "20:20" }, { name: "5교시", start: "21:40" }])
+      .map(function (p) { return '<button type="button" data-xt="' + p.start + '" style="width:auto;padding:6px 8px" title="' + p.start + '">' + esc(p.name) + "</button>"; }).join("");
+    $("xper").querySelectorAll("[data-xt]").forEach(function (b) { b.onclick = function () { $("xtime").value = b.getAttribute("data-xt"); xPerPaint(); }; });
+    xPerPaint(); xLoad();
+  }
+  function xPerPaint() { $("xper").querySelectorAll("[data-xt]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-xt") === $("xtime").value); }); }
+  $("xtime").oninput = xPerPaint;
+  function xStuPaint() {
+    var q = ($("xq").value || "").trim(), L = XS.list.filter(function (s) { return !q || s.name.indexOf(q) >= 0; });
+    $("xstu").innerHTML = L.length ? '<label style="font-size:14px;font-weight:700"><input type="checkbox" id="xall"> 모두</label>' + L.map(function (s) { return '<label style="font-size:14.5px;cursor:pointer"><input type="checkbox" data-xs="' + esc(s.id) + '"' + (XS.pick[s.id] ? " checked" : "") + "> " + esc(s.name) + (s.extras && s.extras.length ? ' <span class="hint" style="margin:0">(보충 ' + s.extras.length + ")</span>" : "") + "</label>"; }).join("") : '<span class="hint">학생이 없어요.</span>';
+    $("xstu").querySelectorAll("[data-xs]").forEach(function (c) { c.onchange = function () { if (c.checked) XS.pick[c.getAttribute("data-xs")] = 1; else delete XS.pick[c.getAttribute("data-xs")]; xCount(); }; });
+    var a = $("xall"); if (a) a.onchange = function () { L.forEach(function (s) { if (a.checked) XS.pick[s.id] = 1; else delete XS.pick[s.id]; }); xStuPaint(); };
+    xCount();
+  }
+  function xCount() { var n = Object.keys(XS.pick).length; $("xn").textContent = n ? n + "명 골랐어요" : ""; $("xadd").textContent = "➕ " + (n ? n + "명 " : "") + "보충 넣기"; }
+  $("xcls").onchange = function () {
+    var c = this.value; XS.pick = {}; if (!c) { XS.list = []; $("xstu").innerHTML = '<span class="hint">반을 고르면 학생이 나와요.</span>'; xCount(); return; }
+    $("xstu").innerHTML = '<span class="hint">불러오는 중…</span>';
+    post({ action: "t_plus_list", cls: c }).then(function (j) { if (!j.ok) { $("xstu").innerHTML = '<span class="er">' + esc(j.msg || "명단을 불러오지 못했어요.") + "</span>"; return; } if (j.periods) XS.periods = j.periods; XS.list = j.students || []; xStuPaint(); });
+  };
+  $("xq").oninput = xStuPaint;
+  $("xadd").onclick = function () {
+    var sids = Object.keys(XS.pick), date = $("xdate").value, hm = $("xtime").value;
+    if (!sids.length) { msg("xmsg", "보충할 학생을 골라 주세요."); return; }
+    if (!date || !hm) { msg("xmsg", "날짜와 시각을 골라 주세요."); return; }
+    if (date < kday()) { msg("xmsg", "지난 날짜에는 넣을 수 없어요."); return; }
+    var bt = this; bt.disabled = true; msg("xmsg", "넣는 중…", true);
+    post({ action: "t_plus_extra_add", sids: sids, date: date, hm: hm, memo: $("xmemo").value.trim(), notify: $("xnotify").checked }).then(function (j) {
+      bt.disabled = false;
+      if (!j.ok && !j.results) { msg("xmsg", j.msg || "넣지 못했어요."); return; }
+      var ok = (j.results || []).filter(function (r) { return r && r.ok; }), bad = (j.results || []).filter(function (r) { return !r || !r.ok; });
+      msg("xmsg", "✓ " + j.label + " 보충을 " + ok.length + "명에게 넣었어요." + ($("xnotify").checked ? " 학부모 앱으로 알렸어요." : "") + (bad.length ? " (" + bad.length + "명은 실패 — 다시 눌러 주세요)" : ""), !bad.length);
+      XS.pick = {}; $("xmemo").value = ""; $("xcls").onchange(); xLoad();
+    });
+  };
+  function xLoad() {
+    post({ action: "t_plus_extras" }).then(function (j) {
+      if (!j.ok) { $("xlist").innerHTML = ""; msg("xlmsg", j.msg); return; }
+      msg("xlmsg", "");
+      var L = j.list || [];
+      $("xlist").innerHTML = L.length ? L.map(function (x, i) { var past = x.date < j.today;
+        return "<tr" + (past ? ' style="opacity:.55"' : "") + '><td style="white-space:nowrap"><b>' + esc(x.label) + "</b>" + (x.date === j.today ? ' <span class="b" style="background:#E3F5EA;color:#1F6E40">오늘</span>' : "") + '</td><td class="nm">' + esc(x.name) + "</td><td>" + esc(x.cls) + "</td><td>" + esc(x.memo || "-") + "</td><td>" + (past ? "" : '<button class="sub sm" data-xd="' + i + '">✕ 취소</button>') + "</td></tr>"; }).join("") : '<tr><td colspan="5" class="hint">넣은 보충이 없어요.</td></tr>';
+      $("xlist").querySelectorAll("[data-xd]").forEach(function (b) { b.onclick = function () {
+        var x = L[+b.getAttribute("data-xd")]; if (!confirm(x.name + " 학생 " + x.label + " 보충을 취소할까요?")) return;
+        var tell = confirm("학부모 앱으로 취소 안내를 보낼까요?\n[확인] 보내기  [취소] 안 보내기");
+        b.disabled = true; post({ action: "t_plus_extra_del", sid: x.sid, date: x.date, hm: x.hm, notify: tell }).then(function (r) { if (!r.ok) { b.disabled = false; msg("xlmsg", r.msg || "취소하지 못했어요."); return; } xLoad(); });
+      }; });
+    });
+  }
+  $("xload").onclick = xLoad;
 
   // ---------- 오늘 현황 ----------
   function loadBoard() {
@@ -240,7 +310,7 @@ body.scr{background:#0B3B3D;color:#fff;padding:0;overflow:hidden}
       if (!l.length) { $("blist").innerHTML = '<tr><td colspan="8" class="hint">' + esc(j.label) + " 플러스 수업이 있는 학생이 없어요. 🕒 학생별 일정에서 시간을 넣어 주세요.</td></tr>"; return; }
       $("blist").innerHTML = l.map(function (x, i) {
         var cls = x.state === "확인 중" ? "확인" : x.state;
-        return "<tr><td>" + esc(x.hm) + '</td><td class="nm">' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="color:inherit">' + esc(x.name) + "</a>" : esc(x.name)) + "</td><td>" + esc(x.cls) + '</td><td><span class="b ' + esc(cls) + '">' + esc(x.state) + "</span></td><td>" + esc(x.at || "-") + (x.end ? '<br><span style="color:#5B36B0;font-weight:700">🏁 ' + esc(x.end) + "</span>" : "") + "</td><td>" + esc(x.how || "") + '</td><td class="nt">' + esc([x.notice, x.memo].filter(Boolean).join("\n")) + "</td><td>" +
+        return "<tr><td>" + esc(x.hm) + (x.kind === "보충" ? '<br><span class="b" style="background:#FFF1D6;color:#8A5A00" title="' + esc(x.xmemo || "") + '">➕ 보충</span>' : "") + '</td><td class="nm">' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="color:inherit">' + esc(x.name) + "</a>" : esc(x.name)) + "</td><td>" + esc(x.cls) + '</td><td><span class="b ' + esc(cls) + '">' + esc(x.state) + "</span></td><td>" + esc(x.at || "-") + (x.end ? '<br><span style="color:#5B36B0;font-weight:700">🏁 ' + esc(x.end) + "</span>" : "") + "</td><td>" + esc(x.how || "") + '</td><td class="nt">' + esc([x.notice, x.memo].filter(Boolean).join("\n")) + "</td><td>" +
           ["면제", "출석", "미참여"].map(function (s) { return '<button class="sub sm" data-i="' + i + '" data-s="' + s + '">' + s + "</button>"; }).join(" ") + "</td></tr>";
       }).join("");
       STATE.list = l;

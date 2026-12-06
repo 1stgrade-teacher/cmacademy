@@ -2478,6 +2478,7 @@ module.exports = async function handler(req, res) {
     const r = act === "p_home" ? await PAR().home(k) : act === "p_report" ? await PAR().reportPage(k, b.pid) : await PAR().parentSend(k, clip(b.text, 1500));
     if (act === "p_home" && r.status === 200) r.pushKey = ALERT().publicKey();
     if (act === "p_home" && r.status === 200 && r.student && r.student.cls) { try { r.sched = (await SC().upcoming(r.student.cls, 28)).map(SC().pub); } catch (e) { r.sched = []; } } // 📅 다가오는 반 일정
+    if (act === "p_home" && r.status === 200) { try { r.plus = await PLUS().forParent(k.slice(0, 32)); } catch (e) { r.plus = null; } } // 🏫 플러스·보충 수업 일정 + 최근 출결
     if (r.status === 403 || r.status === 404) pFail(ip);
     return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg });
   }
