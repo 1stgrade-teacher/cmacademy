@@ -167,7 +167,7 @@
       '<div class="stat" data-go="exam"><h3>📝 시험</h3><div class="big">' + D.exams.length + '회</div><div class="m">' + (ex[0] ? esc(ex[0].title) + " " + (ex[0].pct != null ? Math.round(ex[0].pct) + "%" : "") : "아직 기록 없음") + "</div></div>" +
       '<div class="stat"><h3>🎮 단어 게임 (30일)</h3><div class="big">' + D.game.points + '점</div><div class="m">' + D.game.plays + "판 · " + D.game.days + "일 공부 · 단어 " + D.game.words + "개</div></div>" +
       "</div>" +
-      schedBox(D.sched) +
+      schedBox(D.sched) + plusBox(D.plus) +
       '<p class="sec">최근 시험</p>' + (ex.length ? ex.map(examCard).join("") : '<div class="box"><p class="sub">아직 시험 기록이 없어요.</p></div>') +
       '<p class="sec">다가오는 · 최근 과제</p>' + (hw.length ? hw.slice(0, 3).map(function (h, i) { return hwCard(h, i, true); }).join("") : '<div class="box"><p class="sub">최근 과제가 없어요.</p></div>') +
       (D.reports.length ? '<p class="sec">최근 리포트</p>' + D.reports.slice(0, 2).map(repRow).join("") : "") +
@@ -179,6 +179,17 @@
     bindPush();
   }
   // 📅 다가오는 반 일정 (4주): 선생님이 미리 넣어 둔 단어시험·평가·휴원 …
+  // 🏫 플러스 수업(매주) · ➕ 보충 수업(그날 한 번) 일정과 최근 출결
+  function plusBox(X) {
+    if (!X) return "";
+    var ST = { "출석": ["✅", "#1F6E40", "#E3F5EA"], "지각": ["⏰", "#8A5300", "#FFF1D6"], "미참여": ["⚠️", "#B3261E", "#FDE9E7"], "면제": ["🙆", "#5F6E7C", "#EEF1F4"] };
+    var h = '<p class="sec">🏫 플러스 · 보충 수업</p><div class="box" style="background:#F0FAF7;border-color:#BFE6DA">';
+    h += '<div class="m2" style="margin:0;color:var(--ink);font-weight:700">매주 플러스 수업</div>' + (X.slots.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + X.slots.map(function (x) { return '<span class="tag" style="background:#DDF3EC;color:#0B5F4F">' + esc(x.day) + " " + esc(x.hm) + (x.end ? "~" + esc(x.end) : "") + (x.period ? " · " + esc(x.period) : "") + "</span>"; }).join("") + "</div>" + (X.from ? '<div class="m2">새 시간표는 ' + Number(X.from.slice(5, 7)) + "/" + Number(X.from.slice(8, 10)) + "부터 적용돼요.</div>" : "") : '<div class="m2">정해진 플러스 수업이 없어요.</div>');
+    if (X.extras && X.extras.length) h += '<div class="m2" style="margin-top:12px;color:var(--ink);font-weight:700">➕ 보충 수업</div>' + X.extras.map(function (x) { return '<div class="ev1"><span class="d" style="color:#8A5A00">' + esc(x.label.split(" ")[0]) + '</span><span class="t"><b>' + esc(x.hm) + " 보충 수업</b>" + (x.memo ? '<span class="r">' + esc(x.memo) + "</span>" : "") + "</span></div>"; }).join("");
+    if (X.recent && X.recent.length) h += '<div class="m2" style="margin-top:12px;color:var(--ink);font-weight:700">최근 출결</div><div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">' + X.recent.slice(0, 6).map(function (r) { var c = ST[r.state] || ["•", "#5F6E7C", "#EEF1F4"];
+      return '<div style="display:flex;gap:8px;align-items:center;font-size:14px"><span style="min-width:96px;font-weight:700">' + esc(r.label) + '</span><span style="font:700 12.5px var(--font);padding:2px 8px;border-radius:7px;background:' + c[2] + ";color:" + c[1] + '">' + c[0] + " " + esc(r.state || "-") + "</span>" + (r.kind === "보충" ? '<span class="m2" style="margin:0">보충</span>' : "") + '<span class="m2" style="margin:0">' + (r.at ? esc(r.at) + " 출석" : "") + (r.end ? " → " + esc(r.end) + " 마침" : "") + "</span></div>"; }).join("") + "</div>";
+    return h + "</div>";
+  }
   function schedBox(L) {
     if (!L || !L.length) return "";
     var EVI = { "단어시험": "📝", "단어 외우기": "📖", "듣기시험": "🎧", "주간평가": "🧪", "월간평가": "📊", "분기평가": "🏆", "행사": "🎉", "휴원": "🏖️", "기타": "📌" }, W = "일월화수목금토";

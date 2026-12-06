@@ -146,7 +146,7 @@ textarea{resize:vertical}
       .catch(function () { return { _s: 0, msg: "인터넷 연결을 확인해 주세요." }; });
   }
   var NUM = "①②③④⑤⑥⑦⑧";
-  var qs = new URLSearchParams(location.search), PID = qs.get("id") || "", DRAFT = qs.get("draft") === "1";
+  var qs = new URLSearchParams(location.search), PID = qs.get("id") || "", LIBID = qs.get("lib") || "", DRAFT = qs.get("draft") === "1";
 
   // ---------- 설정 (이 기기에 기억) ----------
   var DEF = { aca: "청명학원", cols: "2", fs: "m", gap: "m", opt: "auto", font: "sans", paper: "A4", fSchool: false, fCls: true, fNo: false, fName: true, fScore: true, extra: "", showMeta: true, note: "",
@@ -176,7 +176,7 @@ textarea{resize:vertical}
   }
   function load(extra) {
     $("wait").style.display = ""; $("wait").textContent = "시험지를 만드는 중…";
-    return post(Object.assign({ action: "t_paper_print", id: PID, withChoose: 1 }, extra || {})).then(function (j) {
+    return post(Object.assign({ action: "t_paper_print", id: PID, lib: LIBID || undefined, withChoose: 1 }, extra || {})).then(function (j) {
       if (j._s === 401 || j.error === "auth") { $("loginBox").style.display = ""; $("loginMsg").innerHTML = CODE ? '<span class="er">' + esc(j.msg || "선생님 코드가 맞지 않아요.") + "</span>" : ""; $("wait").textContent = "선생님 코드를 넣어 주세요."; return; }
       if (!j.ok) { $("wait").innerHTML = '<span class="er">' + esc(j.msg || "시험지를 만들지 못했어요.") + "</span>"; return; }
       if (j.choose) CHOOSE = j.choose;
@@ -447,7 +447,7 @@ textarea{resize:vertical}
       var r0 = rngOf("draft|" + d.at);
       startP = fontsReady.then(function () { startWith({ title: d.title, kind: d.kind, cls: d.cls, minutes: d.minutes, range: d.range, mode: d.mode, sections: d.sections }, d.items.map(function (x) { if (x.type === "arrange" && x.words && x.words.length > 1) x.words = shuffle(x.words, r0); return x; })); });
     }
-  } else if (!PID) { $("wait").innerHTML = '<span class="er">어떤 시험지를 출력할지 몰라요.</span> 시험지 목록에서 🖨 출력을 눌러 주세요.'; }
+  } else if (!PID && !LIBID) { $("wait").innerHTML = '<span class="er">어떤 시험지를 출력할지 몰라요.</span> 시험지 목록에서 🖨 출력을 눌러 주세요.'; }
   else {
     CODE = lsGet("cm-teacher-code");
     if (!CODE) { $("loginBox").style.display = ""; $("wait").textContent = "선생님 코드를 넣어 주세요."; }

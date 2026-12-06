@@ -119,7 +119,8 @@ async function roster(cls) {
     if (!q) return null;
     (q.results || []).forEach((p) => {
       const t = p.properties[tp] && p.properties[tp].title;
-      out.push({ id: p.id, name: (t || []).map((x) => x.plain_text).join("") });
+      const st = p.properties["상태"] && p.properties["상태"].select;
+      out.push({ id: p.id, name: (t || []).map((x) => x.plain_text).join(""), status: (st && st.name) || "" });
     });
     if (!q.has_more) break;
     cursor = q.next_cursor;

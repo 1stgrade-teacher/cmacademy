@@ -1395,6 +1395,7 @@ module.exports = async function handler(req, res) {
   if (!process.env.NOTION_TOKEN) return send(503, { error: "unset", msg: "아직 준비되지 않았어요. (Vercel에 NOTION_TOKEN 필요)" });
   const b = await readBody(req);
   const act = String(b.action || "");
+  if (act.startsWith("ls_")) return require("./_listening.js").handle(act, b, req, send, { siteOk, readToken, whoTeacher, tBlocked, tFail }); // 🎧 받아쓰기·쉐도잉 앱(/listening/)
   // =================== 📅 신규생 상담 예약 (온라인 평가 끄기·문제은행과 상관없이 작동) ===================
   if (act === "consult_cron") { // GitHub Actions(30분마다): 상담 리마인더
     const sec = String(process.env.HW_CRON_SECRET || "").trim();
@@ -1494,7 +1495,16 @@ module.exports = async function handler(req, res) {
       return send(200, { ok: true, me: { name: me.name, master: me.master, contact: me.contact, reportUrl: me.reportUrl }, classes: (classes || []).concat((classes || []).includes(PLACE_CLS()) ? [] : [PLACE_CLS()]), papers: rows.map((p) => Object.assign(pub(readPaper(p)), { cfg: readPaper(p).cfg, show: P.chk(p, "결과 공개"), takers: P.rollup(p, "응시 인원"), avg: P.rollup(p, "평균 점수"), url: p.url })), catalog: allBooks(), ai: aiOn(), ais: AI.list(), aiDefault: AI.defaultId(), vtypes: V.VTYPES });
     }
     if (act === "t_paper_print") { // 🖨 종이 시험지: 학생이 받는 것과 같은 방식으로 한 벌 뽑기 (정답·해설 포함, A형·B형은 순서만 달라요)
-      const pp = await getPaper(b.id); if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
+      let pp = null;
+      if (b.lib) { // 📦 보관함 틀 그대로 출력 (「같은 문제로」와 같은 문제 · 시험지를 따로 만들지 않아요)
+        const t = await LIB().getItem(b.lib); if (!t) return send(404, { error: "nf", msg: "보관함에서 찾지 못했어요." });
+        const units = (t.cfg.units || []).filter((u) => unitIndex.has(u));
+        if (!units.length) return send(400, { error: "nf", msg: "이 틀의 과가 지금 문제은행에 없어서 출력할 수 없어요." });
+        const kind = KINDS.includes(t.kind) ? t.kind : "단어시험", lv = Math.max(1, LEVELS.indexOf(t.level) + 1) || 2;
+        pp = { id: "lib" + normId(t.id).slice(0, 12), title: t.name, cls: "", kind, period: "", status: "응시중", mode: "fixed", level: lv, count: num(t.cfg.count || t.count, 1, 100, 20), minutes: num(t.cfg.minutes != null ? t.cfg.minutes : t.minutes, 0, 180, 30), start: "", end: "", show: true, range: rangeText(units), teacher: t.by || "",
+          cfg: { units, books: [], seed: t.cfg.seed || hash(t.id + t.name, 12), exclude: (t.cfg.exclude || []).slice(0, 500), vtypes: (t.cfg.vtypes || []).filter((x) => V.VT_IDS.includes(x)), sections: [], ai: t.cfg.ai || undefined, lib: t.id } };
+      } else pp = await getPaper(b.id);
+      if (!pp) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." });
       const tg = targetOf(pp);
       const paper = { id: pp.id, title: pp.title, kind: pp.kind, cls: tg ? targetText(tg) : pp.cls, period: pp.period, mode: pp.mode, auto: isAuto(pp), minutes: pp.minutes, count: pp.count, level: pp.level, range: pp.range, sections: hasSections(pp) ? pp.cfg.sections : undefined };
       if (omrOf(pp)) return send(400, { error: "omr", msg: "📝 종이 시험지 + OMR 답 입력 시험이에요. 문제는 원래 종이 시험지를 출력해 주세요." });
@@ -2098,6 +2108,22 @@ module.exports = async function handler(req, res) {
         units: (() => { try { return JSON.parse(P.text(p, "단원 분석") || "[]"); } catch (e) { return []; } })() }));
       return send(200, { ok: true, cls, from, to, students: (ros || []).map((s) => ({ sid: s.id, name: s.name })), records: recs.map((r) => Object.assign(r, { name: names.get(r.sid) || "" })) });
     }
+    if (act === "t_day_recs") { // 📅 날짜별 모아 보기: 그날(기간)에 본 모든 시험 결과 (온라인 응시 + 직접 입력)
+      const isD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || ""), from = b.from, to = b.to || b.from;
+      if (!isD(from) || !isD(to) || to < from) return send(400, { error: "input", msg: "날짜를 골라 주세요." });
+      if ((Date.parse(to) - Date.parse(from)) / 864e5 > 62) return send(400, { error: "input", msg: "한 번에 두 달까지 볼 수 있어요." });
+      const f = [{ property: "시험일", date: { on_or_after: from } }, { property: "시험일", date: { on_or_before: to } }];
+      if (b.cls) f.push({ property: "반", select: { equals: clip(b.cls, 40) } });
+      if (b.kind && KINDS.includes(b.kind)) f.push({ property: "종류", select: { equals: b.kind } });
+      const [rows, all] = await Promise.all([queryAll(EXAM_DB(), { filter: { and: f }, sorts: [{ property: "시험일", direction: "ascending" }] }, 15), STU().all()]);
+      if (!rows) return send(502, { error: "notion", msg: "시험 기록을 불러오지 못했어요.", debug: lastErr });
+      const nm = new Map(((all && all.students) || []).map((x) => [normId(x.id), x]));
+      const recs = rows.map((p) => {
+        const sid = normId(P.rel(p, "학생")[0] || ""), st = nm.get(sid), fm = P.formula(p, "환산점수");
+        return { rec: normId(p.id), sid, name: st ? st.name : P.text(p, "학생 이름") || "(이름 없음)", status: st ? st.status || "" : "", paper: normId(P.rel(p, "시험지")[0] || ""), title: P.title(p, "시험명"), kind: P.sel(p, "종류"), cls: P.sel(p, "반"), date: ((P.date(p, "시험일") || {}).start || "").slice(0, 10), range: P.text(p, "시험 범위"), score: P.num(p, "점수"), total: P.num(p, "만점"), pct: typeof fm === "number" ? fm : null, grade: P.sel(p, "종합 평가"), how: P.sel(p, "응시 방식"), comment: P.text(p, "코멘트") };
+      });
+      return send(200, { ok: true, from, to, recs, more: rows.length >= 1500 });
+    }
     if (act === "t_kind_table") { // 🗂 반 · 시험 종류별로 날짜순 모아 보기 (온라인 응시 + 직접 입력한 점수 모두)
       const cls = clip(b.cls, 40), kind = KINDS.includes(b.kind) ? b.kind : "", isD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
       if (!cls || !kind || !isD(b.from) || !isD(b.to)) return send(400, { error: "input", msg: "반·종류·기간을 골라 주세요." });
@@ -2452,6 +2478,7 @@ module.exports = async function handler(req, res) {
     const r = act === "p_home" ? await PAR().home(k) : act === "p_report" ? await PAR().reportPage(k, b.pid) : await PAR().parentSend(k, clip(b.text, 1500));
     if (act === "p_home" && r.status === 200) r.pushKey = ALERT().publicKey();
     if (act === "p_home" && r.status === 200 && r.student && r.student.cls) { try { r.sched = (await SC().upcoming(r.student.cls, 28)).map(SC().pub); } catch (e) { r.sched = []; } } // 📅 다가오는 반 일정
+    if (act === "p_home" && r.status === 200) { try { r.plus = await PLUS().forParent(k.slice(0, 32)); } catch (e) { r.plus = null; } } // 🏫 플러스·보충 수업 일정 + 최근 출결
     if (r.status === 403 || r.status === 404) pFail(ip);
     return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg });
   }

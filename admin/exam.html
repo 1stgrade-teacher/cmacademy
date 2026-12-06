@@ -155,7 +155,7 @@ function render(){
   function fl(v,m){return flip&&v!==""&&!isNaN(parseFloat(v))?String(m-parseFloat(v)):v}
   $("tb").querySelectorAll("tr").forEach(function(tr){var m=rowMax(tr);keep[tr.dataset.i]={mx:tr.querySelector(".mx").value,rg:tr.querySelector(".rg").value,sc:fl(tr.querySelector(".sc").value,m),ab:tr.querySelector(".ab").checked,rt:tr.querySelector(".rt").checked,rs:fl(tr.querySelector(".rs").value,m),gr:tr.querySelector(".gr").value,grm:tr.querySelector(".gr").dataset.m,cm:tr.querySelector(".cmt").value,nt:tr.querySelector(".nt").value}});
   $("tb").innerHTML=students.map(function(s,i){
-    return'<tr data-i="'+i+'"><td class="nm"><a class="stu" title="이 학생의 기록을 모두 보고, 빠진 기록을 채워요">'+esc(s.name)+'</a></td><td><input type="checkbox" class="ab" title="결시"></td>'+
+    return'<tr data-i="'+i+'"><td class="nm"><a class="stu" title="이 학생의 기록을 모두 보고, 빠진 기록을 채워요">'+esc(s.name)+'</a>'+offTag(s)+'</td><td><input type="checkbox" class="ab" title="결시"></td>'+
     '<td class="ow2 xcol"><div class="ow"><input class="n mx" type="number" inputmode="numeric" min="1" placeholder="'+(maxv()||"")+'" title="이 학생만 '+(cnt?"문항 수":"만점")+'이 다를 때"><input class="rg" maxlength="100" placeholder="범위 (다를 때)" title="이 학생만 시험 범위·단어장이 다를 때"></div></td>'+
     '<td><input class="n sc" type="number" inputmode="'+(cnt?"numeric":"decimal")+'" min="0" step="'+(cnt?"1":"any")+'"></td>'+
     (cnt?'<td class="res"></td>':'<td><input class="n wr" type="number" inputmode="numeric" min="0"></td>')+
@@ -215,6 +215,20 @@ function goClass(c){
 }
 $("cls").onchange=function(){goClass(this.value)};
 function clearTable(){$("tb").innerHTML="";prevUnit=unit()}
+// 휴원·퇴원 학생은 점수 입력 명단에서 빼요 (「보기」를 누르면 함께 보여요 · 예전 기록에 점수가 있으면 그 기록을 열 때 보여요)
+var ROSTER=[],SHOW_OFF=false;
+function isOff(s){return s.status==="휴원"||s.status==="퇴원"}
+function rcountPaint(){
+  var off=ROSTER.filter(isOff).length,on=ROSTER.length-off;
+  $("rcount").innerHTML=ROSTER.length?on+"명"+(off?' <span style="color:#7A8794">· 휴원·퇴원 '+off+'명 '+(SHOW_OFF?"함께 보는 중":"뺐어요")+'</span> <a href="#" id="offTg" style="font-size:13px">'+(SHOW_OFF?"빼기":"보기")+"</a>":""):"이 반에 등록된 학생이 없어요. 아래에서 추가해 주세요.";
+  var a=$("offTg");if(a)a.onclick=function(ev){ev.preventDefault();if(dirty&&!confirm("입력한 내용은 그대로 두고 명단만 바꿀까요?"))return;SHOW_OFF=!SHOW_OFF;var keepIds=students.map(function(s){return nid(s.id)});
+    // 화면에 이미 있는 (기록 있는) 휴원·퇴원 학생은 남겨요
+    var hadRec={};$("tb").querySelectorAll("tr").forEach(function(tr,i){if(tr.querySelector(".sc").value!==""&&students[i])hadRec[nid(students[i].id)]=1});
+    var snap=snapRows();students=ROSTER.filter(function(s){return SHOW_OFF||!isOff(s)||hadRec[nid(s.id)]});restoreRows(snap);rcountPaint()};
+}
+function snapRows(){var m={};$("tb").querySelectorAll("tr").forEach(function(tr,i){if(!students[i])return;var o={};tr.querySelectorAll("input,select").forEach(function(x,k){o[k]=x.type==="checkbox"?x.checked:x.value});m[nid(students[i].id)]=o});return m}
+function restoreRows(m){clearTable();render();$("tb").querySelectorAll("tr").forEach(function(tr,i){var o=m[nid(students[i].id)];if(!o)return;tr.querySelectorAll("input,select").forEach(function(x,k){if(!(k in o))return;if(x.type==="checkbox")x.checked=o[k];else x.value=o[k]});tr.className=tr.querySelector(".ab").checked?"skip":"";if(tr.querySelector(".sc").value!=="")resCell(tr)});count()}
+function offTag(s){return isOff(s)?' <span style="font-size:11px;font-weight:700;color:#8A5A00;background:#FFF1D6;border-radius:6px;padding:0 5px">'+esc(s.status)+"</span>":""}
 function loadRoster(){
   var cls=$("cls").value;if(!cls)return Promise.resolve(false);ls("cm-teacher-cls",cls);
   curCls=cls;setEdit(null);clearTable();dirty=false;paintTabs();
@@ -222,7 +236,7 @@ function loadRoster(){
   return api({action:"roster",cls:cls}).then(function(j){
     if(cls!==$("cls").value)return false;
     if(!j.ok){$("rcount").textContent="";$("msg").innerHTML='<span class="er">'+esc(j.msg||"명단을 불러오지 못했어요.")+"</span>";return false}
-    students=j.students||[];$("rcount").textContent=students.length?students.length+"명":"이 반에 등록된 학생이 없어요. 아래에서 추가해 주세요.";
+    ROSTER=j.students||[];students=ROSTER.filter(function(s){return SHOW_OFF||!isOff(s)});rcountPaint();
     $("msg").textContent="";render();
     $("pinStu").innerHTML=students.map(function(s,i){return'<option value="'+i+'">'+esc(s.name)+'</option>'}).join("");
     loadPast();return true;
@@ -283,7 +297,7 @@ function fillFrom(e,rows){
   if(unit()==="score"&&e.max&&e.max<=60){$("unit").value="right"}       // 개수로 기록했던 시험은 개수 방식으로
   if(e.max)$("max").value=e.max;
   var by={};rows.forEach(function(r){if(r.studentId)by[nid(r.studentId)]=r});
-  rows.forEach(function(r){if(r.studentId&&!students.some(function(s){return nid(s.id)===nid(r.studentId)}))students.push({id:r.studentId,name:"(지금 명단에 없음)"})});
+  rows.forEach(function(r){if(r.studentId&&!students.some(function(s){return nid(s.id)===nid(r.studentId)})){var o=ROSTER.filter(function(s){return nid(s.id)===nid(r.studentId)})[0];students.push(o||{id:r.studentId,name:r.name||"(지금 명단에 없음)"})}});
   clearTable();setUnit();render();
   var u=unit(),pids={};
   $("tb").querySelectorAll("tr").forEach(function(tr,i){

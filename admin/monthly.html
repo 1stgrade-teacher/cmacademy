@@ -187,8 +187,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   <!-- 목록 -->
   <section id="v-list">
     <div class="card">
-      <div class="row"><select id="fCls" style="max-width:220px"></select><select id="fSt" style="max-width:160px"><option value="">모든 상태</option><option>준비중</option><option>응시중</option><option>마감</option></select>
-        <label style="font-size:14px"><input type="checkbox" id="fMine"> 내 시험지만</label><button class="sub" id="reload">새로고침</button><span class="hint" id="bankInfo" style="margin:0 0 0 auto"></span></div>
+      <div class="row"><input id="fQ" type="search" placeholder="🔍 시험지 찾기 (이름·범위·종류·선생님)" style="max-width:300px"><select id="fCls" style="max-width:220px"></select><select id="fKind" style="max-width:170px" title="시험 종류"><option value="">모든 종류</option></select><select id="fSt" style="max-width:160px"><option value="">모든 상태</option><option>준비중</option><option>응시중</option><option>마감</option></select>
+        <label style="font-size:14px"><input type="checkbox" id="fMine"> 내 시험지만</label><span class="hint" id="fQn" style="margin:0;font-weight:700"></span><button class="sub" id="reload">새로고침</button><span class="hint" id="bankInfo" style="margin:0 0 0 auto"></span></div>
       <div id="paperList"></div>
     </div>
   </section>
@@ -790,6 +790,19 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <div id="rProg"></div>
       </div>
       <div id="rBox"></div></div>
+    <div class="card" id="dyCard">
+      <h2>📅 날짜별 모아 보기 <span class="hint" style="margin:0;font-weight:500">그날 본 시험 결과를 반·시험지 상관없이 한 번에</span></h2>
+      <div class="row">
+        <input type="date" id="dyFrom" style="width:auto" title="날짜"><span id="dyToW" style="display:none">~ <input type="date" id="dyTo" style="width:auto" title="끝 날짜"></span>
+        <button class="sm sub" data-dyq="0">오늘</button><button class="sm sub" data-dyq="-1">어제</button><button class="sm sub" data-dyq="w">이번 주</button>
+        <label style="font-size:13.5px"><input type="checkbox" id="dyRange"> 기간으로</label>
+        <select id="dyCls" style="width:auto;max-width:180px" title="반"></select>
+        <select id="dyKind" style="width:auto" title="시험 종류"><option value="">모든 종류</option><option>단어시험</option><option>본문테스트</option><option>주간평가</option><option>월간평가</option><option>분기평가</option><option>듣기시험</option><option>반배정시험</option></select>
+        <button id="dyLoad">모아 보기</button><button class="sub" id="dyCsv" style="display:none">⬇ 엑셀로 받기</button>
+      </div>
+      <div class="hint">사이트에서 본 시험과 <b>📝 점수 직접 입력</b>으로 넣은 점수가 함께 나와요. 학생 이름을 누르면 그 학생 기록을 모아 봐요.</div>
+      <div id="dyBox"></div>
+    </div>
     <div class="card" id="ktCard">
       <h2>🗂 종류별 모아 보기 <span class="hint" style="margin:0;font-weight:500">한 반의 단어시험만 쭉, 월간평가만 쭉 — 날짜순으로</span></h2>
       <div class="row">
@@ -836,8 +849,16 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function post(b) {
     b.code = CODE; if (!b.ai) b.ai = lsGet("cm-ai"); if (!b.aiModels) { try { b.aiModels = JSON.parse(lsGet("cm-ai-models") || "{}"); } catch (e) { b.aiModels = {}; } }
     return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; if (r.status === 401 && j.error === "code" && b.action !== "t_init") { j.msg = "🔒 선생님 확인이 풀렸어요 (코드가 바뀌었을 수 있어요). 화면 맨 위 안내를 눌러 다시 들어와 주세요."; authLost(); } return j; }); })
       .catch(function () { return { _s: 0, msg: "인터넷 연결을 확인해 주세요." }; });
+  }
+  function authLost() { // 쓰는 도중 코드가 안 맞게 되면 (관리자 코드가 바뀌었거나 선생님 줄이 꺼졌을 때) 위에 한 번 알려요
+    if (document.getElementById("authLost")) return;
+    var d = document.createElement("div"); d.id = "authLost";
+    d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#C0392B;color:#fff;padding:10px 16px;font-weight:700;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.2)";
+    d.innerHTML = '🔒 선생님 확인이 풀렸어요. 코드가 바뀌었을 수 있어요. <button type="button" style="margin-left:8px;background:#fff;color:#C0392B;border:0;border-radius:8px;padding:5px 12px;font-weight:800;cursor:pointer">코드 다시 넣기</button>';
+    d.querySelector("button").onclick = function () { lsSet("cm-teacher-code", ""); lsSet("cm-teacher-name", ""); location.reload(); };
+    document.body.appendChild(d);
   }
   var kst = function (d) { return new Date((d || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10); };
   var pct = function (r, t) { return t ? Math.round(r / t * 100) : 0; };
@@ -2067,9 +2088,12 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function stPill(s) { return '<span class="pill ' + (s === "응시중" ? "go" : s === "마감" ? "end" : "") + '">' + esc(s) + "</span>"; }
   function studentLink(p) { return location.origin + "/월간고사/exam.html?id=" + p.id + (p.target ? "" : "&c=" + encodeURIComponent(p.cls)); }
   function renderList() {
-    var fc = $("fCls").value, fs = $("fSt").value, mine = $("fMine").checked;
-    var list = DATA.papers.filter(function (p) { return paperFor(p, fc) && (!fs || p.status === fs) && (!mine || !p.teacher || p.teacher === DATA.me.name); });
-    if (!list.length) { $("paperList").innerHTML = '<p class="hint">시험지가 없어요. 위의 <b>➕ 새 시험지</b>를 눌러 만들어 보세요.</p>'; return; }
+    var fc = $("fCls").value, fs = $("fSt").value, mine = $("fMine").checked, fk = fKindFill();
+    var qs = ($("fQ").value || "").toLowerCase().replace(/\s+/g, " ").trim().split(" ").filter(Boolean); // 여러 낱말은 모두 들어간 것만 (예: 「중2 8과」)
+    var hay = function (p) { return [p.title, p.range, p.kind, p.cls, p.teacher, p.period, p.status, p.level, p.cfg && p.cfg.target ? JSON.stringify(p.cfg.target) : ""].join(" ").toLowerCase().replace(/\s+/g, " "); };
+    var list = DATA.papers.filter(function (p) { if (!(paperFor(p, fc) && (!fs || p.status === fs) && (!fk || p.kind === fk) && (!mine || !p.teacher || p.teacher === DATA.me.name))) return false; if (!qs.length) return true; var h = hay(p), hn = h.replace(/[\s()[\]{}·.,_\-~:/]/g, ""); return qs.every(function (q) { return h.indexOf(q) >= 0 || hn.indexOf(q.replace(/[()[\]{}·.,_\-~:/]/g, "")) >= 0; }); });
+    $("fQn").textContent = qs.length ? list.length + "개 찾음" : "";
+    if (!list.length) { $("paperList").innerHTML = qs.length ? '<p class="hint">「' + esc($("fQ").value.trim()) + '」에 맞는 시험지가 없어요. ' + (mine ? "「내 시험지만」을 끄거나 " : "") + '반·상태 고르기도 확인해 보세요.</p>' : '<p class="hint">시험지가 없어요. 위의 <b>➕ 새 시험지</b>를 눌러 만들어 보세요.</p>'; return; }
     var groups = {}; list.forEach(function (p) { var k = p.cls + " · " + (p.period || "시기 없음"); (groups[k] = groups[k] || []).push(p); });
     $("paperList").innerHTML = Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, "ko", { numeric: true }); }).map(function (k) {
       return '<div class="grp"><div class="gh">' + esc(k) + "</div>" + groups[k].map(function (p) {
@@ -2123,7 +2147,20 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     });
   }
   function paperById(id) { return DATA.papers.filter(function (p) { return p.id === id; })[0]; }
+  // 시험 종류 고르기: 지금 있는 시험지의 종류만 (개수와 함께)
+  var F_KORD = ["단어시험", "본문테스트", "듣기시험", "주간평가", "월간평가", "분기평가", "반배정시험", "레벨테스트", "모의고사"];
+  function fKindFill() {
+    var sel = $("fKind"), cur = sel.value || lsGet("cm-f-kind") || "", n = {};
+    (DATA.papers || []).forEach(function (p) { if (p.kind) n[p.kind] = (n[p.kind] || 0) + 1; });
+    var ks = Object.keys(n).sort(function (a, b) { var i = F_KORD.indexOf(a), j = F_KORD.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b, "ko"); });
+    var html = '<option value="">모든 종류</option>' + ks.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + " (" + n[k] + ")</option>"; }).join("");
+    if (sel.getAttribute("data-h") !== html) { sel.innerHTML = html; sel.setAttribute("data-h", html); }
+    sel.value = n[cur] ? cur : ""; return sel.value;
+  }
+  $("fKind").onchange = function () { lsSet("cm-f-kind", this.value); renderList(); };
   $("fCls").onchange = renderList; $("fSt").onchange = renderList; $("fMine").onchange = renderList;
+  var fqT = null; $("fQ").oninput = function () { clearTimeout(fqT); fqT = setTimeout(renderList, 150); };
+  $("fQ").onkeydown = function (e) { if (e.key === "Escape") { this.value = ""; renderList(); } };
   $("reload").onclick = function () { post({ action: "t_init" }).then(function (j) { if (j.ok) { DATA = j; renderList(); } }); };
 
   // ---------- 📒 단어 문제 유형 ----------
@@ -2742,9 +2779,10 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
           '<div class="m">' + esc(t.range) + "</div>" +
           '<div class="m">👩‍🏫 ' + esc(t.by || "-") + (t.created ? " · " + esc(t.created) : "") + " · " + t.used + "번 씀" + (t.memo ? " · 📝 " + esc(t.memo) : "") + (t.missing ? ' · <span class="er">문제은행에 없는 과 ' + t.missing + "개</span>" : "") + "</div>" +
           '<div class="lkbox" id="lk-' + t.id + '"></div></div>' +
-          '<div class="row"><button class="sm" data-lk="' + t.id + '" style="background:#FEE500;color:#191919" title="학생에게 카톡으로 보낼 시험 링크">💬 카톡 링크</button><button class="sm" data-use="' + t.id + '" data-same="1">📄 같은 문제로</button><button class="sm sub" data-use="' + t.id + '">🎲 새로 뽑아서</button>' + (mine ? '<button class="sm sub" data-ren="' + t.id + '" title="이 틀의 이름 바꾸기">✏️ 이름</button><button class="sm sub" data-mv="' + t.id + '" title="다른 📁 폴더로 옮기기">📁 옮기기</button>' : "") + (mine ? '<button class="sm warn" data-del="' + t.id + '">🗑</button>' : "") + "</div></div>";
+          '<div class="row"><button class="sm" data-lk="' + t.id + '" style="background:#FEE500;color:#191919" title="학생에게 카톡으로 보낼 시험 링크">💬 카톡 링크</button><button class="sm sub" data-lprint="' + t.id + '" title="「같은 문제로」와 같은 문제를 종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button><button class="sm" data-use="' + t.id + '" data-same="1">📄 같은 문제로</button><button class="sm sub" data-use="' + t.id + '">🎲 새로 뽑아서</button>' + (mine ? '<button class="sm sub" data-ren="' + t.id + '" title="이 틀의 이름 바꾸기">✏️ 이름</button><button class="sm sub" data-mv="' + t.id + '" title="다른 📁 폴더로 옮기기">📁 옮기기</button>' : "") + (mine ? '<button class="sm warn" data-del="' + t.id + '">🗑</button>' : "") + "</div></div>";
       }).join("") + "</details>";
     }).join("");
+    Array.prototype.forEach.call($("libList").querySelectorAll("[data-lprint]"), function (b) { b.onclick = function () { window.open("./paper-print.html?lib=" + encodeURIComponent(b.getAttribute("data-lprint")), "_blank"); }; });
     Array.prototype.forEach.call($("libList").querySelectorAll("[data-use]"), function (b) { b.onclick = function () { libUse(LIB.filter(function (t) { return t.id === b.getAttribute("data-use"); })[0], !!b.getAttribute("data-same")); }; });
     // ✏️ 이름 바꾸기 (만든 선생님·관리자)
     Array.prototype.forEach.call($("libList").querySelectorAll("[data-ren]"), function (b) { b.onclick = function () {
@@ -3898,7 +3936,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   var LAST_RES = null, R_CF = ""; // R_CF: 공통 시험 결과를 반 하나로 걸러 볼 때
   // 시험지 고르기: 반·종류로 걸러서 (고른 반은 이 기기에 기억). want = 꼭 보여야 하는 시험지 id
   function fillResultSelect(want) {
-    ktInit();
+    ktInit(); dyInit();
     var cur = want || $("rPaper").value, wp = want && paperById(want);
     if (!$("rCls").options.length) {
       $("rCls").innerHTML = '<option value="">모든 반</option>' + DATA.classes.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
@@ -3927,6 +3965,61 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       if (typeof renderList === "function") try { renderList(); } catch (e) {}
       $("rRnMsg").innerHTML = '<p class="ok" style="margin:6px 0 0">✏️ 이름을 「' + esc(j.title) + "」(으)로 바꿨어요" + (j.recs ? " · 학생 기록 " + j.recs + "건도 같이 바꿨어요" : "") + " ✓" + (j.failed ? ' <span class="er">기록 ' + j.failed + "건은 못 바꿨어요</span>" : "") + "</p>";
     });
+  };
+  // ---------- 📅 날짜별 모아 보기 ----------
+  var DY = null;
+  function dyInit() {
+    if ($("dyCls").options.length) return;
+    $("dyCls").innerHTML = '<option value="">모든 반</option>' + DATA.classes.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
+    $("dyFrom").value = kst(); $("dyTo").value = kst();
+  }
+  $("dyRange").onchange = function () { $("dyToW").style.display = this.checked ? "" : "none"; if (this.checked && (!$("dyTo").value || $("dyTo").value < $("dyFrom").value)) $("dyTo").value = $("dyFrom").value; };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dyq]"), function (b) { b.onclick = function () {
+    var q = b.getAttribute("data-dyq"), t = kst();
+    if (q === "w") { var d = new Date(t + "T00:00:00Z"), dw = (d.getUTCDay() + 6) % 7; $("dyFrom").value = kst(Date.parse(t + "T00:00:00+09:00") - dw * 864e5); $("dyTo").value = t; $("dyRange").checked = true; $("dyToW").style.display = ""; }
+    else { $("dyFrom").value = kst(Date.now() + (+q) * 864e5); $("dyRange").checked = false; $("dyToW").style.display = "none"; }
+    $("dyLoad").click();
+  }; });
+  $("dyLoad").onclick = function () {
+    var from = $("dyFrom").value, to = $("dyRange").checked ? $("dyTo").value : from;
+    if (!from || !to || to < from) { $("dyBox").innerHTML = '<p class="er">날짜를 다시 골라 주세요.</p>'; return; }
+    $("dyBox").innerHTML = '<p class="hint">불러오는 중…</p>'; $("dyLoad").disabled = true; $("dyCsv").style.display = "none";
+    post({ action: "t_day_recs", from: from, to: to, cls: $("dyCls").value, kind: $("dyKind").value }).then(function (j) {
+      $("dyLoad").disabled = false;
+      if (!j.ok) { $("dyBox").innerHTML = '<p class="er">' + esc(j.msg || "불러오지 못했어요.") + "</p>"; return; }
+      DY = j; dyRender();
+    });
+  };
+  function dyPct(r) { return r.pct != null ? r.pct : r.total ? r.score / r.total * 100 : null; }
+  function dyRender() {
+    var L = DY.recs || [], from = DY.from, to = DY.to, one = from === to;
+    var head = (one ? mpMd(from) + "(" + MP_WD[mpDow(from)] + ")" : mpMd(from) + " ~ " + mpMd(to));
+    if (!L.length) { $("dyBox").innerHTML = '<p class="hint">' + head + "에 본 시험 결과가 없어요.</p>"; return; }
+    // 날짜 → 시험(시험명·반) 묶음
+    var groups = [], gi = {};
+    L.forEach(function (r) { var k = r.date + "|" + r.title + "|" + r.cls; if (!gi[k]) { gi[k] = { date: r.date, title: r.title, cls: r.cls, kind: r.kind, range: r.range, list: [] }; groups.push(gi[k]); } gi[k].list.push(r); });
+    groups.sort(function (a, b) { return a.date.localeCompare(b.date) || a.cls.localeCompare(b.cls, "ko") || a.title.localeCompare(b.title, "ko", { numeric: true }); });
+    var stus = {}; L.forEach(function (r) { stus[r.sid || r.name] = 1; });
+    var h = '<div class="row" style="margin:10px 0 4px;gap:8px"><b style="font-size:16px">' + head + "</b>" + '<span class="pill">시험 ' + groups.length + "개</span><span class=\"pill\">기록 " + L.length + "개</span><span class=\"pill\">학생 " + Object.keys(stus).length + "명</span>" + (DY.more ? '<span class="er">기록이 많아 일부만 보여요. 날짜를 좁혀 주세요.</span>' : "") + "</div>";
+    var lastD = "";
+    groups.forEach(function (g) {
+      if (!one && g.date !== lastD) { h += '<div style="margin:14px 0 2px;font-weight:800;color:#0A5F61">📅 ' + mpMd(g.date) + "(" + MP_WD[mpDow(g.date)] + ")</div>"; lastD = g.date; }
+      var ps = g.list.map(dyPct).filter(function (x) { return x != null; }), avg = ps.length ? ps.reduce(function (a, b) { return a + b; }, 0) / ps.length : null;
+      g.list.sort(function (a, b) { return (dyPct(b) || -1) - (dyPct(a) || -1) || a.name.localeCompare(b.name, "ko"); });
+      h += '<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff">' +
+        '<div class="row" style="gap:6px;margin:0 0 6px"><b>' + esc(g.title || "(시험명 없음)") + '</b><span class="pill">' + esc(g.kind || "") + '</span><span class="pill go">' + esc(g.cls || "") + "</span><span class=\"hint\" style=\"margin:0\">" + g.list.length + "명" + (avg != null ? " · 평균 <b>" + round1(avg) + "점</b>" : "") + (g.range ? " · " + esc(g.range.slice(0, 60)) : "") + "</span></div>" +
+        '<div class="tw"><table><thead><tr><th>이름</th><th>점수</th><th>환산</th><th>평가</th><th>방식</th><th>코멘트</th></tr></thead><tbody>' +
+        g.list.map(function (r) { var p = dyPct(r);
+          return "<tr><td style=\"white-space:nowrap\"><a href=\"#\" data-dysid=\"" + esc(r.sid) + "\">" + esc(r.name) + "</a>" + (r.status === "휴원" || r.status === "퇴원" ? ' <span class="hint" style="margin:0">(' + esc(r.status) + ")</span>" : "") + "</td><td>" + (r.score != null ? esc(r.score) + (r.total ? " / " + esc(r.total) : "") : "결시") + "</td><td><b" + (p != null && p < 60 ? ' style="color:#C0392B"' : "") + ">" + (p != null ? round1(p) : "-") + "</b></td><td>" + esc(r.grade || "") + "</td><td>" + esc(r.how || "") + '</td><td style="font-size:13px;color:#5F6E7C">' + esc(String(r.comment || "").slice(0, 80)) + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
+    });
+    $("dyBox").innerHTML = h; $("dyCsv").style.display = "";
+  }
+  $("dyBox").addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-dysid]"); if (!a) return; e.preventDefault(); var sid = a.getAttribute("data-dysid"); if (!sid || !window.cmStuRecs) return; if (!STU.students.length) stLoad().then(function () { window.cmStuRecs(sid); }); else window.cmStuRecs(sid); });
+  $("dyCsv").onclick = function () {
+    if (!DY) return; var q = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [["날짜", "반", "시험", "종류", "이름", "점수", "만점", "환산", "평가", "방식", "코멘트"]].concat((DY.recs || []).map(function (r) { var p = dyPct(r); return [r.date, r.cls, r.title, r.kind, r.name, r.score, r.total, p != null ? round1(p) : "", r.grade, r.how, r.comment]; }));
+    var blob = new Blob(["\ufeff" + lines.map(function (l) { return l.map(q).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "시험결과_" + DY.from + (DY.to !== DY.from ? "_" + DY.to : "") + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   };
   // ---------- 🗂 종류별 모아 보기 ----------
   var KT = null;
