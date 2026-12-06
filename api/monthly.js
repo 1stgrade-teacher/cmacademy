@@ -1395,6 +1395,7 @@ module.exports = async function handler(req, res) {
   if (!process.env.NOTION_TOKEN) return send(503, { error: "unset", msg: "아직 준비되지 않았어요. (Vercel에 NOTION_TOKEN 필요)" });
   const b = await readBody(req);
   const act = String(b.action || "");
+  if (act.startsWith("ls_")) return require("./_listening.js").handle(act, b, req, send, { siteOk, readToken, whoTeacher, tBlocked, tFail }); // 🎧 받아쓰기·쉐도잉 앱(/listening/)
   // =================== 📅 신규생 상담 예약 (온라인 평가 끄기·문제은행과 상관없이 작동) ===================
   if (act === "consult_cron") { // GitHub Actions(30분마다): 상담 리마인더
     const sec = String(process.env.HW_CRON_SECRET || "").trim();

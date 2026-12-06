@@ -12,7 +12,18 @@ const SegAudio = new Audio();
 let segWatch = null, mpRaf = 0;
 
 /* ---------- 들어가기 · 나가기 ---------- */
-async function tLoad() { T.sets = await Store.listSets(); T.subs = await Store.listSubmissions(); }
+async function tLoad() {
+  try {
+    T.sets = await Store.listSets({ teacher: true }); T.subs = await Store.listSubmissions();
+    if (!T.classes) T.classes = await Store.classes().catch(() => CONFIG.CLASSES);
+    T.err = '';
+  } catch (e) {
+    if (e.status === 401) { Auth.clearTeacher(); T.err = '선생님 코드가 더 이상 맞지 않아요. 다시 로그인해 주세요.'; }
+    else T.err = e.message || '불러오지 못했어요.';
+    T.sets = T.sets || []; T.subs = T.subs || [];
+  }
+}
+const recCountOf = (s) => (s.recordings ? s.recordings.length : s.recCount || 0);
 async function openTeacher() {
   stopAllAudio();
   state.view = 'teacher'; T.mode = T.mode === 'edit' && T.draft ? 'edit' : 'list';
@@ -41,6 +52,7 @@ function teacherHTML() {
   return `<header class="topbar"><div class="wrap wide topbar-row">
       <div class="brand"><span class="brand-mark">${ICON.key}</span><span class="brand-name">선생님 대시보드</span></div>
       <div class="spacer"></div>
+      ${Store.mode === 'remote' ? `<span class="chip hide-sm">${ICON.user}${esc((T.me && T.me.name) || Auth.teacherName() || '선생님')}</span><button class="btn btn-outline btn-sm hide-sm" data-act="tLogout">로그아웃</button>` : ''}
       <button class="btn btn-outline btn-sm" data-act="tExit">${ICON.chevL} 학생 화면으로</button>
     </div></header>
     <main class="wrap wide tpage">${body}</main>`;
@@ -75,8 +87,9 @@ function tSetsHTML() {
     </article>`;
   }).join('');
   return `<div class="t-head"><div><h1 class="h1">학습 세트</h1><p class="muted">세트를 만들고, 학생에게 보일 반과 공개 여부를 정해요.</p></div>
-    <button class="btn btn-primary btn-lg" data-act="tNew">${ICON.plus} 새 세트 만들기</button></div>
-    ${Store.mode === 'local' ? `<div class="notice">${ICON.info}<div><b>지금은 이 기기에만 저장돼요.</b> 다른 기기의 학생에게도 보이게 하는 건 3단계(서버 연결)에서 이어집니다.</div></div>` : ''}
+    <div class="up-row" style="margin:0">${Store.mode === 'remote' ? `<button class="btn btn-outline" data-act="tCheck">${ICON.info} 연결 점검</button>` : ''}<button class="btn btn-primary btn-lg" data-act="tNew">${ICON.plus} 새 세트 만들기</button></div></div>
+    ${T.err ? `<div class="notice">${ICON.alert}<div><b>${esc(T.err)}</b></div></div>` : ''}
+    ${Store.mode === 'local' ? `<div class="notice">${ICON.info}<div><b>지금은 이 기기에만 저장돼요.</b> ${esc(Store.serverNote || '')}</div></div>` : `<div class="notice" style="background:var(--emerald-50);border-color:var(--emerald-100);color:#0B5F44">${ICON.check}<div><b>서버에 저장돼요.</b> 저장한 세트는 공개한 반의 모든 학생 기기에 보여요.</div></div>`}
     <div class="tset-list">${rows || '<div class="card empty">아직 세트가 없어요. [새 세트 만들기]를 눌러 시작하세요.</div>'}</div>
     ${CONFIG.TEST_MODE && Store.mode === 'local' ? `<div class="page-foot"><button class="btn-text" data-act="tWipe">${ICON.trash} 이 기기의 테스트 기록 전체 삭제</button></div>` : ''}`;
 }
@@ -119,7 +132,7 @@ function tEditorHTML() {
 function tClassChips() {
   const d = T.draft, all = !d.classes || !d.classes.length;
   return `<button class="chip-btn ${all ? 'on' : ''}" data-act="tCls" data-v="">전체 반</button>` +
-    CONFIG.CLASSES.map((c) => `<button class="chip-btn ${!all && d.classes.includes(c) ? 'on' : ''}" data-act="tCls" data-v="${esc(c)}">${esc(c)}</button>`).join('');
+    [...new Set([...(T.classes || CONFIG.CLASSES), ...(d.classes || [])])].map((c) => `<button class="chip-btn ${!all && d.classes.includes(c) ? 'on' : ''}" data-act="tCls" data-v="${esc(c)}">${esc(c)}</button>`).join('');
 }
 function tImportHTML() {
   const list = T.impItems;
@@ -473,7 +486,7 @@ function filterSubs(list, f) {
 const scoreCls = (v) => (v >= 90 ? 'good' : v >= 60 ? 'mid' : 'low');
 function tSubsHTML() {
   const f = T.filter, all = T.subs;
-  const classes = uniq([...CONFIG.CLASSES.filter((c) => all.some((s) => s.student.klass === c)), ...all.map((s) => s.student.klass)]);
+  const classes = uniq([...(T.classes || CONFIG.CLASSES).filter((c) => all.some((s) => s.student.klass === c)), ...all.map((s) => s.student.klass)]);
   const sets = []; all.forEach((s) => { if (!sets.some((x) => x.id === s.setId)) sets.push({ id: s.setId, title: s.setTitle }); });
   const list = filterSubs(all, f);
   const avg = list.length ? Math.round(list.reduce((a, s) => a + (s.avgScore || 0), 0) / list.length) : 0;
@@ -484,7 +497,7 @@ function tSubsHTML() {
       <span class="sub-name">${esc(s.student.name)}</span><span class="badge badge-gray">${esc(s.student.klass)}</span>
       <span class="sub-set">${esc(s.setTitle)}</span>
       <span class="sub-time">${fmtDate(s.submittedAt)}</span>
-      <span class="badge ${recOk ? 'badge-done' : 'badge-req'}">${ICON.mic} 녹음 ${s.recordings.length}개${s.reqTotal ? ` (필수 ${s.reqDone}/${s.reqTotal})` : ''}</span>
+      <span class="badge ${recOk ? 'badge-done' : 'badge-req'}">${ICON.mic} 녹음 ${recCountOf(s)}개${s.reqTotal ? ` (필수 ${s.reqDone}/${s.reqTotal})` : ''}</span>
       ${s.feedback ? `<span class="badge badge-prog">${ICON.chat} 피드백</span>` : ''}
       <span class="sub-score ${scoreCls(s.avgScore)}">${s.avgScore}%</span>
     </button>`;
@@ -500,7 +513,7 @@ function tSubsHTML() {
     <div class="sub-list">${rows || '<div class="card empty">조건에 맞는 제출 기록이 없어요.</div>'}</div>`;
 }
 function tSubDetailHTML() {
-  const s = T.subs.find((x) => x.id === T.subId);
+  const s = T.cur;
   if (!s) return `<button class="btn-text" data-act="tBackSubs">${ICON.chevL} 제출 목록</button><div class="card empty">제출 기록을 찾지 못했어요.</div>`;
   const items = (s.items || []).map((it) => {
     const r = it.result;
@@ -518,7 +531,7 @@ function tSubDetailHTML() {
   return `<button class="btn-text" data-act="tBackSubs">${ICON.chevL} 제출 목록</button>
     <div class="card sd-card sd-head">
       <div><div class="who">${esc(s.student.name)} <span class="badge badge-gray">${esc(s.student.klass)}</span></div><div class="muted">${esc(s.setTitle)} · ${fmtDate(s.submittedAt)}</div></div>
-      <div style="text-align:right"><div class="sub-score ${scoreCls(s.avgScore)}" style="font-size:30px">${s.avgScore}%</div><div class="muted small">받아쓰기 평균 · 녹음 ${s.recordings.length}개</div></div>
+      <div style="text-align:right"><div class="sub-score ${scoreCls(s.avgScore)}" style="font-size:30px">${s.avgScore}%</div><div class="muted small">받아쓰기 평균 · 녹음 ${recCountOf(s)}개</div></div>
     </div>
     <div class="card sd-card"><h2 class="h3">${ICON.chat} 학생에게 한마디</h2>
       <div class="fb-row"><input class="input" id="fbText" maxlength="100" value="${esc(s.feedback || '')}" placeholder="예) 3번 문항 연음 부분을 다시 들어 보세요!"><button class="btn btn-primary" data-act="tFb" data-id="${esc(s.id)}">저장</button></div>
@@ -532,22 +545,60 @@ function recFileName(s, r) {
 }
 async function tDetailAfter() {
   for (const el of $$('[data-rkey]')) { const u = await Store.recordingUrl(el.dataset.rkey); if (u) el.src = u; else el.insertAdjacentHTML('afterend', '<span class="muted small">녹음 파일을 찾지 못했어요</span>'); }
-  for (const a of $$('[data-dl]')) { const u = await Store.recordingUrl(a.dataset.dl); if (u) a.href = u; else a.remove(); }
+  for (const a of $$('[data-dl]')) { const u = await Store.downloadUrl(a.dataset.dl); if (u) a.href = u; else a.remove(); }
 }
 
 /* ---------- 선생님 버튼 동작 ---------- */
 Object.assign(ACTIONS, {
   async teacher() {
+    if (Store.mode === 'remote') {
+      const saved = Auth.code();
+      if (saved) {
+        const done = busy('선생님 코드를 확인하는 중이에요…');
+        try { const me = await Store.teacherHello(saved); done(); T.me = me; T.mode = 'list'; T.tab = 'sets'; state.teacher = true; await openTeacher(); return; }
+        catch (e) { done(); if (e.status === 401) Auth.clearTeacher(); else return toast(esc(e.message || '확인하지 못했어요.')); }
+      }
+    }
+    const remote = Store.mode === 'remote';
     const ok = await showModal({
       title: `${ICON.key} 선생님 관리`,
-      html: '<p class="muted">관리자 비밀번호를 입력하세요.</p><input class="input" id="tPw" type="password" autocomplete="off" placeholder="비밀번호"><p class="err" id="tErr"></p>',
+      html: `<p class="muted">${remote ? 'cmacademy <b>선생님 코드</b>를 입력하세요. (관리 페이지와 같은 코드)' : '관리자 비밀번호를 입력하세요.'}</p><input class="input" id="tPw" type="password" autocomplete="off" placeholder="${remote ? '선생님 코드' : '비밀번호'}"><p class="err" id="tErr"></p>`,
       actions: [{ label: '취소', value: false }, { label: '확인', value: true, kind: 'primary', handler: (m) => {
-        if ($('#tPw', m).value !== CONFIG.TEACHER_PASSWORD) { $('#tErr', m).textContent = '비밀번호가 맞지 않아요.'; $('#tPw', m).select(); return false; }
+        const v = $('#tPw', m).value.trim(), errEl = $('#tErr', m), btn = $('.modal-actions .btn-primary', m);
+        if (!remote) { if (v !== CONFIG.TEACHER_PASSWORD) { errEl.textContent = '비밀번호가 맞지 않아요.'; $('#tPw', m).select(); return false; } return true; }
+        if (!v) { errEl.textContent = '코드를 입력해 주세요.'; return false; }
+        if (btn.dataset.wait) return false;
+        btn.dataset.wait = '1'; btn.textContent = '확인 중…';
+        Store.teacherHello(v).then((me) => { Auth.setTeacher(v, me.name); T.me = me; m._close(true); })
+          .catch((e) => { delete btn.dataset.wait; btn.textContent = '확인'; errEl.textContent = e.message || '선생님 코드가 맞지 않아요.'; $('#tPw', m).select(); });
+        return false;
       } }],
-      onOpen: (m) => { const i = $('#tPw', m); setTimeout(() => i.focus(), 60); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('.modal-actions .btn-primary', m).click(); } }); },
+      onOpen: (m, close) => { m._close = close; const i = $('#tPw', m); setTimeout(() => i.focus(), 60); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('.modal-actions .btn-primary', m).click(); } }); },
     });
-    if (!ok) return;
-    T.mode = 'list'; T.tab = 'sets'; state.teacher = true; await openTeacher();
+    if (ok) await ACTIONS._teacherIn();
+  },
+  async _teacherIn() { T.mode = 'list'; T.tab = 'sets'; state.teacher = true; await openTeacher(); if (T.me) toast(`<b>${esc(T.me.name)}</b> 선생님, 어서 오세요!`); },
+  async tLogout() {
+    if (!(await tConfirmLeave())) return;
+    if (!(await confirmModal('로그아웃할까요?', '이 기기에 저장된 선생님 코드가 지워져요. (관리 페이지에서도 로그아웃돼요)', '로그아웃'))) return;
+    Auth.clearTeacher(); T.dirty = false; T.draft = null; T.mode = 'list'; T.me = null; state.teacher = false; tStopAudio();
+    state.view = state.student ? 'sets' : 'login'; saveSession(); render();
+  },
+  async tCheck() {
+    const done = busy('연결을 점검하는 중이에요…');
+    let j; try { j = await Store.check(); } catch (e) { done(); return toast(esc(e.message || '점검하지 못했어요.')); }
+    const row = (ok, t, d) => `<div class="tip"><b class="t">${ok ? '✅' : '❌'} ${t}</b>${d || ''}</div>`;
+    let html = row(j.ready, 'Vercel 환경변수', Object.entries(j.env || {}).map(([k, v]) => `${v ? '✔' : '✘'} ${k}`).join('<br>'));
+    if (j.ready) html += row(j.bucket, 'R2 버킷 연결', j.bucket ? '버킷을 읽고 쓸 수 있어요.' : esc(j.err || '버킷에 연결하지 못했어요. 버킷 이름과 API 토큰 권한을 확인해 주세요.'));
+    if (j.corsUrl) {
+      done.update('브라우저 업로드(CORS)를 점검하는 중이에요…');
+      let put = false, get = false;
+      try { const r = await fetch(j.corsUrl, { method: 'PUT', body: 'ok ' + new Date().toISOString(), headers: { 'Content-Type': 'text/plain' } }); put = r.ok; } catch (e) { put = false; }
+      try { const r = await fetch(j.corsGet); get = r.ok; } catch (e) { get = false; }
+      html += row(put && get, '브라우저에서 바로 올리기 (CORS)', put && get ? 'MP3와 녹음을 브라우저에서 바로 올릴 수 있어요.' : 'R2 버킷의 <b>Settings → CORS 정책</b>에 이 사이트 주소를 허용해 주세요. (설정 안내문 참고)');
+    }
+    done();
+    showModal({ title: `${ICON.info} 서버 연결 점검`, html });
   },
   async tExit() {
     if (!(await tConfirmLeave())) return;
@@ -686,7 +737,7 @@ Object.assign(ACTIONS, {
   async tBulk(input) {
     const files = [...(input.files || [])]; input.value = ''; if (!files.length) return;
     const d = T.draft, done = busy(`MP3 ${files.length}개를 연결하는 중이에요…`);
-    const linked = [], unknown = [];
+    const linked = [], unknown = []; let failMsg = '';
     try {
       files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
       for (const f of files) {
@@ -694,19 +745,20 @@ Object.assign(ACTIONS, {
         const n = nums ? +nums[nums.length - 1] : NaN;
         if (!(n >= 1 && n <= 60)) { unknown.push(f.name); continue; }
         while (d.items.length < n) d.items.push(newItem());
-        const r = await Store.putAudio(f);
+        done.update(`MP3를 올리는 중이에요… (${linked.length + unknown.length + 1}/${files.length})`);
+        const r = await Store.putAudio(f, d.id);
         d.items[n - 1].audio = { src: 'file', key: r.key, name: r.name };
         linked.push(n);
       }
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); failMsg = e.message || '올리지 못한 파일이 있어요.'; }
     done(); markDirty(); tRenderItems();
-    showModal({ title: `${ICON.check} MP3 연결 결과`, html: `<p><b>${linked.length}개</b> 문항에 연결했어요${linked.length ? ` (문항 ${linked.sort((a, b) => a - b).join(', ')})` : ''}.</p>${unknown.length ? `<p class="small" style="color:var(--coral-600)">번호를 찾지 못한 파일: ${unknown.map(esc).join(', ')}<br>이 파일들은 문항 카드의 [MP3 올리기]로 직접 연결해 주세요.</p>` : ''}` });
+    showModal({ title: `${ICON.check} MP3 연결 결과`, html: `<p><b>${linked.length}개</b> 문항에 연결했어요${linked.length ? ` (문항 ${linked.sort((a, b) => a - b).join(', ')})` : ''}.</p>${unknown.length ? `<p class="small" style="color:var(--coral-600)">번호를 찾지 못한 파일: ${unknown.map(esc).join(', ')}<br>이 파일들은 문항 카드의 [MP3 올리기]로 직접 연결해 주세요.</p>` : ''}${failMsg ? `<p class="small" style="color:var(--coral-600)">${esc(failMsg)}</p>` : ''}` });
   },
   async tMaster(input) {
     const f = input.files && input.files[0]; input.value = ''; if (!f) return;
     const done = busy('1회분 MP3를 저장하는 중이에요…');
     try {
-      const r = await Store.putAudio(f); T.draft.master = { key: r.key, name: r.name, size: r.size };
+      const r = await Store.putAudio(f, T.draft.id, (p) => done.update(`1회분 MP3를 올리는 중이에요… ${Math.round(p * 100)}%`)); T.draft.master = { key: r.key, name: r.name, size: r.size };
       T.masterUrl = await Store.audioUrl(r.key);
       T.draft.items.forEach((it) => { if (!it.audio || it.audio.src === 'tts') it.audio = { src: 'master', start: null, end: null }; });
     } catch (e) { console.error(e); done(); return toast('파일을 저장하지 못했어요.'); }
@@ -715,7 +767,9 @@ Object.assign(ACTIONS, {
   },
   async tItemFile(input) {
     const f = input.files && input.files[0], i = +input.dataset.i; input.value = ''; if (!f) return;
-    const r = await Store.putAudio(f); T.draft.items[i].audio = { src: 'file', key: r.key, name: r.name };
+    const done = busy('MP3를 올리는 중이에요…');
+    let r; try { r = await Store.putAudio(f, T.draft.id, (p) => done.update(`MP3를 올리는 중이에요… ${Math.round(p * 100)}%`)); } catch (e) { done(); return toast(esc(e.message || '올리지 못했어요.')); }
+    done(); T.draft.items[i].audio = { src: 'file', key: r.key, name: r.name };
     tRenderItem(i); markDirty();
   },
   async tSave() {
@@ -746,11 +800,15 @@ Object.assign(ACTIONS, {
     Object.assign(T, { mode: 'list', draft: null, dirty: false });
     render(); toast('이 기기의 테스트 기록을 모두 지웠어요.');
   },
-  tOpenSub(el, id) { T.subId = id; T.mode = 'detail'; tRender(false); },
+  async tOpenSub(el, id) {
+    const done = busy('제출 내용을 불러오는 중이에요…');
+    try { T.cur = await Store.getSubmission(id); } catch (e) { done(); return toast(esc(e.message || '불러오지 못했어요.')); }
+    done(); T.subId = id; T.mode = 'detail'; tRender(false);
+  },
   tBackSubs() { T.mode = 'list'; T.tab = 'subs'; tRender(false); },
   async tFb(el, id) {
     const text = ($('#fbText').value || '').trim().slice(0, 100);
-    try { const s = await Store.setFeedback(id, text); const k = T.subs.findIndex((x) => x.id === id); if (k >= 0) T.subs[k] = Object.assign(T.subs[k], s); }
+    try { const s = await Store.setFeedback(id, text); const f = { feedback: s.feedback, feedbackAt: s.feedbackAt }; Object.assign(T.cur || {}, f); const k = T.subs.findIndex((x) => x.id === id); if (k >= 0) Object.assign(T.subs[k], f); }
     catch (e) { return toast(esc(e.message || '저장하지 못했어요.')); }
     tRender(); toast(text ? '피드백을 저장했어요.' : '피드백을 지웠어요.');
   },

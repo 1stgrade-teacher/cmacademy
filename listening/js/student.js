@@ -13,7 +13,7 @@ RecAudio.addEventListener('ended', () => {
 });
 
 /* ---------- 상태 도우미 ---------- */
-const studentId = (st = state.student) => `${st.klass}|${st.name}`;
+const studentId = (st = state.student) => st.sid || `${st.klass}|${st.name}`; // 서버 연결 후에는 학생 고유 번호(sid)
 const emptyProgress = () => ({ answers: {}, results: {}, recordings: {}, submitted: null, ui: { step: 1, itemIdx: 0 } });
 const loadProgressFor = (setId) => {
   if (state.preview) return emptyProgress();
@@ -31,10 +31,25 @@ function visibleSets() {
   return (state.sets || []).filter((s) => s.published !== false && (!s.classes || !s.classes.length || s.classes.includes(k)));
 }
 async function loadSets() {
-  state.sets = await Store.listSets();
-  state.mySubs = state.student ? await Store.mySubmissions(state.student) : [];
+  try {
+    state.sets = await Store.listSets();
+    state.mySubs = state.student ? await Store.mySubmissions(state.student) : [];
+    state.loadErr = '';
+  } catch (e) {
+    if (isRelogin(e)) { forceRelogin(); throw e; }
+    state.sets = state.sets || []; state.loadErr = e.message || '학습 세트를 불러오지 못했어요.';
+  }
 }
-const feedbackFor = (setId) => { const l = (state.mySubs || []).filter((s) => s.setId === setId && s.feedback); return l.length ? l[0] : null; };
+/* 로그인이 풀렸을 때 */
+function forceRelogin(msg) {
+  stopAllAudio(); if (Store.mode === 'remote') Auth.clearStudent();
+  Object.assign(state, { view: 'login', student: null, setId: null, set: null, progress: null });
+  state.rl = null; saveSession(); render();
+  toast(msg || '로그인 시간이 끝났어요. 다시 로그인해 주세요.', 3200);
+}
+const feedbackFor = (setId) => { const l = (state.mySubs || []).filter((s) => s.setId === setId && s.feedback).sort((a, b) => b.submittedAt - a.submittedAt); return l.length ? l[0] : null; };
+const serverSubFor = (setId) => (state.mySubs || []).filter((s) => s.setId === setId).sort((a, b) => b.submittedAt - a.submittedAt)[0] || null;
+function submittedFromServer(s) { return { at: s.submittedAt, no: s.id, avg: s.avgScore, recCount: s.recCount != null ? s.recCount : (s.recordings || []).length, reqDone: s.reqDone, reqTotal: s.reqTotal }; }
 
 function calcStats(set, P) {
   const items = set.items, req = items.filter((i) => i.shadowing);
@@ -49,7 +64,51 @@ const stats = () => calcStats(state.set, state.progress);
 function guardRec() { if (state.recordingId) { toast('녹음 중이에요. 먼저 <b>녹음 정지</b>를 눌러 주세요.'); return true; } return false; }
 
 /* ---------- 로그인 ---------- */
+function loginTop() {
+  return `<header class="topbar"><div class="wrap topbar-row">
+    <div class="brand"><span class="brand-mark">${ICON.headphones}</span><span class="brand-name">${esc(CONFIG.APP_NAME)}</span></div>
+    <div class="spacer"></div>
+    <button class="btn btn-outline btn-sm" data-act="teacher">${ICON.key}<span>선생님 관리</span></button>
+  </div></header>`;
+}
+const inappNote = () => (IS_INAPP ? `<div class="notice">${ICON.info}<div><b>앱 안의 브라우저로 열려 있어요.</b><br>녹음이 잘 안 될 수 있어요. 크롬이나 사파리로 열어 주세요.
+      ${IS_KAKAO ? '<br><button class="btn btn-sm btn-outline" data-act="openExternal">다른 브라우저로 열기</button>' : ''}</div></div>` : '');
+/* 서버 연결 후: cmacademy 학생 명단으로 로그인 (반 → 이름 → 본인번호) */
+async function rlLoadClasses() {
+  const rl = state.rl; rl.loading = true; rl.err = ''; render();
+  try { rl.classes = await Store.classes(); } catch (e) { rl.err = e.message || '반 목록을 불러오지 못했어요.'; }
+  rl.loading = false; if (state.view === 'login' && state.rl === rl) render();
+}
+function remoteLoginHTML() {
+  const rl = state.rl || (state.rl = { step: 'cls' });
+  if (!rl.classes && !rl.loading && !rl.err) setTimeout(rlLoadClasses, 0);
+  const head = (n, t) => `<div class="field-label"><span class="n">${n}</span>${t}</div>`;
+  let body;
+  if (rl.loading) body = '<div class="center" style="padding:30px 0"><div class="spinner"></div><p class="muted">불러오는 중이에요…</p></div>';
+  else if (rl.err) body = `<p class="err">${esc(rl.err)}</p><button class="btn btn-primary btn-block" data-act="rlRetry">다시 시도</button>`;
+  else if (rl.step === 'cls') body = head(1, '먼저, 내 반을 골라요') + `<div class="class-grid">${(rl.classes || []).map((c, i) => `<button class="class-btn" data-act="rlCls" data-v="${i}">${esc(c)}</button>`).join('')}</div>`;
+  else if (rl.step === 'name') {
+    const st = rl.students || [];
+    body = head(2, `${esc(rl.cls)} · 내 이름을 눌러요`) + (st.length > 14 ? '<input class="input" id="rlFilter" placeholder="이름 찾기" autocomplete="off" style="margin-bottom:12px">' : '') +
+      (st.length ? `<div class="class-grid" id="rlNames">${st.map((x, i) => `<button class="class-btn" data-act="rlName" data-v="${i}">${esc(x.name)}</button>`).join('')}</div>` : '<p class="muted">이 반 명단이 비어 있어요. 선생님께 이름을 등록해 달라고 말씀드려 주세요.</p>') +
+      `<button class="btn btn-outline btn-block mt16" data-act="rlBack" data-v="cls">${ICON.chevL} 반 다시 고르기</button>`;
+  } else {
+    const first = !rl.stu.hasPin;
+    body = head(3, `${esc(rl.stu.name)} ${first ? '학생, 처음이에요!' : '학생이 맞나요?'}`) +
+      `<p class="hint" style="margin:0 0 12px">${first ? '나만 아는 <b>숫자 4자리</b>를 정해요. 다음부터 이 번호로 들어와요. (생일·전화번호처럼 친구가 아는 번호는 피해요)' : '내가 정한 숫자 4자리 번호를 넣어요. (강의 학습 인증 때 쓰는 번호와 같아요)'}</p>
+      <input class="input pin-input" id="rlPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
+      ${first ? '<input class="input pin-input mt12" id="rlPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="한 번 더" autocomplete="off">' : ''}
+      <p class="err" id="loginErr"></p>
+      <button class="btn btn-primary btn-lg btn-block" data-act="rlLogin" id="rlGo">${first ? '번호 정하고 시작하기' : '학습 시작하기'} ${ICON.chevR}</button>
+      <button class="btn btn-outline btn-block mt12" data-act="rlBack" data-v="name">${ICON.chevL} 이름 다시 고르기</button>
+      <p class="hint center">번호를 잊으면 선생님께 말씀드리면 다시 정할 수 있어요.</p>`;
+  }
+  return `${loginTop()}<main class="wrap login">
+    <section class="hero"><div class="hero-icon">${ICON.headphones}</div><h1>오늘도 귀를 열어 볼까요?</h1><p>${esc(CONFIG.APP_SUB)}</p></section>
+    ${inappNote()}<div class="card">${body}</div></main>`;
+}
 function loginHTML() {
+  if (Store.mode === 'remote') return remoteLoginHTML();
   return `
   <header class="topbar"><div class="wrap topbar-row">
     <div class="brand"><span class="brand-mark">${ICON.headphones}</span><span class="brand-name">${esc(CONFIG.APP_NAME)}</span></div>
@@ -77,7 +136,7 @@ function loginHTML() {
       <p class="err" id="loginErr"></p>
       <button class="btn btn-primary btn-lg btn-block" data-act="enter">학습 시작하기 ${ICON.chevR}</button>
     </div>
-    <p class="login-foot">${Store.mode === 'local' ? '테스트 버전 · 기록은 이 기기에만 저장돼요' : ''}</p>
+    <p class="login-foot">${esc(Store.serverNote || '테스트 버전 · 기록은 이 기기에만 저장돼요')}</p>
   </main>`;
 }
 
@@ -87,7 +146,9 @@ function setsHTML() {
   const list = visibleSets();
   const cards = list.map((s) => {
     const P = LS.get(KEY.progress(studentId(), s.id));
-    const prog = P ? Object.assign(emptyProgress(), P) : null;
+    let prog = P ? Object.assign(emptyProgress(), P) : null;
+    const srv = serverSubFor(s.id);
+    if (srv && !(prog && prog.submitted)) prog = Object.assign(prog || emptyProgress(), { submitted: submittedFromServer(srv) }); // 다른 기기에서 낸 과제도 '제출 완료'로
     const c = prog ? calcStats(s, prog) : null;
     const started = prog && (c.checked || c.recAll || prog.submitted);
     const fb = feedbackFor(s.id);
@@ -120,6 +181,7 @@ function setsHTML() {
   </div></header>
   <main class="wrap page">
     <div class="greet"><h1>${esc(st.name)} 학생, 반가워요!</h1><p>오늘 공부할 학습 세트를 골라 주세요.</p></div>
+    ${state.loadErr ? `<div class="notice">${ICON.alert}<div><b>${esc(state.loadErr)}</b><br><button class="btn btn-sm btn-outline" data-act="reloadSets">다시 불러오기</button></div></div>` : ''}
     <div class="set-list">${cards || `<div class="card empty">${ICON.book}<p>아직 ${esc(st.klass)}에 공개된 학습 세트가 없어요.<br>선생님이 세트를 올리면 여기에 나타나요.</p></div>`}</div>
     <div class="page-foot"><button class="btn-text" data-act="teacher">${ICON.key} 선생님 관리</button></div>
   </main>`;
@@ -453,6 +515,8 @@ async function openSet(idOrSet) {
   stopAllAudio();
   const set = await prepareSet(raw);
   state.setId = set.id; state.set = set; state.progress = loadProgressFor(set.id); state.showKor = {};
+  const srv = !state.preview && serverSubFor(set.id);
+  if (srv && !state.progress.submitted) { state.progress.submitted = submittedFromServer(srv); saveProgress(); }
   const c = stats(), P = state.progress;
   let step = P.submitted ? 3 : (P.ui.step || 1);
   if (step >= 2 && !c.s1) step = 1;
@@ -489,10 +553,42 @@ Object.assign(ACTIONS, {
     const ok = await confirmModal('학습을 마칠까요?', '지금까지 한 내용은 자동으로 저장되어 있어요. 다음에 같은 이름과 PIN으로 들어오면 이어서 할 수 있어요.', '나가기');
     if (!ok) return;
     flushSave(); stopAllAudio();
-    Object.assign(state, { view: 'login', student: null, setId: null, set: null, progress: null });
+    if (Store.mode === 'remote') Auth.clearStudent();
+    Object.assign(state, { view: 'login', student: null, setId: null, set: null, progress: null, rl: null });
     saveSession(); render();
   },
   openSet(el, id) { openSet(id); },
+  async reloadSets() { await loadSets().catch(() => {}); render(); },
+  /* 서버 로그인 단계 */
+  rlRetry() { state.rl = { step: 'cls' }; render(); },
+  async rlCls(el) {
+    const rl = state.rl; rl.cls = rl.classes[+el.dataset.v]; rl.loading = true; render();
+    try { rl.students = await Store.roster(rl.cls); rl.step = 'name'; } catch (e) { rl.err = e.message || '명단을 불러오지 못했어요.'; }
+    rl.loading = false; render();
+  },
+  rlName(el) { const rl = state.rl; rl.stu = rl.students[+el.dataset.v]; rl.step = 'pin'; render(); setTimeout(() => { const p = $('#rlPin'); if (p) p.focus(); }, 60); },
+  rlBack(el) { state.rl.step = el.dataset.v; render(); },
+  async rlLogin() {
+    const rl = state.rl, err = (m) => { const e = $('#loginErr'); if (e) e.textContent = m; };
+    const pin = ($('#rlPin') || {}).value || '', first = !rl.stu.hasPin;
+    if (!/^\d{4}$/.test(pin)) return err('숫자 4자리를 넣어 주세요.');
+    if (first && pin !== (($('#rlPin2') || {}).value || '')) return err('두 번호가 달라요. 다시 확인해 주세요.');
+    const go = $('#rlGo'); if (go) { go.disabled = true; go.textContent = '확인 중…'; }
+    try {
+      const j = await Store.login(rl.stu.id, pin, first);
+      const sid = sidOf(j.token);
+      Auth.setStudent({ token: j.token, name: j.name, cls: j.cls, sid });
+      state.student = { klass: j.cls, name: j.name, sid }; state.rl = null;
+      await loadSets().catch(() => {});
+      state.view = 'sets'; saveSession(); render();
+      toast(`<b>${esc(j.name)}</b> 학생, 어서 와요!`);
+    } catch (e) {
+      if (e.data && e.data.needSet) { rl.stu.hasPin = false; render(); return; }
+      if (go) { go.disabled = false; go.innerHTML = `${first ? '번호 정하고 시작하기' : '학습 시작하기'} ${ICON.chevR}`; }
+      $('#rlPin').value = ''; if ($('#rlPin2')) $('#rlPin2').value = '';
+      err(e.message || '로그인하지 못했어요.');
+    }
+  },
   async resetSet(el, id) {
     const ok = await confirmModal('처음부터 다시 할까요?', '이 세트의 받아쓰기 답, 채점 결과, 녹음이 모두 지워져요. (테스트용 기능)', '지우기', 'danger');
     if (!ok) return;
@@ -504,7 +600,8 @@ Object.assign(ACTIONS, {
     flushSave(); stopAllAudio();
     if (state.preview) { endPreview(); return; }
     state.view = 'sets'; state.setId = null; state.set = null; state.progress = null;
-    await loadSets(); saveSession(); render();
+    try { await loadSets(); } catch (e) { return; } // 로그인이 풀렸으면 로그인 화면으로 이미 이동함
+    saveSession(); render();
   },
   goStep(el) {
     const n = +el.dataset.v; if (n === state.step) return; if (guardRec()) return;
@@ -636,11 +733,17 @@ Object.assign(ACTIONS, {
     const done = busy('과제를 제출하는 중이에요…');
     try {
       const payload = buildSubmission();
-      await Store.submit(payload, (m) => done.update(m));
-      state.progress.submitted = { at: payload.submittedAt, no: payload.no, avg: payload.avgScore, recCount: payload.recordings.length, reqDone: payload.reqDone, reqTotal: payload.reqTotal };
+      const r = await Store.submit(payload, (m) => done.update(m)) || {};
+      state.progress.submitted = {
+        at: r.submittedAt || payload.submittedAt, no: r.no || payload.no, avg: r.avgScore != null ? r.avgScore : payload.avgScore,
+        recCount: r.recCount != null ? r.recCount : payload.recordings.length, reqDone: r.reqDone != null ? r.reqDone : payload.reqDone, reqTotal: r.reqTotal != null ? r.reqTotal : payload.reqTotal,
+      };
       state.progress.ui.step = 3; saveProgress();
+      if (Store.mode === 'remote') state.mySubs = await Store.mySubmissions().catch(() => state.mySubs);
     } catch (e) {
-      console.error(e); done(); toast('제출하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); return;
+      console.error(e); done();
+      if (isRelogin(e)) { forceRelogin('로그인 시간이 끝났어요. 다시 로그인한 뒤 제출해 주세요. (푼 내용은 그대로 남아 있어요)'); return; }
+      toast(esc(e.message || '제출하지 못했어요.') + '<br>잠시 뒤 다시 제출해 주세요.', 4000); return;
     }
     done(); state.step = 3; refreshChrome(); renderStepBody(); window.scrollTo(0, 0);
   },

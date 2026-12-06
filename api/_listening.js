@@ -1,0 +1,332 @@
+// api/_listening.js — 🎧 받아쓰기·쉐도잉 앱(/listening/) 서버
+// ------------------------------------------------------------------
+// monthly.js 가 action 이름이 ls_ 로 시작하는 요청만 여기로 넘겨요. (학생 로그인·선생님 코드 확인은 monthly.js 것을 그대로 씀)
+// 저장소: Cloudflare R2 (S3 API) — Vercel 환경변수 4개가 필요해요.
+//   R2_ACCOUNT_ID         Cloudflare 계정 ID
+//   R2_ACCESS_KEY_ID      R2 API 토큰의 Access Key ID   (권한: Object Read & Write, 이 버킷만)
+//   R2_SECRET_ACCESS_KEY  R2 API 토큰의 Secret Access Key
+//   LISTEN_BUCKET         받아쓰기 앱 전용 버킷 이름 (공개하지 않는 비공개 버킷)
+// 큰 파일(선생님 MP3 · 학생 녹음)은 브라우저가 R2로 바로 올리고(서명된 임시 주소), 서버는 목록 · 채점 · 기록만 다뤄요.
+// R2 안의 자리
+//   data/sets.json                { sets: [...], hidden: [숨긴 샘플 id] }
+//   audio/<세트id>/<무작위>.mp3     선생님 MP3
+//   rec/<YYYYMM>/<제출id>/<문항id>.webm   학생 녹음
+//   subs/<YYYYMM>/<제출id>.json    제출 1건 전체 (받아쓰기 채점 결과 · 녹음 목록 · 피드백)
+//   data/subs-<YYYYMM>.json       그 달 제출 목록(요약)
+// ------------------------------------------------------------------
+"use strict";
+const crypto = require("crypto");
+
+/* ---------- R2 (S3 서명) ---------- */
+const E = () => ({ acct: (process.env.R2_ACCOUNT_ID || "").trim(), id: (process.env.R2_ACCESS_KEY_ID || "").trim(), secret: (process.env.R2_SECRET_ACCESS_KEY || "").trim(), bucket: (process.env.LISTEN_BUCKET || "").trim() });
+const ready = () => { const e = E(); return !!(e.acct && e.id && e.secret && e.bucket); };
+const enc = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
+const hm = (k, s) => crypto.createHmac("sha256", k).update(s).digest();
+const TEST_EP = (process.env.LISTEN_R2_ENDPOINT || "").trim(); // (시험용) 다른 S3 호환 서버 주소. 실제 운영에서는 비워 둠
+const host = (e) => (TEST_EP ? new URL(TEST_EP).host : e.acct + ".r2.cloudflarestorage.com");
+const origin = (e) => (TEST_EP ? new URL(TEST_EP).origin : "https://" + host(e));
+const pathOf = (e, key) => "/" + e.bucket + (key ? "/" + key.split("/").map(enc).join("/") : "");
+const qstr = (q) => Object.keys(q).sort().map((k) => enc(k) + "=" + enc(q[k])).join("&");
+function stamp(floorHour) {
+  const d = new Date(); if (floorHour) d.setUTCMinutes(0, 0, 0); // 한 시간 동안 같은 주소 → 브라우저가 MP3를 다시 받지 않아요
+  const a = d.toISOString().replace(/[:-]|\.\d{3}/g, ""); return { amz: a, day: a.slice(0, 8) };
+}
+const sigKey = (e, day) => hm(hm(hm(hm("AWS4" + e.secret, day), "auto"), "s3"), "aws4_request");
+async function r2(method, key, opt = {}) {
+  const e = E(), { amz, day } = stamp(), h0 = host(e), path = pathOf(e, key), query = opt.query || {};
+  const body = opt.body == null ? "" : opt.body, ph = sha(body);
+  const hd = { host: h0, "x-amz-content-sha256": ph, "x-amz-date": amz };
+  Object.keys(opt.headers || {}).forEach((k) => { hd[k.toLowerCase()] = String(opt.headers[k]); });
+  const names = Object.keys(hd).sort(), scope = day + "/auto/s3/aws4_request";
+  const creq = [method, path, qstr(query), names.map((k) => k + ":" + hd[k].trim() + "\n").join(""), names.join(";"), ph].join("\n");
+  const sig = crypto.createHmac("sha256", sigKey(e, day)).update(["AWS4-HMAC-SHA256", amz, scope, sha(creq)].join("\n")).digest("hex");
+  hd.authorization = "AWS4-HMAC-SHA256 Credential=" + e.id + "/" + scope + ", SignedHeaders=" + names.join(";") + ", Signature=" + sig;
+  delete hd.host;
+  const qs = qstr(query);
+  return fetch(origin(e) + path + (qs ? "?" + qs : ""), { method, headers: hd, body: method === "PUT" || method === "POST" ? body : undefined });
+}
+function presign(method, key, secs, extra, floorHour) {
+  const e = E(), { amz, day } = stamp(floorHour), h0 = host(e), path = pathOf(e, key), scope = day + "/auto/s3/aws4_request";
+  const q = Object.assign({ "X-Amz-Algorithm": "AWS4-HMAC-SHA256", "X-Amz-Credential": e.id + "/" + scope, "X-Amz-Date": amz, "X-Amz-Expires": String(secs), "X-Amz-SignedHeaders": "host" }, extra || {});
+  const qs = qstr(q);
+  const creq = [method, path, qs, "host:" + h0 + "\n", "host", "UNSIGNED-PAYLOAD"].join("\n");
+  const sig = crypto.createHmac("sha256", sigKey(e, day)).update(["AWS4-HMAC-SHA256", amz, scope, sha(creq)].join("\n")).digest("hex");
+  return origin(e) + path + "?" + qs + "&X-Amz-Signature=" + sig;
+}
+const getUrl = (key) => presign("GET", key, 7200, null, true); // 1~2시간 쓰는 재생 주소
+const dlUrl = (key, name) => presign("GET", key, 3600, { "response-content-disposition": "attachment; filename*=UTF-8''" + enc(name) });
+const putUrl = (key, secs) => presign("PUT", key, secs || 1800);
+const xmlUn = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+async function getJSON(key) {
+  const r = await r2("GET", key);
+  if (r.status === 404) return { data: null, etag: null };
+  if (!r.ok) throw new Error("R2 GET " + key + " → " + r.status + " " + (await r.text()).slice(0, 200));
+  return { data: await r.json(), etag: r.headers.get("etag") };
+}
+async function putJSON(key, data, cond) {
+  const headers = { "content-type": "application/json; charset=utf-8" };
+  if (cond && cond.ifMatch) headers["if-match"] = cond.ifMatch;
+  if (cond && cond.ifNoneMatch) headers["if-none-match"] = "*";
+  const r = await r2("PUT", key, { body: Buffer.from(JSON.stringify(data), "utf8"), headers });
+  if (r.status === 412) return false;
+  if (!r.ok) throw new Error("R2 PUT " + key + " → " + r.status + " " + (await r.text()).slice(0, 200));
+  return true;
+}
+// 여러 사람이 동시에 고쳐도 덮어쓰지 않게: 읽은 판(ETag)이 그대로일 때만 저장, 아니면 다시 읽고 다시
+async function update(key, def, fn) {
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await getJSON(key);
+    const cur = data || def();
+    if (fn(cur) === false) return cur;
+    if (await putJSON(key, cur, etag ? { ifMatch: etag } : { ifNoneMatch: true })) return cur;
+    await new Promise((r) => setTimeout(r, 150 + Math.random() * 350));
+  }
+  throw new Error("busy " + key);
+}
+async function list(prefix) {
+  const keys = []; let token = "";
+  for (let i = 0; i < 30; i++) {
+    const q = { "list-type": "2", prefix }; if (token) q["continuation-token"] = token;
+    const r = await r2("GET", "", { query: q });
+    if (!r.ok) throw new Error("R2 LIST " + prefix + " → " + r.status + " " + (await r.text()).slice(0, 200));
+    const x = await r.text();
+    for (const m of x.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push(xmlUn(m[1]));
+    const t = x.match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/); if (!t) break; token = xmlUn(t[1]);
+  }
+  return keys;
+}
+async function head(key) { const r = await r2("HEAD", key); return r.ok; }
+async function del(key) { const r = await r2("DELETE", key); return r.ok || r.status === 404; }
+
+/* ---------- 채점 (학생 화면과 같은 규칙 — 서버에서 다시 채점해서 점수를 믿을 수 있게) ---------- */
+const SPK_RE = /^\s*([A-Z][A-Za-z.]{0,11}|[가-힣]{1,4})\s*:\s*/;
+const G = {
+  clean: (t) => String(t || "").replace(/[‘’‚‛′ʼ`´]/g, "'").replace(/[“”„″]/g, '"').replace(/[–—…\/]/g, " ").replace(/\s+/g, " ").trim(),
+  norm: (w) => w.toLowerCase().replace(/[.,?!;:"()\[\]{}<>~*]/g, "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""),
+  tokens(t) { t = this.clean(t); return t ? t.split(" ").map((w) => ({ raw: w, n: this.norm(w) })).filter((x) => x.n) : []; },
+  lineTokens(text) {
+    const out = [];
+    String(text || "").split(/\r?\n/).forEach((line) => {
+      let label = null; const m = line.match(SPK_RE); if (m) { label = m[1]; line = line.slice(m[0].length); }
+      this.tokens(line).forEach((t, k) => { if (k === 0) { if (out.length) t.br = true; if (label) t.label = label; } out.push(t); });
+    });
+    return out;
+  },
+  align(ans, stu) {
+    const n = ans.length, m = stu.length, dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = 0; i <= n; i++) dp[i][0] = i; for (let j = 0; j <= m; j++) dp[0][j] = j;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) dp[i][j] = Math.min(dp[i - 1][j - 1] + (ans[i - 1].n === stu[j - 1].n ? 0 : 1), dp[i - 1][j] + 1, dp[i][j - 1] + 1);
+    const ops = []; let i = n, j = m; const A = (x, o) => { if (x.br) o.br = true; if (x.label) o.label = x.label; return o; };
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && ans[i - 1].n === stu[j - 1].n && dp[i][j] === dp[i - 1][j - 1]) { ops.push(A(ans[i - 1], { t: "ok", a: ans[i - 1].raw })); i--; j--; }
+      else if (i > 0 && j > 0 && dp[i][j] === dp[i - 1][j - 1] + 1) { ops.push(A(ans[i - 1], { t: "sub", a: ans[i - 1].raw, s: stu[j - 1].raw })); i--; j--; }
+      else if (i > 0 && dp[i][j] === dp[i - 1][j] + 1) { ops.push(A(ans[i - 1], { t: "miss", a: ans[i - 1].raw })); i--; }
+      else { ops.push({ t: "extra", s: stu[j - 1].raw }); j--; }
+    }
+    ops.reverse(); return { ops, errors: ops.filter((o) => o.t !== "ok").length, total: n };
+  },
+  score: (t, e) => (t ? Math.max(0, Math.round((100 * (t - e)) / t)) : 0),
+  plain: (s) => String(s || "").replace(/\[([^\]]+)\]/g, "$1"),
+  parseBlanks(s) { const out = []; const re = /\[([^\]]+)\]/g; let m; while ((m = re.exec(s))) out.push(m[1].trim()); return out; },
+  full(script, text) { const r = this.align(this.lineTokens(this.plain(script)), this.lineTokens(text)); return Object.assign(r, { score: this.score(r.total, r.errors), text: String(text || "") }); },
+  blanks(script, inputs) {
+    let total = 0, errors = 0;
+    const blanks = this.parseBlanks(script).map((v, i) => { const r = this.align(this.tokens(v), this.tokens((inputs || [])[i] || "")); total += r.total; errors += r.errors; return r; });
+    return { blanks, total, errors, score: this.score(total, errors), inputs: (inputs || []).map((x) => String(x || "")) };
+  },
+};
+const typeOf = (it) => (it.type === "blank" && /\[[^\]]+\]/.test(it.script) ? "blank" : "full");
+const scriptLines = (s) => G.plain(s).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+const shadowText = (it) => { const ls = scriptLines(it.script); return it.shadowLine >= 0 && ls[it.shadowLine] ? ls[it.shadowLine] : G.plain(it.script).trim(); };
+
+/* ---------- 도우미 ---------- */
+const arr = (v) => (Array.isArray(v) ? v : []);
+const txt = (s, n) => { s = s == null ? "" : String(s).replace(/\r/g, "").replace(/[ \t]+/g, " "); return s.length > n ? s.slice(0, n) : s; };
+const one = (s, n) => txt(s, n).replace(/\s+/g, " ").trim();
+const num = (v) => (typeof v === "number" && isFinite(v) && v >= 0 && v < 36000 ? Math.round(v * 10) / 10 : null);
+const rnd = (n) => crypto.randomBytes(16).toString("hex").slice(0, n || 10);
+const AUDIO_KEY = /^audio\/set-[a-z0-9-]{4,60}\/[a-z0-9]{8,40}\.(mp3|m4a|wav|ogg|aac|webm|mp4)$/i;
+const extOf = (name, mime) => {
+  const m = String(name || "").toLowerCase().match(/\.(mp3|m4a|wav|ogg|aac|webm|mp4)$/); if (m) return m[1];
+  mime = String(mime || ""); return /mpeg|mp3/.test(mime) ? "mp3" : /mp4|aac|m4a/.test(mime) ? "m4a" : /ogg/.test(mime) ? "ogg" : /wav/.test(mime) ? "wav" : "webm";
+};
+function kst() { const d = new Date(Date.now() + 9 * 3600e3); return { ym: d.toISOString().slice(0, 7).replace("-", ""), stamp: d.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-") }; }
+const subIdOk = (id) => /^\d{8}-\d{4}-[A-Z0-9]{6}$/.test(String(id || ""));
+const SETS = "data/sets.json", newSets = () => ({ sets: [], hidden: [] });
+const audioKeys = (s) => { const k = []; if (s.master && s.master.key) k.push(s.master.key); arr(s.items).forEach((it) => { if (it.audio && it.audio.key) k.push(it.audio.key); }); return k; };
+function withUrls(s) { const urls = {}; audioKeys(s).forEach((k) => { urls[k] = getUrl(k); }); return Object.assign({}, s, { urls }); }
+function cleanSet(x, old, me) {
+  const id = /^set-[a-z0-9-]{4,60}$/i.test(x.id || "") ? x.id : "set-" + rnd(12);
+  const s = {
+    id, title: one(x.title, 80) || "(제목 없음)", description: one(x.description, 120),
+    classes: [...new Set(arr(x.classes).map((c) => one(c, 40)).filter(Boolean))].slice(0, 40), published: x.published !== false,
+    master: x.master && AUDIO_KEY.test(x.master.key || "") ? { key: x.master.key, name: one(x.master.name, 120), size: Number(x.master.size) || 0 } : null,
+    createdAt: (old && old.createdAt) || Date.now(), updatedAt: Date.now(), updatedBy: me.name,
+    items: arr(x.items).slice(0, 80).map((it, i) => {
+      const a = it.audio || {}, src = ["file", "master"].includes(a.src) ? a.src : "tts";
+      const audio = { src };
+      if (src === "file") { if (AUDIO_KEY.test(a.key || "")) Object.assign(audio, { key: a.key, name: one(a.name, 120) }); else audio.src = "tts"; }
+      if (src === "master") Object.assign(audio, { start: num(a.start), end: num(a.end) });
+      const o = { id: /^[a-z0-9]{1,40}$/i.test(it.id || "") ? it.id : rnd(10), no: i + 1, type: it.type === "blank" ? "blank" : "full", script: txt(it.script, 5000).trim(), korean: txt(it.korean, 4000).trim(), shadowing: !!it.shadowing, audio, shadowLine: Number.isInteger(it.shadowLine) && it.shadowLine >= 0 ? it.shadowLine : -1 };
+      if (o.shadowLine >= 0) { o.shadowStart = num(it.shadowStart); o.shadowEnd = num(it.shadowEnd); }
+      return o;
+    }).filter((it) => it.script),
+  };
+  return s;
+}
+// 세트를 지우거나 MP3를 바꿨을 때, 다른 세트(복사본)가 쓰지 않는 파일만 지워요
+async function dropAudio(keys, remaining) {
+  const used = new Set(); remaining.forEach((s) => audioKeys(s).forEach((k) => used.add(k)));
+  for (const k of keys) if (!used.has(k) && AUDIO_KEY.test(k)) await del(k).catch(() => {});
+}
+async function monthIndexes(months) {
+  let keys = (await list("data/subs-")).filter((k) => /^data\/subs-\d{6}\.json$/.test(k)).sort().reverse();
+  if (months > 0) keys = keys.slice(0, months);
+  const all = await Promise.all(keys.map((k) => getJSON(k).then((r) => (r.data && r.data.list) || [])));
+  return [].concat(...all).sort((a, b) => b.submittedAt - a.submittedAt);
+}
+
+/* ---------- 학생 ---------- */
+async function studentAct(act, b, who) {
+  if (act === "ls_sets") {
+    const D = (await getJSON(SETS)).data || newSets();
+    const sets = D.sets.filter((s) => s.published !== false && (!arr(s.classes).length || s.classes.includes(who.cls))).map(withUrls);
+    return [200, { ok: true, sets, hidden: D.hidden || [] }];
+  }
+  if (act === "ls_my") {
+    const l = (await monthIndexes(6)).filter((s) => s.student && s.student.sid === who.sid);
+    return [200, { ok: true, list: l }];
+  }
+  if (act === "ls_up") { // 녹음 올릴 임시 주소
+    const items = arr(b.items).slice(0, 80), { ym, stamp } = kst();
+    const id = stamp + "-" + rnd(6).toUpperCase();
+    const ups = items.filter((x) => /^[a-z0-9]{1,40}$/i.test(x.itemId || "")).map((x) => {
+      const key = "rec/" + ym + "/" + id + "/" + x.itemId + "." + extOf("", x.mime);
+      return { itemId: x.itemId, key, url: putUrl(key, 1800) };
+    });
+    return [200, { ok: true, subId: id, ups }];
+  }
+  if (act === "ls_submit") {
+    const id = String(b.subId || ""); if (!subIdOk(id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요. 다시 제출해 주세요." }];
+    const setId = one(b.setId, 80);
+    let set = null;
+    if (/^sample-/.test(setId) && b.sample && Array.isArray(b.sample.items)) set = { id: setId, title: one(b.sample.title, 80), items: b.sample.items.slice(0, 80).map((it) => ({ id: one(it.id, 40), type: it.type, script: txt(it.script, 5000), shadowing: !!it.shadowing, shadowLine: it.shadowLine })) };
+    else { const D = (await getJSON(SETS)).data || newSets(); set = D.sets.find((s) => s.id === setId); }
+    if (!set) return [404, { ok: false, msg: "학습 세트를 찾지 못했어요. 선생님께 알려 주세요." }];
+    const ans = new Map(arr(b.answers).map((a) => [a.itemId, a]));
+    const items = set.items.map((it, i) => {
+      const a = ans.get(it.id) || {}, type = typeOf(it);
+      const result = type === "full" ? G.full(it.script, txt(a.text, 6000)) : G.blanks(it.script, arr(a.inputs).slice(0, 60).map((x) => txt(x, 200)));
+      result.at = Number(a.at) || Date.now();
+      return { itemId: it.id, no: i + 1, type, script: it.script, answer: G.plain(it.script), result };
+    });
+    const prefix = "rec/" , okKey = new RegExp("^rec/\\d{6}/" + id + "/[a-z0-9]{1,40}\\.(webm|m4a|ogg|wav|mp3|mp4)$", "i");
+    const byId = new Map(set.items.map((it, i) => [it.id, { it, i }]));
+    const recs = [];
+    for (const r of arr(b.recordings).slice(0, 80)) {
+      const x = byId.get(r.itemId); if (!x || !okKey.test(r.key || "") || !r.key.startsWith(prefix)) continue;
+      if (!(await head(r.key))) return [409, { ok: false, msg: "녹음이 아직 다 올라가지 않았어요. 다시 제출해 주세요." }];
+      recs.push({ itemId: x.it.id, no: x.i + 1, required: !!x.it.shadowing, key: r.key, text: shadowText(x.it), duration: num(r.duration) || 0, mime: one(r.mime, 40), size: Number(r.size) || 0 });
+    }
+    const req = set.items.filter((it) => it.shadowing), reqDone = req.filter((it) => recs.some((r) => r.itemId === it.id)).length;
+    const avg = items.length ? Math.round(items.reduce((s, x) => s + x.result.score, 0) / items.length) : 0;
+    const now = Date.now(), ym = id.slice(0, 6);
+    const sub = { id, no: id, student: { klass: who.cls, name: who.name, sid: who.sid }, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, reqTotal: req.length, reqDone, items, recordings: recs };
+    if (!(await putJSON("subs/" + ym + "/" + id + ".json", sub, { ifNoneMatch: true }))) return [409, { ok: false, msg: "이미 제출된 과제예요." }];
+    const sum = { id, student: sub.student, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, reqTotal: req.length, reqDone, recCount: recs.length };
+    await update("data/subs-" + ym + ".json", () => ({ list: [] }), (d) => { d.list = arr(d.list).filter((x) => x.id !== id); d.list.push(sum); });
+    return [200, { ok: true, id, avgScore: avg, submittedAt: now, recCount: recs.length, reqDone, reqTotal: req.length }];
+  }
+  return [400, { ok: false, msg: "알 수 없는 요청이에요." }];
+}
+
+/* ---------- 선생님 ---------- */
+async function teacherAct(act, b, me) {
+  if (act === "ls_t_check") {
+    const e = E(), out = { ok: true, env: { R2_ACCOUNT_ID: !!e.acct, R2_ACCESS_KEY_ID: !!e.id, R2_SECRET_ACCESS_KEY: !!e.secret, LISTEN_BUCKET: !!e.bucket } };
+    if (!ready()) return [200, Object.assign(out, { ready: false })];
+    try { await list("data/"); out.bucket = true; } catch (err) { out.bucket = false; out.err = String(err.message || err).slice(0, 300); }
+    if (out.bucket) { out.corsUrl = putUrl("test/cors-check.txt", 600); out.corsGet = getUrl("test/cors-check.txt"); }
+    return [200, Object.assign(out, { ready: true })];
+  }
+  if (!ready()) return [503, { ok: false, error: "unset", msg: "Cloudflare R2 연결 설정(Vercel 환경변수)이 아직 없어요." }];
+  if (act === "ls_t_sets") { const D = (await getJSON(SETS)).data || newSets(); return [200, { ok: true, sets: D.sets.map(withUrls), hidden: D.hidden || [] }]; }
+  if (act === "ls_t_save") {
+    let saved = null, dropped = [];
+    const D = await update(SETS, newSets, (d) => {
+      const i = d.sets.findIndex((s) => s.id === (b.set || {}).id), old = i >= 0 ? d.sets[i] : null;
+      saved = cleanSet(b.set || {}, old, me);
+      if (old) { const keep = new Set(audioKeys(saved)); dropped = audioKeys(old).filter((k) => !keep.has(k)); d.sets[i] = saved; } else d.sets.unshift(saved);
+    });
+    if (dropped.length) await dropAudio(dropped, D.sets);
+    return [200, { ok: true, set: withUrls(saved) }];
+  }
+  if (act === "ls_t_del") {
+    let gone = null;
+    const D = await update(SETS, newSets, (d) => { const i = d.sets.findIndex((s) => s.id === b.id); if (i < 0) return false; gone = d.sets.splice(i, 1)[0]; });
+    if (gone) await dropAudio(audioKeys(gone), D.sets);
+    return [200, { ok: true }];
+  }
+  if (act === "ls_t_pub") {
+    await update(SETS, newSets, (d) => {
+      if (b.sample) { d.hidden = arr(d.hidden).filter((x) => x !== b.id); if (!b.on) d.hidden.push(one(b.id, 60)); return; }
+      const s = d.sets.find((x) => x.id === b.id); if (!s) return false; s.published = !!b.on;
+    });
+    return [200, { ok: true }];
+  }
+  if (act === "ls_t_audio") { // 선생님 MP3 올릴 임시 주소
+    const setId = /^set-[a-z0-9-]{4,60}$/i.test(b.setId || "") ? b.setId : null; if (!setId) return [400, { ok: false, msg: "세트 정보가 올바르지 않아요." }];
+    if (Number(b.size) > 150 * 1024 * 1024) return [400, { ok: false, msg: "파일이 너무 커요. (150MB까지)" }];
+    const key = "audio/" + setId + "/" + rnd(16) + "." + extOf(b.name, b.mime);
+    return [200, { ok: true, key, url: putUrl(key, 3600), get: getUrl(key) }];
+  }
+  if (act === "ls_t_subs") { const l = await monthIndexes(b.all ? 0 : Math.max(1, Math.min(24, Number(b.months) || 6))); return [200, { ok: true, list: l }]; }
+  if (act === "ls_t_sub") {
+    if (!subIdOk(b.id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요." }];
+    const s = (await getJSON("subs/" + b.id.slice(0, 6) + "/" + b.id + ".json")).data;
+    if (!s) return [404, { ok: false, msg: "제출 기록을 찾지 못했어요." }];
+    const urls = {}, dls = {};
+    arr(s.recordings).forEach((r) => {
+      const ext = (r.key.match(/\.([a-z0-9]+)$/i) || [])[1] || "webm";
+      urls[r.key] = getUrl(r.key);
+      dls[r.key] = dlUrl(r.key, (s.student.klass + "_" + s.student.name + "_" + s.setTitle + "_문항" + r.no + "." + ext).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "_"));
+    });
+    return [200, { ok: true, sub: s, urls, dls }];
+  }
+  if (act === "ls_t_fb") {
+    if (!subIdOk(b.id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요." }];
+    const text = one(b.text, 100), at = Date.now(), ym = b.id.slice(0, 6);
+    let found = false;
+    await update("subs/" + ym + "/" + b.id + ".json", () => null, (s) => { if (!s) return false; found = true; s.feedback = text; s.feedbackAt = at; s.feedbackBy = me.name; });
+    if (!found) return [404, { ok: false, msg: "제출 기록을 찾지 못했어요." }];
+    await update("data/subs-" + ym + ".json", () => ({ list: [] }), (d) => { const x = arr(d.list).find((y) => y.id === b.id); if (!x) return false; x.feedback = text; x.feedbackAt = at; });
+    return [200, { ok: true, feedback: text, feedbackAt: at }];
+  }
+  return [400, { ok: false, msg: "알 수 없는 요청이에요." }];
+}
+
+/* ---------- 입구 ---------- */
+// H: monthly.js 의 도구들 { siteOk, readToken, whoTeacher, tBlocked, tFail }
+async function handle(act, b, req, send, H) {
+  try {
+    if (act === "ls_ping") return send(200, { ok: true, ready: ready() });
+    if (act.startsWith("ls_t_")) {
+      const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0]).trim() || "x";
+      if (H.tBlocked(ip)) return send(429, { ok: false, error: "limit", msg: "코드를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." });
+      const me = await H.whoTeacher(b.code);
+      if (me && me.down) return send(503, { ok: false, error: "down", msg: "선생님 확인이 잠깐 안 됐어요. 잠시 뒤 다시 시도해 주세요." });
+      if (!me) { H.tFail(ip); return send(401, { ok: false, error: "code", msg: "선생님 코드가 맞지 않아요." }); }
+      const [code, body] = await teacherAct(act, b, me); return send(code, body);
+    }
+    if (!H.siteOk(req)) return send(401, { ok: false, error: "site", msg: "입장 코드가 필요해요. 페이지를 새로고침해 주세요." });
+    const who = H.readToken(b.token);
+    if (!who || !who.sid) return send(401, { ok: false, error: "login", relogin: true, msg: "로그인 시간이 끝났어요. 다시 로그인해 주세요." });
+    if (!ready()) return send(503, { ok: false, error: "unset", msg: "아직 준비되지 않았어요. 선생님께 알려 주세요." });
+    const [code, body] = await studentAct(act, b, who); return send(code, body);
+  } catch (e) {
+    console.error("[listening]", e);
+    return send(502, { ok: false, error: "r2", msg: "저장소에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.", debug: String((e && e.message) || e).slice(0, 300) });
+  }
+}
+module.exports = { handle, _test: { G, presign, cleanSet, kst } };

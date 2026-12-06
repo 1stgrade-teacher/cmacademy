@@ -35,8 +35,9 @@ function onAction(e) {
 }
 function onInput(e) {
   const t = e.target;
-  if (t.id === 'inPin') t.value = t.value.replace(/\D/g, '').slice(0, 4);
-  if ((t.id === 'inPin' || t.id === 'inName') && $('#loginErr')) $('#loginErr').textContent = '';
+  if (t.id === 'inPin' || t.id === 'rlPin' || t.id === 'rlPin2') t.value = t.value.replace(/\D/g, '').slice(0, 4);
+  if (t.id === 'rlFilter') { const v = t.value.trim(); $$('#rlNames .class-btn').forEach((b) => { b.style.display = !v || b.textContent.includes(v) ? '' : 'none'; }); return; }
+  if (['inPin', 'inName', 'rlPin', 'rlPin2'].includes(t.id) && $('#loginErr')) $('#loginErr').textContent = '';
   if (state.view === 'teacher') {
     if (t.id === 'impText') { T.impText = t.value; return; }
     if (t.id === 'mpRange') { const du = MasterAudio.duration; if (isFinite(du) && du) MasterAudio.currentTime = (t.value / 1000) * du; return; }
@@ -65,6 +66,7 @@ function onKeydown(e) {
   else if (t.matches('input.blank-input')) { e.preventDefault(); const ins = $$('input.blank-input'); const i = ins.indexOf(t); if (i < ins.length - 1) ins[i + 1].focus(); else t.blur(); }
   else if (t.id === 'inName') { e.preventDefault(); $('#inPin').focus(); }
   else if (t.id === 'inPin') { e.preventDefault(); ACTIONS.enter(); }
+  else if (t.id === 'rlPin' || t.id === 'rlPin2') { e.preventDefault(); if (t.id === 'rlPin' && $('#rlPin2')) $('#rlPin2').focus(); else ACTIONS.rlLogin(); }
   else if (t.dataset && t.dataset.time) { e.preventDefault(); t.blur(); }
   else if (t.id === 'fbText') { e.preventDefault(); const b = $('[data-act="tFb"]'); if (b) b.click(); }
 }
@@ -81,12 +83,25 @@ async function boot() {
   window.addEventListener('pagehide', () => { flushSave(); if ('speechSynthesis' in window) speechSynthesis.cancel(); });
   window.addEventListener('beforeunload', (e) => { flushSave(); if (state.recordingId || (state.view === 'teacher' && T.dirty)) { e.preventDefault(); e.returnValue = ''; } });
 
+  /* 공용 태블릿: 15분 동안 손대지 않으면 자동 로그아웃 (서버 연결 때만) */
+  let last = Date.now();
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { last = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    if (Store.mode !== 'remote' || !state.student || state.preview || state.recordingId || state.view === 'login' || state.view === 'teacher') return;
+    if (Date.now() - last > 15 * 60 * 1000) { flushSave(); last = Date.now(); forceRelogin('15분 동안 사용하지 않아서 자동으로 로그아웃했어요.'); }
+  }, 30000);
   if (Store.init) { try { await Store.init(); } catch (e) { console.warn(e); } }
-  const sess = SS.get(KEY.session);
-  if (sess && sess.student && sess.student.name) state.student = sess.student;
-  if (sess && sess.teacher) { state.teacher = true; await openTeacher(); return; }
+  const sess = SS.get(KEY.session) || {};
+  if (Store.mode === 'remote') {
+    const a = Auth.student(); // cmacademy 강의 페이지에서 이미 로그인했으면 그대로 이어서
+    if (a && a.token) state.student = { klass: a.cls, name: a.name, sid: a.sid };
+    if (sess.teacher && Auth.code()) { state.teacher = true; await openTeacher(); return; }
+  } else {
+    if (sess.student && sess.student.name) state.student = sess.student;
+    if (sess.teacher) { state.teacher = true; await openTeacher(); return; }
+  }
   if (state.student) {
-    await loadSets();
+    try { await loadSets(); } catch (e) { return; }
     if (sess.setId && getSet(sess.setId)) { await openSet(sess.setId); return; }
     state.view = 'sets';
   }
