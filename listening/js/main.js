@@ -78,6 +78,13 @@ async function openDeepSub(id) {
   if (state.view === 'teacher') { T.tab = 'subs'; await ACTIONS.tOpenSub(null, id); } else render();
   return true;
 }
+/* 선생님 바로가기: /listening/#teacher (또는 /listening/teacher) — 관리 페이지에 로그인해 둔 기기면 바로 선생님 관리 */
+async function openDeepTeacher() {
+  if (state.view === 'teacher') return true;
+  await ACTIONS.teacher();
+  if (state.view !== 'teacher') render();
+  return true;
+}
 async function boot() {
   Player.init();
   Player.on(updateAudioUI);
@@ -98,12 +105,13 @@ async function boot() {
     if (Date.now() - last > 15 * 60 * 1000) { flushSave(); last = Date.now(); forceRelogin('15분 동안 사용하지 않아서 자동으로 로그아웃했어요.'); }
   }, 30000);
   /* 바로가기 주소: /listening/?set=…&hw=… (📸 과제 페이지에서) · /listening/#sub=… (관리 페이지 과제 현황에서 녹음 보기) */
-  const qs = new URLSearchParams(location.search), deepSub = (/^#sub=([0-9A-Za-z-]{6,40})$/.exec(location.hash || '') || [])[1] || '';
+  const qs = new URLSearchParams(location.search), deepTeacher = location.hash === '#teacher', deepSub = (/^#sub=([0-9A-Za-z-]{6,40})$/.exec(location.hash || '') || [])[1] || '';
   if (qs.get('set') && qs.get('hw')) HWC.set({ set: qs.get('set').slice(0, 80), hw: qs.get('hw').slice(0, 60) });
-  if (location.search || deepSub) try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+  if (location.search || deepSub || deepTeacher) try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
   if (Store.init) { try { await Store.init(); } catch (e) { console.warn(e); } }
-  window.addEventListener('hashchange', () => { const id = (/^#sub=([0-9A-Za-z-]{6,40})$/.exec(location.hash || '') || [])[1]; if (id && !state.recordingId) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } openDeepSub(id); } });
+  window.addEventListener('hashchange', () => { if (location.hash === '#teacher' && !state.recordingId) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } openDeepTeacher(); return; } const id = (/^#sub=([0-9A-Za-z-]{6,40})$/.exec(location.hash || '') || [])[1]; if (id && !state.recordingId) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } openDeepSub(id); } });
   if (deepSub && (await openDeepSub(deepSub))) return;
+  if (deepTeacher && (await openDeepTeacher())) return;
   const sess = SS.get(KEY.session) || {};
   if (Store.mode === 'remote') {
     const a = Auth.student(); // cmacademy 강의 페이지에서 이미 로그인했으면 그대로 이어서
