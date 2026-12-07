@@ -1,5 +1,5 @@
 {
- "built": "2026-12-04T04:52:20.592Z",
+ "built": "2026-12-07T01:59:59.179Z",
  "books": [
   {
    "id": "b8c9cb758",
@@ -991,18 +991,354 @@
    "grade": "중등",
    "name": "천일문 그래머 2권",
    "path": "문법/chunilmun-grammar-lv2",
-   "n": 60,
+   "n": 128,
    "chapters": [
     {
      "key": "_",
      "name": "단원",
      "units": [
       {
-       "id": "ue2f0b025",
-       "name": "중3 비상 8과 문법2 with분사구문",
-       "n": 2,
+       "id": "u6a114c03",
+       "name": "Chapter 04 수동태 대표 예문 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2,
+       "sec": 538
+      },
+      {
+       "id": "u16698dc1",
+       "name": "Chapter 04 Chapter Test — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 991
+      },
+      {
+       "id": "u4725d51e",
+       "name": "Chapter 04 Unit 1 문법 POINT 1~3 — to부정사의 부사적 용법",
+       "n": 3,
+       "lv": 2,
+       "sec": 455
+      },
+      {
+       "id": "u0147f227",
+       "name": "Chapter 04 Unit 1 check up (POINT 1~3) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 503
+      },
+      {
+       "id": "ucd376c61",
+       "name": "Chapter 04 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 884
+      },
+      {
+       "id": "u12659843",
+       "name": "Chapter 04 Unit 2 문법 POINT 4~7 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2,
+       "sec": 563
+      },
+      {
+       "id": "u0396ef6c",
+       "name": "Chapter 04 Unit 2 check up (POINT 4~6) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 558
+      },
+      {
+       "id": "ub2ccb823",
+       "name": "Chapter 04 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 737
+      },
+      {
+       "id": "u7993e1e9",
+       "name": "Chapter 05 Chapter Test — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": -1687
+      },
+      {
+       "id": "u43df0c7a",
+       "name": "Chapter 05 to부정사 대표 예문 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 674
+      },
+      {
+       "id": "u7e2b5336",
+       "name": "Chapter 05 Unit 1 문법 POINT 1~4 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 1.5,
+       "sec": 630
+      },
+      {
+       "id": "u36bad561",
+       "name": "Chapter 05 Unit 1 check up (POINT 1~4) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1147
+      },
+      {
+       "id": "u334046bc",
+       "name": "Chapter 05 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 911
+      },
+      {
+       "id": "u193b2de0",
+       "name": "Chapter 05 Unit 2 문법 POINT 5~6 — to부정사의 부사적 용법",
+       "n": 4,
        "lv": 2.5,
-       "sec": -617
+       "sec": 471
+      },
+      {
+       "id": "u47a96357",
+       "name": "Chapter 05 Unit 2 check up (POINT 5~6) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 901
+      },
+      {
+       "id": "u22046cae",
+       "name": "Chapter 05 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1039
+      },
+      {
+       "id": "u5a477d53",
+       "name": "Chapter 05 Unit 3 문법 POINT 7~9 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2,
+       "sec": 514
+      },
+      {
+       "id": "u592212f8",
+       "name": "Chapter 05 Unit 3 check up (POINT 7~9) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1014
+      },
+      {
+       "id": "ud6c253cb",
+       "name": "Chapter 05 Unit 3 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 846
+      },
+      {
+       "id": "u737f2a5a",
+       "name": "Chapter 05 Unit 4 문법 POINT 10~12 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2.5,
+       "sec": 579
+      },
+      {
+       "id": "u90ea622f",
+       "name": "Chapter 05 Unit 4 check up (POINT 10~12) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 730
+      },
+      {
+       "id": "u56146894",
+       "name": "Chapter 05 Unit 4 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 849
+      },
+      {
+       "id": "u4a1bca67",
+       "name": "Chapter 06 동명사 대표 예문",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 528
+      },
+      {
+       "id": "u8478c813",
+       "name": "Chapter 06 Chapter Test — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1087
+      },
+      {
+       "id": "u2dee1f4a",
+       "name": "Chapter 06 Unit 1 문법 POINT 1~5",
+       "n": 4,
+       "lv": 2,
+       "sec": 559
+      },
+      {
+       "id": "u4dc03a7a",
+       "name": "Chapter 06 Unit 1 check up (POINT 1~5) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1005
+      },
+      {
+       "id": "u981cf4a4",
+       "name": "Chapter 06 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 841
+      },
+      {
+       "id": "u668b7bff",
+       "name": "Chapter 06 Unit 2 문법 POINT 6~8",
+       "n": 4,
+       "lv": 2,
+       "sec": 613
+      },
+      {
+       "id": "u36ee782e",
+       "name": "Chapter 06 Unit 2 check up (POINT 6~8) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 758
+      },
+      {
+       "id": "u2ce27db9",
+       "name": "Chapter 06 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 775
+      },
+      {
+       "id": "ue3fb8b9b",
+       "name": "Chapter 07 분사 대표 예문",
+       "n": 3,
+       "lv": 1.7,
+       "sec": 636
+      },
+      {
+       "id": "u18eabdfe",
+       "name": "Chapter 07 Chapter Test — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1033
+      },
+      {
+       "id": "u796bf9e9",
+       "name": "Chapter 07 Unit 1 문법 POINT 1~3",
+       "n": 4,
+       "lv": 2,
+       "sec": 504
+      },
+      {
+       "id": "u241ef9f9",
+       "name": "Chapter 07 Unit 1 check up (POINT 1~3) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1096
+      },
+      {
+       "id": "u5a35767d",
+       "name": "Chapter 07 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 789
+      },
+      {
+       "id": "u1068846d",
+       "name": "Chapter 07 Unit 2 문법 POINT 4~5",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 595
+      },
+      {
+       "id": "u386bc412",
+       "name": "Chapter 07 Unit 2 check up (POINT 4~5) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 700
+      },
+      {
+       "id": "ub8c431da",
+       "name": "Chapter 07 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 739
+      },
+      {
+       "id": "u916b2021",
+       "name": "Chapter 08 대명사 대표 예문",
+       "n": 4,
+       "lv": 2,
+       "sec": 570
+      },
+      {
+       "id": "ubbaadbea",
+       "name": "Chapter 08 Chapter Test — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 1012
+      },
+      {
+       "id": "u9e93a525",
+       "name": "Chapter 08 Unit 1 문법 POINT 1~3",
+       "n": 4,
+       "lv": 1.3,
+       "sec": 559
+      },
+      {
+       "id": "ufc7bb28d",
+       "name": "Chapter 08 Unit 1 check up (POINT 1~3) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 380
+      },
+      {
+       "id": "ud87dc29c",
+       "name": "Chapter 08 Unit 1 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 767
+      },
+      {
+       "id": "u463e55bd",
+       "name": "Chapter 08 Unit 2 문법 POINT 4~5",
+       "n": 4,
+       "lv": 2,
+       "sec": 464
+      },
+      {
+       "id": "u196d6f63",
+       "name": "Chapter 08 Unit 2 check up (POINT 5) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 216
+      },
+      {
+       "id": "u95ffe58d",
+       "name": "Chapter 08 Unit 2 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 801
+      },
+      {
+       "id": "ud6a281be",
+       "name": "Chapter 08 Unit 3 문법 POINT 6~9",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 541
+      },
+      {
+       "id": "u1dae946e",
+       "name": "Chapter 08 Unit 3 check up (POINT 6~9) — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 774
+      },
+      {
+       "id": "ue5b5fbfe",
+       "name": "Chapter 08 Unit 3 Unit Exercise — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 903
       }
      ]
     },
@@ -9159,6 +9495,340 @@
    ]
   },
   {
+   "id": "bb6b04d24",
+   "area": "독해",
+   "grade": "중등",
+   "name": "리딩그라피 Level 4",
+   "path": "독해/readinggraphy-lv4",
+   "n": 0,
+   "chapters": [
+    {
+     "key": "unit01",
+     "name": "UNIT 01",
+     "units": [
+      {
+       "id": "uf23b9644",
+       "name": "01 이젠 벌도 예방접종이 필요한 시대! · Animals",
+       "n": 0,
+       "lv": null,
+       "sec": 1031
+      },
+      {
+       "id": "ufbfaac0b",
+       "name": "02 태어나 처음으로 본 단풍 · Places",
+       "n": 0,
+       "lv": null,
+       "sec": 1174
+      },
+      {
+       "id": "u4a8ac571",
+       "name": "03 풍선 개는 모두를 행복하게 해 · People",
+       "n": 0,
+       "lv": null,
+       "sec": 1091
+      }
+     ]
+    },
+    {
+     "key": "unit02",
+     "name": "UNIT 02",
+     "units": [
+      {
+       "id": "u5c330c9d",
+       "name": "04 호주 ‘쓰레기통 닭’의 색다른 모습! · Fun Facts",
+       "n": 0,
+       "lv": null,
+       "sec": 1158
+      },
+      {
+       "id": "ud4234301",
+       "name": "05 중세 유럽 여성들의 외출 시 필수품 · Fashion",
+       "n": 0,
+       "lv": null,
+       "sec": 1035
+      },
+      {
+       "id": "u5c306869",
+       "name": "06 모네는 어디서 영감을 얻었을까? · Art",
+       "n": 0,
+       "lv": null,
+       "sec": 1086
+      }
+     ]
+    },
+    {
+     "key": "unit03",
+     "name": "UNIT 03",
+     "units": [
+      {
+       "id": "u24589db5",
+       "name": "07 나이가 들수록 좋아지는 이것 · Life",
+       "n": 0,
+       "lv": null,
+       "sec": 1091
+      },
+      {
+       "id": "ue47a8eed",
+       "name": "08 우주여행 하다 암 걸릴라! · Body & Health",
+       "n": 0,
+       "lv": null,
+       "sec": 1197
+      },
+      {
+       "id": "u2d87292c",
+       "name": "09 행운을 가져다주는 쿠키 · Origins",
+       "n": 0,
+       "lv": null,
+       "sec": 1237
+      }
+     ]
+    },
+    {
+     "key": "unit04",
+     "name": "UNIT 04",
+     "units": [
+      {
+       "id": "ubbb6cc45",
+       "name": "10 거대한 바위 아래의 집 · Places",
+       "n": 0,
+       "lv": null,
+       "sec": 1084
+      },
+      {
+       "id": "u0df5145b",
+       "name": "11 밤이면 찾아오는 악몽 속 존재들 · Myth",
+       "n": 0,
+       "lv": null,
+       "sec": 1085
+      },
+      {
+       "id": "ue41431ec",
+       "name": "12 몸속을 누비는 배터리 · Science",
+       "n": 0,
+       "lv": null,
+       "sec": 1164
+      }
+     ]
+    },
+    {
+     "key": "unit05",
+     "name": "UNIT 05",
+     "units": [
+      {
+       "id": "u9a085033",
+       "name": "13 실수해도 낙담하지 말아요 · Psychology",
+       "n": 0,
+       "lv": null,
+       "sec": 1091
+      },
+      {
+       "id": "u1338b32e",
+       "name": "14 긴장될 땐 요구르트를 마셔봐! · Body & Health",
+       "n": 0,
+       "lv": null,
+       "sec": 1022
+      },
+      {
+       "id": "u0f927ecd",
+       "name": "15 보이는 게 다가 아니야 · Plants",
+       "n": 0,
+       "lv": null,
+       "sec": 1171
+      }
+     ]
+    },
+    {
+     "key": "unit06",
+     "name": "UNIT 06",
+     "units": [
+      {
+       "id": "u2473ea13",
+       "name": "16 도시들은 왜 슬로건을 만들까? · Society",
+       "n": 0,
+       "lv": null,
+       "sec": 1180
+      },
+      {
+       "id": "u418cbb82",
+       "name": "17 거리를 행진하는 쌍둥이들 · Culture",
+       "n": 0,
+       "lv": null,
+       "sec": 1033
+      },
+      {
+       "id": "u58072abe",
+       "name": "18 조금은 특별한 악어 미라 · History",
+       "n": 0,
+       "lv": null,
+       "sec": 1166
+      }
+     ]
+    },
+    {
+     "key": "unit07",
+     "name": "UNIT 07",
+     "units": [
+      {
+       "id": "uf265a832",
+       "name": "19 바다 생물의 미래가 보여요 · Environment",
+       "n": 0,
+       "lv": null,
+       "sec": 1109
+      },
+      {
+       "id": "ue28cb600",
+       "name": "20 귀여운 외모에 그렇지 못한 독성 · Animals",
+       "n": 0,
+       "lv": null,
+       "sec": 1125
+      },
+      {
+       "id": "u924dcc8c",
+       "name": "21 사막 도시의 친환경 에어컨 · Inventions",
+       "n": 0,
+       "lv": null,
+       "sec": 1070
+      }
+     ]
+    },
+    {
+     "key": "unit08",
+     "name": "UNIT 08",
+     "units": [
+      {
+       "id": "u0d21db90",
+       "name": "22 뜨끈한 컴퓨터가 이것도 데워요 · Society",
+       "n": 0,
+       "lv": null,
+       "sec": 1104
+      },
+      {
+       "id": "u50e32bfb",
+       "name": "23 달에서의 임무를 위해 이것이 필수! · Universe",
+       "n": 0,
+       "lv": null,
+       "sec": 1027
+      },
+      {
+       "id": "u382f2ff7",
+       "name": "24 현재의 나 vs. 미래의 나 · Psychology",
+       "n": 0,
+       "lv": null,
+       "sec": 1126
+      }
+     ]
+    },
+    {
+     "key": "unit09",
+     "name": "UNIT 09",
+     "units": [
+      {
+       "id": "u31a3000b",
+       "name": "25 우주를 떠다니는 마시멜로? · Universe",
+       "n": 0,
+       "lv": null,
+       "sec": 1044
+      },
+      {
+       "id": "ud9502d73",
+       "name": "26 농작물에도 시간이 필요해 · Nature",
+       "n": 0,
+       "lv": null,
+       "sec": 1023
+      },
+      {
+       "id": "u217c9858",
+       "name": "27 대변의 새로운 발견 · Body & Health",
+       "n": 0,
+       "lv": null,
+       "sec": 1029
+      }
+     ]
+    },
+    {
+     "key": "unit10",
+     "name": "UNIT 10",
+     "units": [
+      {
+       "id": "u58dc69d1",
+       "name": "28 지구와 하나가 되어가는 플라스틱 · Environment",
+       "n": 0,
+       "lv": null,
+       "sec": 1016
+      },
+      {
+       "id": "u4d2893d3",
+       "name": "29 화성의 소리는 지구와 달라요 · Universe",
+       "n": 0,
+       "lv": null,
+       "sec": 1122
+      },
+      {
+       "id": "uce7e5128",
+       "name": "30 한 세탁부의 따뜻한 마음 · People",
+       "n": 0,
+       "lv": null,
+       "sec": 1036
+      }
+     ]
+    },
+    {
+     "key": "unit11",
+     "name": "UNIT 11",
+     "units": [
+      {
+       "id": "uf302945a",
+       "name": "31 감자는 먹기만 하는 게 아니에요 · Science",
+       "n": 0,
+       "lv": null,
+       "sec": 1155
+      },
+      {
+       "id": "u23ff6811",
+       "name": "32 호주의 지폐에 무슨 일이? · Culture",
+       "n": 0,
+       "lv": null,
+       "sec": 1078
+      },
+      {
+       "id": "ud2b5b33a",
+       "name": "33 현재 오존층의 상태는요? · Environment",
+       "n": 0,
+       "lv": null,
+       "sec": 1179
+      }
+     ]
+    },
+    {
+     "key": "unit12",
+     "name": "UNIT 12",
+     "units": [
+      {
+       "id": "u443635b0",
+       "name": "34 우주에는 블랙홀, 바다에는 블루 홀 · Nature",
+       "n": 0,
+       "lv": null,
+       "sec": 1149
+      },
+      {
+       "id": "ud94b551b",
+       "name": "35 땅을 파지 않아도 유적지가 보인다고요? · Technology",
+       "n": 0,
+       "lv": null,
+       "sec": 1112
+      },
+      {
+       "id": "u85233125",
+       "name": "36 우리 몸속의 좀비? · Life",
+       "n": 0,
+       "lv": null,
+       "sec": 1073
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "bdc5bd2bd",
    "area": "독해",
    "grade": "중등",
@@ -11912,7 +12582,7 @@
    "grade": "중1",
    "name": "중1 시사김 교과서",
    "path": "교과서/중1/시사김",
-   "n": 22,
+   "n": 29,
    "chapters": [
     {
      "key": "7과",
@@ -11952,6 +12622,33 @@
        "n": 5,
        "lv": 1.4,
        "sec": 628
+      }
+     ]
+    },
+    {
+     "key": "8과",
+     "name": "Lesson 8",
+     "units": [
+      {
+       "id": "ue36d9441",
+       "name": "문법 · 중1 시사(김) 8과 문법1 수여동사 — 수여동사",
+       "n": 3,
+       "lv": 1.7,
+       "sec": 522
+      },
+      {
+       "id": "ubf3854a3",
+       "name": "문법 · 중1 시사(김) 8과 문법2 to부정사의 부사적 용법 — to부정사의 부사적 용법",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 436
+      },
+      {
+       "id": "uf42396e0",
+       "name": "본문 · 중1 시사(김) 8과 본문 전체",
+       "n": 0,
+       "lv": null,
+       "sec": 1502
       }
      ]
     }
