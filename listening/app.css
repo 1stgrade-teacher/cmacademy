@@ -430,3 +430,15 @@ a.btn{text-decoration:none}
 .h3 svg{width:20px;height:20px;flex:none}
 .empty svg{width:40px;height:40px;margin:0 auto 8px;color:var(--muted);display:block}
 .badge svg{flex:none}
+
+/* 📸 과제 페이지에서 들어왔을 때 */
+a.btn{text-decoration:none}
+.hw-banner{display:flex;gap:10px;align-items:center;background:#FFF8EC;border:1px solid #F3D9A8;border-radius:16px;padding:10px 14px;margin:0 0 12px;color:#6B4600;font-size:14px;line-height:1.5}
+.hw-banner>svg{width:20px;height:20px;flex:none;color:#C27C00}
+.hw-banner>div{flex:1}
+.hw-rec{display:flex;gap:10px;align-items:flex-start;background:var(--blue-50);border:1px solid var(--blue-100);border-radius:16px;padding:12px 14px;margin-top:12px;color:var(--navy);font-weight:600;text-align:left}
+.hw-rec svg{width:20px;height:20px;flex:none;margin-top:2px}
+.hw-rec small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.hw-rec.ok{background:#E8F7F0;border-color:#BFE6D3;color:#0F5E3C}.hw-rec.ok svg{color:#10B981}
+.hw-rec.warn{background:#FFF1EE;border-color:#F8C9BE;color:#9A3412}
+@media (max-width:560px){.hw-banner{flex-wrap:wrap}}

@@ -71,6 +71,13 @@ function onKeydown(e) {
   else if (t.id === 'fbText') { e.preventDefault(); const b = $('[data-act="tFb"]'); if (b) b.click(); }
 }
 
+/* 관리 페이지 과제 현황의 「▶ 녹음·답 보기」: 선생님 코드로 들어가 그 제출을 바로 열기 */
+async function openDeepSub(id) {
+  if (!(Store.mode === 'remote' || Store.serverAuth)) return false;
+  if (state.view !== 'teacher') await ACTIONS.teacher();
+  if (state.view === 'teacher') { T.tab = 'subs'; await ACTIONS.tOpenSub(null, id); } else render();
+  return true;
+}
 async function boot() {
   Player.init();
   Player.on(updateAudioUI);
@@ -90,7 +97,13 @@ async function boot() {
     if (Store.mode !== 'remote' || !state.student || state.preview || state.recordingId || state.view === 'login' || state.view === 'teacher') return;
     if (Date.now() - last > 15 * 60 * 1000) { flushSave(); last = Date.now(); forceRelogin('15분 동안 사용하지 않아서 자동으로 로그아웃했어요.'); }
   }, 30000);
+  /* 바로가기 주소: /listening/?set=…&hw=… (📸 과제 페이지에서) · /listening/#sub=… (관리 페이지 과제 현황에서 녹음 보기) */
+  const qs = new URLSearchParams(location.search), deepSub = (/^#sub=([0-9A-Za-z-]{6,40})$/.exec(location.hash || '') || [])[1] || '';
+  if (qs.get('set') && qs.get('hw')) HWC.set({ set: qs.get('set').slice(0, 80), hw: qs.get('hw').slice(0, 60) });
+  if (location.search || deepSub) try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
   if (Store.init) { try { await Store.init(); } catch (e) { console.warn(e); } }
+  window.addEventListener('hashchange', () => { const id = (/^#sub=([0-9A-Za-z-]{6,40})$/.exec(location.hash || '') || [])[1]; if (id && !state.recordingId) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } openDeepSub(id); } });
+  if (deepSub && (await openDeepSub(deepSub))) return;
   const sess = SS.get(KEY.session) || {};
   if (Store.mode === 'remote') {
     const a = Auth.student(); // cmacademy 강의 페이지에서 이미 로그인했으면 그대로 이어서
@@ -102,6 +115,7 @@ async function boot() {
   }
   if (state.student) {
     try { await loadSets(); } catch (e) { return; }
+    if (qs.get('hw') && (await openHwSet())) return;
     if (sess.setId && getSet(sess.setId)) { await openSet(sess.setId); return; }
     state.view = 'sets';
   }

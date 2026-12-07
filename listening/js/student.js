@@ -26,10 +26,24 @@ const itemKey = (it) => `${state.setId}:${it.id}`;
 const shKey = (it) => `${state.setId}:${it.id}:sh`;
 const recKey = (id, setId = state.setId) => `${studentId()}::${setId}::${id}`;
 const getSet = (id) => (state.sets || []).find((s) => s.id === id);
+/* 📸 과제 페이지에서 들어왔을 때 (/listening/?set=…&hw=…) — 이 탭에서만 기억 */
+const HWC = {
+  get() { const o = SS.get('ls-hw'); return o && o.set && o.hw && Date.now() - (o.at || 0) < 6 * 3600e3 ? o : null; },
+  set(o) { SS.set('ls-hw', Object.assign({ at: Date.now() }, o)); },
+  clear() { SS.del('ls-hw'); },
+  is(setId) { const o = this.get(); return !!o && o.set === setId; },
+};
 function visibleSets() {
-  const k = state.student && state.student.klass;
-  return (state.sets || []).filter((s) => s.published !== false && (!s.classes || !s.classes.length || s.classes.includes(k)));
+  const k = state.student && state.student.klass, hw = HWC.get();
+  return (state.sets || []).filter((s) => (s.published !== false && (!s.classes || !s.classes.length || s.classes.includes(k))) || (hw && s.id === hw.set));
 }
+/* 로그인·세트 불러온 뒤: 과제로 들어왔으면 그 세트를 바로 열기 */
+async function openHwSet() {
+  const hw = HWC.get(); if (!hw || state.preview) return false;
+  if (!getSet(hw.set)) { toast('선생님이 과제로 낸 듣기 세트를 찾지 못했어요. 선생님께 알려 주세요.', 4000); return false; }
+  await openSet(hw.set); return true;
+}
+const hwBackBtn = (cls = 'btn btn-outline btn-sm') => (HWC.get() ? `<a class="${cls}" href="/과제/" data-act="hwBack">${ICON.chevL} 과제 목록</a>` : '');
 async function loadSets() {
   try {
     state.sets = await Store.listSets();
@@ -177,6 +191,7 @@ function setsHTML() {
     <div class="brand"><span class="brand-mark">${ICON.headphones}</span><span class="brand-name hide-sm">${esc(CONFIG.APP_NAME)}</span></div>
     <div class="spacer"></div>
     <span class="chip">${ICON.user}${esc(st.klass)} · ${esc(st.name)}</span>
+    ${hwBackBtn()}
     <button class="btn btn-outline btn-sm" data-act="logout">나가기</button>
   </div></header>
   <main class="wrap page">
@@ -200,6 +215,7 @@ function studyHTML() {
     <div class="hdr-progress"><div class="progress"><i id="hdrBar" style="width:${c.pct}%"></i></div><span class="hdr-pct">진행률 <b id="hdrPct">${c.pct}%</b></span></div>
   </div></header>
   <main class="wrap study">
+    ${!state.preview && HWC.is(state.setId) && !(state.progress && state.progress.submitted) ? `<div class="hw-banner"><div><b>📸 과제로 하는 중이에요.</b> 받아쓰기 → 쉐도잉 → <b>제출</b>까지 하면 과제가 저절로 「제출」로 바뀌어요.</div>${hwBackBtn('btn btn-outline btn-sm')}</div>` : ''}
     <nav class="steps" id="steps">${stepsHTML()}</nav>
     <section id="stepBody">${stepBodyHTML()}</section>
   </main>`;
@@ -444,14 +460,22 @@ function receiptHTML() {
         <div class="receipt-row"><span>녹음 완료 문항 수</span><b>${s.recCount}개 <span class="muted small">(필수 ${s.reqDone}/${s.reqTotal})</span></b></div>
         <div class="receipt-no">접수번호 ${esc(s.no)}</div>
         ${fb ? `<div class="fb-box">${ICON.chat}<div><small>선생님 한마디</small>${esc(fb.feedback)}</div></div>` : ''}
+        ${hwRecordHTML(s.hw)}
       </div>
     </div>
     <div class="receipt-actions">
       <button class="btn btn-outline btn-lg" data-act="goStep" data-v="1">제출 내용 보기</button>
-      <button class="btn btn-primary btn-lg" data-act="backToSets">학습 목록으로</button>
+      ${HWC.is(state.setId) ? `<a class="btn btn-primary btn-lg" href="/과제/" data-act="hwBack">📸 과제 목록으로</a>` : `<button class="btn btn-primary btn-lg" data-act="backToSets">학습 목록으로</button>`}
     </div>
     ${Store.mode === 'local' ? '<p class="hint center">[테스트 버전] 지금은 이 기기에만 저장돼요.</p>' : ''}
   </div>`;
+}
+function hwRecordHTML(hw) {
+  if (!hw) return '';
+  if (hw.linked) return `<div class="hw-rec ok">${ICON.check}<div><small>📸 과제 기록</small>${hw.titles.map((t) => `「${esc(t)}」`).join(', ')} — <b>${hw.late ? '늦게 제출' : '제출'}</b>로 기록됐어요.</div></div>`;
+  if (hw.kept && hw.kept.length) return `<div class="hw-rec">${ICON.info}<div><small>📸 과제 기록</small>${hw.kept.map((t) => `「${esc(t)}」`).join(', ')}은(는) 이미 낸 기록이 있어서 처음 기록을 그대로 뒀어요.</div></div>`;
+  if (hw.error) return `<div class="hw-rec warn">${ICON.alert}<div><small>📸 과제 기록</small>과제 기록을 남기지 못했어요. 제출은 잘 됐으니 선생님께 알려 주세요.</div></div>`;
+  return '';
 }
 function buildSubmission() {
   const set = state.set, P = state.progress, st = state.student, now = Date.now(), c = stats();
@@ -524,6 +548,16 @@ async function openSet(idOrSet) {
   state.step = step;
   state.itemIdx = Math.min(Math.max(0, P.ui.itemIdx || 0), set.items.length - 1);
   state.view = 'study'; saveSession(); render();
+  // 📸 과제로 들어왔는데 이 세트를 이미 냈다면 (과제가 나오기 전에 미리 했어도) 그 제출로 과제 기록을 남겨요
+  const hw = HWC.get();
+  if (srv && hw && hw.set === set.id && !hw.linked && Store.hwLink) {
+    HWC.set(Object.assign({}, hw, { linked: true }));
+    Store.hwLink(srv.id).then((r) => {
+      if (!r) return;
+      if (state.setId === set.id && state.progress && state.progress.submitted) { state.progress.submitted.hw = r; saveProgress(); if (state.step === 3) renderStepBody(); }
+      if (r.linked) toast(`📸 과제 「${esc(r.titles[0])}」을(를) 이 제출로 <b>${r.late ? '늦게 제출' : '제출'}</b> 처리했어요.`, 3500);
+    }).catch(() => { HWC.set(Object.assign({}, hw, { linked: false })); });
+  }
 }
 
 /* ---------- 학생 버튼 동작 ---------- */
@@ -558,6 +592,7 @@ Object.assign(ACTIONS, {
     saveSession(); render();
   },
   openSet(el, id) { openSet(id); },
+  hwBack(el, id, e) { if (guardRec()) { if (e) e.preventDefault(); return; } flushSave(); stopAllAudio(); HWC.clear(); location.href = '/과제/'; },
   async reloadSets() { await loadSets().catch(() => {}); render(); },
   /* 서버 로그인 단계 */
   rlRetry() { state.rl = { step: 'cls' }; render(); },
@@ -580,6 +615,7 @@ Object.assign(ACTIONS, {
       Auth.setStudent({ token: j.token, name: j.name, cls: j.cls, sid });
       state.student = { klass: j.cls, name: j.name, sid }; state.rl = null;
       await loadSets().catch(() => {});
+      if (await openHwSet()) return;
       state.view = 'sets'; saveSession(); render();
       toast(`<b>${esc(j.name)}</b> 학생, 어서 와요!`);
     } catch (e) {
@@ -737,7 +773,9 @@ Object.assign(ACTIONS, {
       state.progress.submitted = {
         at: r.submittedAt || payload.submittedAt, no: r.no || payload.no, avg: r.avgScore != null ? r.avgScore : payload.avgScore,
         recCount: r.recCount != null ? r.recCount : payload.recordings.length, reqDone: r.reqDone != null ? r.reqDone : payload.reqDone, reqTotal: r.reqTotal != null ? r.reqTotal : payload.reqTotal,
+        hw: r.hw || null,
       };
+      if (r.hw && r.hw.linked && HWC.is(state.setId)) HWC.set(Object.assign({}, HWC.get(), { linked: true }));
       state.progress.ui.step = 3; saveProgress();
       if (Store.mode === 'remote') state.mySubs = await Store.mySubmissions().catch(() => state.mySubs);
     } catch (e) {
