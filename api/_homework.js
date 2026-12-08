@@ -119,9 +119,16 @@ module.exports = function (ctx) {
   function hwProps(b, title, cls, due) {
     return { "과제명": { title: rt(title) }, "반": { rich_text: rt(cls) }, "마감": { date: { start: due } }, "설명": { rich_text: rt(clip(b.desc, 1500)) }, "사용": { checkbox: b.active !== false }, "알림 보내기": { checkbox: !!b.notify } };
   }
+  // 💬 선생님 답글: 과제 제출 줄의 「선생님 답글」 칸 — 「내용\n— 선생님 · 12/9 00:30」
+  const REPLY = "선생님 답글";
+  function readReply(t) {
+    t = String(t || "").trim(); if (!t) return null;
+    const m = t.match(/\n— ([^\n]*?) · (\d{1,2}\/\d{1,2} \d{2}:\d{2})$/);
+    return m ? { text: t.slice(0, m.index).trim(), by: m[1], at: m[2] } : { text: t, by: "", at: "" };
+  }
   function readSub(p) {
     const files = ((p.properties["사진"] || {}).files || []).map((f) => ({ name: f.name, url: (f.file && f.file.url) || (f.external && f.external.url) || "" })).filter((f) => f.url);
-    return { id: normId(p.id), url: p.url, sid: P.rel(p, "학생")[0] || "", hw: P.rel(p, "과제")[0] || "", status: P.sel(p, "상태"), at: (P.date(p, "제출 시각") || {}).start || "", memo: P.text(p, "학생 메모"), notice: P.text(p, "알림 결과"), checked: P.chk(p, "선생님 확인"), files, score: P.text(p, "받아쓰기 결과"), lsSub: P.text(p, LSSUB) };
+    return { id: normId(p.id), url: p.url, sid: P.rel(p, "학생")[0] || "", hw: P.rel(p, "과제")[0] || "", status: P.sel(p, "상태"), at: (P.date(p, "제출 시각") || {}).start || "", memo: P.text(p, "학생 메모"), notice: P.text(p, "알림 결과"), checked: P.chk(p, "선생님 확인"), files, score: P.text(p, "받아쓰기 결과"), lsSub: P.text(p, LSSUB), reply: readReply(P.text(p, REPLY)) };
   }
   const subsOf = (hwId) => queryAll(SUB_DB(), { filter: { property: "과제", relation: { contains: uuid(hwId) } } }, 3);
 
@@ -153,7 +160,7 @@ module.exports = function (ctx) {
     const [mine, lecs, lsp] = await Promise.all([queryAll(SUB_DB(), { filter: { property: "학생", relation: { contains: uuid(who.sid) } } }, 2), lecFor(who.sid, list), lsPartsFor(list, who.sid)]);
     const by = new Map((mine || []).map(readSub).map((s) => [s.hw, s]));
     return list.sort((a, b) => (a.past - b.past) || (a.past ? Date.parse(b.due) - Date.parse(a.due) : Date.parse(a.due) - Date.parse(b.due)))
-      .map((h) => { const s = by.get(h.id), lec = lecs.get(h.id); const st = h.lec && h.lec.np ? stOf(h, s, lec) : s ? s.status : ""; return { only: !!(h.targets && h.targets.length), id: h.id, title: h.title, desc: h.desc, due: h.dueKst, dueLabel: h.dueLabel, past: h.past, status: st === "미제출" ? "" : st, at: s && s.at ? kst(s.at) : "", n: s ? s.files.length : 0, dict: !!h.dict, ls: lsPub(h), lsPart: lsPartOf(lsp, h, who.sid), score: s ? s.score : "", lec: lec || undefined }; });
+      .map((h) => { const s = by.get(h.id), lec = lecs.get(h.id); const st = h.lec && h.lec.np ? stOf(h, s, lec) : s ? s.status : ""; return { only: !!(h.targets && h.targets.length), id: h.id, title: h.title, desc: h.desc, due: h.dueKst, dueLabel: h.dueLabel, past: h.past, status: st === "미제출" ? "" : st, at: s && s.at ? kst(s.at) : "", n: s ? s.files.length : 0, dict: !!h.dict, ls: lsPub(h), lsPart: lsPartOf(lsp, h, who.sid), score: s ? s.score : "", lec: lec || undefined, memo: s ? s.memo : "", reply: s ? s.reply : null }; });
   }
   // 🗓 학생 달력: 이 달 우리 반 과제. 공개 전 과제는 제목·마감만 (설명·번호 없이 → 열기 전엔 낼 수 없어요)
   async function studentMonth(who, ym) {
@@ -165,7 +172,7 @@ module.exports = function (ctx) {
     const by = new Map((mine || []).map(readSub).map((s) => [s.hw, s]));
     return { status: 200, list: list.map((h) => {
       if (h.hidden) return { hidden: true, title: h.title, due: h.dueKst, dueLabel: h.dueLabel, show: h.show };
-      const s = by.get(h.id), lec = lecs.get(h.id); const st = h.lec && h.lec.np ? stOf(h, s, lec) : s ? s.status : ""; return { only: !!(h.targets && h.targets.length), id: h.id, title: h.title, desc: h.desc, due: h.dueKst, dueLabel: h.dueLabel, past: h.past, status: st === "미제출" ? "" : st, at: s && s.at ? kst(s.at) : "", n: s ? s.files.length : 0, dict: !!h.dict, ls: lsPub(h), lsPart: lsPartOf(lsp, h, who.sid), score: s ? s.score : "", lec: lec || undefined };
+      const s = by.get(h.id), lec = lecs.get(h.id); const st = h.lec && h.lec.np ? stOf(h, s, lec) : s ? s.status : ""; return { only: !!(h.targets && h.targets.length), id: h.id, title: h.title, desc: h.desc, due: h.dueKst, dueLabel: h.dueLabel, past: h.past, status: st === "미제출" ? "" : st, at: s && s.at ? kst(s.at) : "", n: s ? s.files.length : 0, dict: !!h.dict, ls: lsPub(h), lsPart: lsPartOf(lsp, h, who.sid), score: s ? s.score : "", lec: lec || undefined, memo: s ? s.memo : "", reply: s ? s.reply : null };
     }) };
   }
   async function studentSubmit(who, b) {
@@ -403,7 +410,7 @@ module.exports = function (ctx) {
     const ros = onlyTargets(hw, ros0);
     const by = new Map((subs || []).map(readSub).map((s) => [s.sid, s]));
     const cBy = new Map(); (certs || []).forEach((c) => { if (!cBy.has(c.sid)) cBy.set(c.sid, []); cBy.get(c.sid).push(c); });
-    const rows = (ros || []).map((st) => { const s = by.get(st.id), lec = hw.lec ? lecEval(hw, cBy.get(normId(st.id)) || []) : null; return { sid: st.id, name: st.name, phone: !!N.phone(st.phone), mute: !!st.mute, status: stOf(hw, s, lec), lec: lec || undefined, at: s ? s.at : "", memo: s ? s.memo : "", notice: s ? s.notice : "", files: s ? s.files : [], url: s ? s.url : "", score: s ? s.score : "", lsSub: s ? s.lsSub : "", lsPart: lsPartOf(lsp, hw, st.id) }; });
+    const rows = (ros || []).map((st) => { const s = by.get(st.id), lec = hw.lec ? lecEval(hw, cBy.get(normId(st.id)) || []) : null; return { sid: st.id, name: st.name, phone: !!N.phone(st.phone), mute: !!st.mute, status: stOf(hw, s, lec), lec: lec || undefined, at: s ? s.at : "", memo: s ? s.memo : "", reply: s ? s.reply : null, sub: s ? s.id : "", notice: s ? s.notice : "", files: s ? s.files : [], url: s ? s.url : "", score: s ? s.score : "", lsSub: s ? s.lsSub : "", lsPart: lsPartOf(lsp, hw, st.id) }; });
     return { hw, rows, mode: N.mode() };
   }
 
@@ -467,7 +474,7 @@ module.exports = function (ctx) {
     const [lecs, lsp] = await Promise.all([lecFor(sid, list), lsPartsFor(list, sid)]);
     return list.map((h) => {
       const s = by.get(h.id), lec = lecs.get(h.id);
-      return { only: !!(h.targets && h.targets.length), dict: !!h.dict, ls: lsPub(h), lsPart: lsPartOf(lsp, h, sid), score: s ? s.score : "", lec: lec || undefined, title: h.title, desc: h.desc, due: h.dueKst, dueLabel: h.dueLabel, past: h.past, status: stOf(h, s, lec), at: s && s.at ? kst(s.at) : "", memo: s ? s.memo : "", checked: s ? s.checked : false, photos: s ? s.files.map((f) => f.url) : [] };
+      return { only: !!(h.targets && h.targets.length), dict: !!h.dict, ls: lsPub(h), lsPart: lsPartOf(lsp, h, sid), score: s ? s.score : "", lec: lec || undefined, title: h.title, desc: h.desc, due: h.dueKst, dueLabel: h.dueLabel, past: h.past, status: stOf(h, s, lec), at: s && s.at ? kst(s.at) : "", memo: s ? s.memo : "", reply: s ? s.reply : null, checked: s ? s.checked : false, photos: s ? s.files.map((f) => f.url) : [] };
     });
   }
 
@@ -526,5 +533,30 @@ module.exports = function (ctx) {
     }
     return Object.assign({ status: 200 }, out);
   }
-  return { studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherTitles, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, lsDone, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw, lsLabel } };
+  // 💬 학생 메모에 선생님 답글 (비우면 지워요) · 학생 과제 화면·학부모 앱에 보여요
+  async function teacherReply(me, b) {
+    const hw = String(b.hw || "").replace(/-/g, ""), sid = String(b.sid || "").replace(/-/g, "");
+    if (!/^[0-9a-f]{32}$/.test(hw) || !/^[0-9a-f]{32}$/.test(sid)) return { status: 400, msg: "과제·학생을 찾지 못했어요." };
+    const text = clip(String(b.text || "").replace(/\r/g, "").trim(), 800);
+    if (!(await ensureProp(SUB_DB(), REPLY, { rich_text: {} }))) return { status: 502, msg: "노션 과제 제출 DB에 「선생님 답글」 칸을 만들지 못했어요.", debug: getLastErr() };
+    const rows = await queryAll(SUB_DB(), { filter: { and: [{ property: "과제", relation: { contains: uuid(hw) } }, { property: "학생", relation: { contains: uuid(sid) } }] } }, 1);
+    if (!rows) return { status: 502, msg: "제출 기록을 읽지 못했어요.", debug: getLastErr() };
+    let row = rows.filter((p) => !p.archived)[0];
+    const hp = await notion("pages/" + hw, "GET"); if (!hp || normId(hp.parent && hp.parent.database_id) !== normId(HW_DB())) return { status: 404, msg: "과제를 찾지 못했어요." };
+    const h = readHw(hp);
+    const now = new Date(Date.now() + 9 * 3600e3), stamp = (now.getUTCMonth() + 1) + "/" + now.getUTCDate() + " " + String(now.getUTCHours()).padStart(2, "0") + ":" + String(now.getUTCMinutes()).padStart(2, "0");
+    const val = text ? text + "\n— " + clip(me.name || "선생님", 20) + " 선생님 · " + stamp : "";
+    if (!row) return { status: 400, msg: "이 학생은 아직 낸 기록이 없어서 답글을 달 수 없어요. (💬 학부모 탭에서 메시지를 보낼 수 있어요)" };
+    {
+      const up = await notion("pages/" + id32(row.id), "PATCH", { properties: Object.assign({ [REPLY]: { rich_text: rt(val) } }, text ? { "선생님 확인": { checkbox: true } } : {}) });
+      if (!up) return { status: 502, msg: "답글을 저장하지 못했어요.", debug: getLastErr() };
+    }
+    let note = "";
+    if (text && b.notify) { // 📱 학부모 앱으로도 (무료 앱 알림)
+      try { const d = await ALERT().deliver(sid, { kind: "과제", by: (me.name || "") + " 선생님", tag: "hw-reply-" + hw + "-" + sid, title: "💬 과제 답글 · " + clip(h.title, 30), body: text }); note = d && d.note; } catch (e) { note = "알림 실패"; }
+    }
+    return { status: 200, reply: readReply(val), note };
+  }
+
+  return { teacherReply, studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherTitles, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, lsDone, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw, lsLabel } };
 };

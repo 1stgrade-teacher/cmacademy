@@ -2062,6 +2062,7 @@ module.exports = async function handler(req, res) {
     if (act === "t_hw_del") { const r = await HW().teacherDelete(me, b.ids || b.id); return send(r.status, Object.assign({ ok: r.status === 200 }, r, { status: undefined })); }
     if (act === "t_hw_bulk") { const r = await HW().teacherBulk(me, b.items); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
     if (act === "t_hw_detail") { const r = await HW().teacherDetail(clip(b.id, 60)); return r ? send(200, Object.assign({ ok: true }, r)) : send(404, { error: "nf", msg: "과제를 찾지 못했어요." }); }
+    if (act === "t_hw_reply") { const r = await HW().teacherReply(me, b); return send(r.status, Object.assign({ ok: r.status === 200 }, r, { status: undefined })); }
     if (act === "t_hw_check") { const r = await HW().cron({ only: clip(b.id, 60) || undefined }); return send(200, r); }
     if (act === "t_test_tpl") { const N2 = N_(); return send(200, { ok: true, template: TEST_TPL.template, env: TEST_TPL.tplEnv, mode: N2.mode(TEST_TPL), sample: N2.fill({ 학원: N2.ACADEMY(), 학생: "김민준", 시험: "자율 단어시험 · 중2 사관반", 범위: "워드마스터 Day 43~44", 점수: "18 / 20문항 (90점)", 결과: "통과", 일시: "12/1(화) 17:40" }, TEST_TPL.template) }); }
     if (act === "t_hw_template") { const N2 = require("./_notify.js"); return send(200, { ok: true, template: N2.TEMPLATE, sample: N2.fill({ 학원: N2.ACADEMY(), 학생: "김민준", 과제: "Day 3 단어 쓰기", 마감: "11/5(목) 21:00" }), mode: N2.mode() }); }

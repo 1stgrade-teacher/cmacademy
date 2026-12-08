@@ -19,7 +19,7 @@ h3{font-size:15px;margin:16px 0 8px}
 .hwnav button[data-hws=list]{--hc:#0E8A8C;--hb:#E8F6F5;--hr:rgba(14,138,140,.15)}.hwnav button[data-hws=plan]{--hc:#2F6FD6;--hb:#EEF4FF;--hr:rgba(47,111,214,.15)}.hwnav button[data-hws=sched]{--hc:#7A4FD6;--hb:#F4EFFF;--hr:rgba(122,79,214,.15)}
 .hwnav em{position:absolute;top:-8px;right:10px;font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;background:#E8590C;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.hwnav em:empty{display:none}.hwnav em.n{background:var(--hc);}
 .hwjump{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}.hwjump:empty{display:none}.hwjump a{font-size:13px;font-weight:700;color:var(--ac-ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;text-decoration:none}.hwjump a:hover{background:var(--ac-soft)}
-.card.hs-off{display:none!important}.card.hs{border-top:5px solid var(--hc,#0E8A8C);padding-top:14px}.card.hs h2{color:var(--hk,var(--ink))}
+.card.hs-off{display:none!important}.hwrpv{margin-top:6px;padding:6px 8px;border-radius:8px;background:#EEF4FF;border-left:3px solid #2F6FD6;font-size:13.5px;line-height:1.45}.card.hs{border-top:5px solid var(--hc,#0E8A8C);padding-top:14px}.card.hs h2{color:var(--hk,var(--ink))}
 .card.hs-list{--hc:#0E8A8C;--hk:#0A5F61}.card.hs-new{--hc:#E8590C;--hk:#B4470A;background:#FFFCF8}.card.hs-mp{--hc:#2F6FD6;--hk:#1F4E9C}.card.hs-sc{--hc:#7A4FD6;--hk:#5634A8}.card.hs-gen{--hc:#1F9D6A;--hk:#157050}.card.hs-up{--hc:#A77BE8;--hk:#5634A8}
 .hsh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}.hsh h2{margin:0}
 @media(max-width:700px){.hwnav{gap:6px}.hwnav button{grid-template-columns:1fr;grid-template-rows:auto auto;justify-items:center;text-align:center;padding:8px 6px;row-gap:2px}.hwnav button .i{grid-row:auto;font-size:22px}.hwnav button .t{font-size:13px;line-height:1.25;word-break:keep-all}.hwnav button .s{display:none}.hwnav em{right:4px;font-size:11px;padding:1px 6px}}
@@ -2185,10 +2185,39 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         (j.hw.lec ? hwLecSummary(j) : "") + (j.hw.ls ? (j.hw.ls.p ? hwLsPartSummary(j) : hwLsSummary(j)) : "") +
         '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th>' + (j.hw.lec ? "<th>🎬 인강</th>" : "") + (j.hw.ls ? (j.hw.ls.p ? "<th>🎧 듣기 앱</th>" : "<th>🎧 결과</th>") : "") + '<th>제출 시각</th>' + (j.hw.ls && !j.hw.ls.p ? "" : "<th>사진</th>") + '<th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
           return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td>" + (r.lec ? "<td>" + lecCell(r.lec) + "</td>" : "") + (j.hw.ls ? "<td>" + (j.hw.ls.p ? hwLsPartCell(r.lsPart) : hwLsCell(r)) + "</td>" : "") + "<td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td>" + (j.hw.ls && !j.hw.ls.p ? "" : "<td>" +
-            r.files.map(function (f, k) { return '<a href="' + esc(f.url) + '" target="_blank"><img src="' + esc(f.url) + '" alt="사진 ' + (k + 1) + '" style="width:54px;height:54px;object-fit:cover;border-radius:6px;margin-right:4px;vertical-align:middle"></a>'; }).join("") + "</td>") + "<td>" + esc(j.hw.ls && !j.hw.ls.p ? hwLsMemo(r.memo) : r.memo) + "</td><td>" + esc(r.notice) + "</td></tr>";
+            r.files.map(function (f, k) { return '<a href="' + esc(f.url) + '" target="_blank"><img src="' + esc(f.url) + '" alt="사진 ' + (k + 1) + '" style="width:54px;height:54px;object-fit:cover;border-radius:6px;margin-right:4px;vertical-align:middle"></a>'; }).join("") + "</td>") + "<td style=\"min-width:180px\">" + esc(j.hw.ls && !j.hw.ls.p ? hwLsMemo(r.memo) : r.memo) + hwReplyCell(r) + "</td><td>" + esc(r.notice) + "</td></tr>";
         }).join("") + "</tbody></table></div>" + '<p class="hint">📵 = 학부모 연락처 없음 (노션 학생 DB의 「학부모 연락처」 칸에 넣어 주세요) · 사진은 누르면 크게 보여요. 사진 주소는 1시간 뒤 바뀌니 다시 보려면 「보기」를 다시 누르세요.</p>';
+      HW_DET = j; hwReplyWire();
       $("hwDetailCard").scrollIntoView({ behavior: "smooth" });
     });
+  }
+  // 💬 학생 메모에 선생님 답글 (학생 과제 화면·학부모 앱에 보여요)
+  var HW_DET = null;
+  function hwReplyCell(r) {
+    if (!r.sub) return "";
+    var rp = r.reply;
+    return '<div class="hwrp" data-rsid="' + esc(r.sid) + '">' + (rp && rp.text ? '<div class="hwrpv"><b>💬 ' + esc(rp.by || "선생님") + '</b> <span class="hint" style="margin:0">' + esc(rp.at || "") + "</span><br>" + esc(rp.text).replace(/\n/g, "<br>") + "</div>" : "") +
+      '<button type="button" class="sm sub hwrpb" style="margin-top:4px">' + (rp && rp.text ? "✏️ 답글 고치기" : "💬 답글 달기") + "</button></div>";
+  }
+  function hwReplyWire() {
+    Array.prototype.forEach.call($("hwDetail").querySelectorAll(".hwrp .hwrpb"), function (b) { b.onclick = function () {
+      var box = b.parentNode, sid = box.getAttribute("data-rsid"), r = (HW_DET.rows || []).filter(function (x) { return x.sid === sid; })[0]; if (!r) return;
+      box.innerHTML = '<textarea rows="3" class="hwrpt" maxlength="800" placeholder="학생에게 남길 답글 (예: 녹음은 듣기 앱에서 [제출]을 한 번 더 눌러 주세요)" style="width:100%;min-width:200px;font-size:14px">' + esc((r.reply && r.reply.text) || "") + "</textarea>" +
+        '<label style="display:flex;gap:5px;align-items:center;font-size:12.5px;margin:3px 0"><input type="checkbox" class="hwrpn"> 📱 학부모 앱에도 알리기</label>' +
+        '<div class="row" style="margin:0;gap:4px"><button type="button" class="sm hwrps">💾 저장</button>' + (r.reply && r.reply.text ? '<button type="button" class="sm warn hwrpd">🗑 지우기</button>' : "") + '<button type="button" class="sm sub hwrpc">취소</button></div><div class="msg hwrpm" style="margin:2px 0 0"></div>';
+      var ta = box.querySelector(".hwrpt"); ta.focus();
+      var done = function () { box.outerHTML = hwReplyCell(r); hwReplyWire(); };
+      var save = function (text) {
+        var m = box.querySelector(".hwrpm"); box.querySelectorAll("button").forEach(function (x) { x.disabled = true; }); m.innerHTML = '<span class="hint">저장 중…</span>';
+        post({ action: "t_hw_reply", hw: HW_DET.hw.id, sid: sid, text: text, notify: box.querySelector(".hwrpn").checked }).then(function (j) {
+          if (!j.ok) { box.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); m.innerHTML = '<span class="er">' + esc(j.msg || "저장하지 못했어요.") + "</span>"; return; }
+          r.reply = j.reply; done();
+        });
+      };
+      box.querySelector(".hwrps").onclick = function () { var t = ta.value.trim(); if (!t) { box.querySelector(".hwrpm").innerHTML = '<span class="er">답글을 써 주세요.</span>'; return; } save(t); };
+      var d = box.querySelector(".hwrpd"); if (d) d.onclick = function () { if (confirm("답글을 지울까요?")) save(""); };
+      box.querySelector(".hwrpc").onclick = done;
+    }; });
   }
 
   // ---------- 🩺 시스템 점검 ----------

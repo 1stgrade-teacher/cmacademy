@@ -63,6 +63,9 @@
   input.bl{border:0;border-bottom:2px solid var(--accent);background:var(--accent-soft);border-radius:4px 4px 0 0;padding:2px 4px;font:600 16px var(--font);color:var(--ink);text-align:center;max-width:60vw}
   input.bl.ok{border-color:#1E7A45;background:#DFF5E8}input.bl.no{border-color:#A2342A;background:#FDE3E1;text-decoration:line-through}
   .fix{color:#1E7A45;font-weight:800;margin-left:4px}
+.rp1{margin-top:4px;font-size:13px;color:#1F4E9C;background:#EEF4FF;border-radius:8px;padding:3px 8px;line-height:1.45}
+.rpbox{margin:12px 0 0;display:flex;flex-direction:column;gap:6px}.rpbox>div{border-radius:10px;padding:8px 10px;font-size:14.5px;line-height:1.5}.rpbox span{display:block;font-size:12.5px;font-weight:800;margin-bottom:2px}
+.rpbox .me{background:#F3F5F7;color:#3D4A55}.rpbox .tc{background:#EEF4FF;color:#1B2733;border-left:4px solid #2F6FD6}.rpbox .tc span{color:#1F4E9C}
 </style>
 </head>
 <body>
@@ -167,7 +170,11 @@
   function upcomingBox(L) { return L && L.length ? '<div class="evs"><h3>📅 다가오는 일정 <span style="font-weight:500;color:var(--muted);font-size:12.5px">3주 · 더 뒤의 일정은 🗓 달력에서</span></h3>' + L.map(function (e) { return evRow(e, true); }).join("") + "</div>" : ""; }
   function hwRow(h, i, key) {
     if (h.hidden) return '<div class="hw lock"><div class="b"><div class="t">🔒 ' + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + "</div></div>" + '<span class="tag lock">' + esc(md(h.show)) + "에 열려요</span></div>";
-    return '<div class="hw" data-' + key + '="' + i + '"><div class="b"><div class="t">' + (h.only ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-right:5px;vertical-align:2px">⭐ 나만의 추가과제</span>' : "") + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + " · " + (h.dict ? "🎧 받아쓰기 · " : "") + (h.ls ? (h.ls.p ? (lsPartOk(h.lsPart) ? "🎧 듣기 ✓ · " : h.lsPart ? "🎧 듣기 덜 함 · " : "🎧 듣기 아직 · ") : "🎧 듣기 앱 · ") : "") + (h.lec ? "🎬 인강 " + h.lec.done + "/" + h.lec.total + " · " : "") + (h.status ? esc(h.status) + (h.score ? " " + esc(h.score) : h.n ? " (사진 " + h.n + "장)" : "") : esc(left(h.due))) + "</div></div>" + tagOf(h) + "</div>";
+    return '<div class="hw" data-' + key + '="' + i + '"><div class="b"><div class="t">' + (h.only ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-right:5px;vertical-align:2px">⭐ 나만의 추가과제</span>' : "") + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + " · " + (h.dict ? "🎧 받아쓰기 · " : "") + (h.ls ? (h.ls.p ? (lsPartOk(h.lsPart) ? "🎧 듣기 ✓ · " : h.lsPart ? "🎧 듣기 덜 함 · " : "🎧 듣기 아직 · ") : "🎧 듣기 앱 · ") : "") + (h.lec ? "🎬 인강 " + h.lec.done + "/" + h.lec.total + " · " : "") + (h.status ? esc(h.status) + (h.score ? " " + esc(h.score) : h.n ? " (사진 " + h.n + "장)" : "") : esc(left(h.due))) + "</div>" + (h.reply && h.reply.text ? '<div class="rp1">💬 <b>' + esc(h.reply.by || "선생님") + "</b> " + esc(h.reply.text.length > 70 ? h.reply.text.slice(0, 70) + "…" : h.reply.text) + "</div>" : "") + "</div>" + tagOf(h) + "</div>";
+  }
+  function replyBox(h) { // 💬 내가 남긴 말 + 선생님 답글
+    if (!(h.reply && h.reply.text) && !h.memo) return "";
+    return '<div class="rpbox">' + (h.memo ? '<div class="me"><span>🙋 내가 남긴 말</span>' + esc(h.memo) + "</div>" : "") + (h.reply && h.reply.text ? '<div class="tc"><span>💬 ' + esc(h.reply.by || "선생님") + (h.reply.at ? " · " + esc(h.reply.at) : "") + "</span>" + esc(h.reply.text).replace(/\n/g, "<br>") + "</div>" : "") + "</div>";
   }
   function showList() {
     app.innerHTML = whoBar() + viewBar() + '<div class="box"><p class="sub">과제를 불러오는 중…</p></div>'; bindWho(); bindView();
@@ -343,7 +350,7 @@
     var shots = [];
     var again = h.status === "제출" || h.status === "지각 제출";
     app.innerHTML = whoBar() + '<div class="box"><h2>' + esc(h.title) + "</h2>" +
-      '<p class="sub">마감 <b>' + esc(h.dueLabel) + "</b> · " + esc(left(h.due)) + "</p>" + (h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") + lecBox(h.lec) + lsPartBox(h) +
+      '<p class="sub">마감 <b>' + esc(h.dueLabel) + "</b> · " + esc(left(h.due)) + "</p>" + (h.desc ? '<div class="desc">' + esc(h.desc) + "</div>" : "") + lecBox(h.lec) + lsPartBox(h) + replyBox(h) +
       (again ? '<p class="sub" style="margin-top:10px">✓ 이미 냈어요' + (h.at ? " (" + esc(h.at.slice(5, 16).replace("T", " ")) + ")" : "") + '. <b>다시 내면 사진이 새로 바뀌어요.</b></p>' : "") +
       (h.past ? '<p class="err">마감이 지났어요. 지금 내면 「늦게 제출」로 기록돼요.</p>' : "") +
       '<div class="shots" id="shots"></div><input type="file" id="pick" accept="image/*" multiple style="display:none">' +
