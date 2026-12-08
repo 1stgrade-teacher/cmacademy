@@ -188,10 +188,11 @@ async function monthIndexes(months) {
 }
 
 /* ---------- 학생 ---------- */
-async function studentAct(act, b, who) {
+async function studentAct(act, b, who, H) {
   if (act === "ls_sets") {
     const D = (await getJSON(SETS)).data || newSets();
-    const sets = D.sets.filter((s) => s.published !== false && (!arr(s.classes).length || s.classes.includes(who.cls))).map(withUrls);
+    const want = one(b.want, 80); // 📸 과제로 받은 세트는 반·공개 설정과 상관없이 보여 줘요 (과제 페이지에서 바로 열기)
+    const sets = D.sets.filter((s) => (s.published !== false && (!arr(s.classes).length || s.classes.includes(who.cls))) || (want && s.id === want)).map(withUrls);
     return [200, { ok: true, sets, hidden: D.hidden || [] }];
   }
   if (act === "ls_my") {
@@ -236,7 +237,17 @@ async function studentAct(act, b, who) {
     if (!(await putJSON("subs/" + ym + "/" + id + ".json", sub, { ifNoneMatch: true }))) return [409, { ok: false, msg: "이미 제출된 과제예요." }];
     const sum = { id, student: sub.student, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, reqTotal: req.length, reqDone, recCount: recs.length };
     await update("data/subs-" + ym + ".json", () => ({ list: [] }), (d) => { d.list = arr(d.list).filter((x) => x.id !== id); d.list.push(sum); });
-    return [200, { ok: true, id, avgScore: avg, submittedAt: now, recCount: recs.length, reqDone, reqTotal: req.length }];
+    let hw = null; // 📸 이 세트로 낸 과제가 있으면 과제 제출 기록(노션)에도 남겨요 — 실패해도 제출은 그대로 돼요
+    if (H && H.hwDone) { try { hw = await H.hwDone(who, sum); } catch (e) { console.error("[listening] hw", e); hw = { linked: 0, error: true }; } }
+    return [200, { ok: true, id, avgScore: avg, submittedAt: now, recCount: recs.length, reqDone, reqTotal: req.length, hw }];
+  }
+  if (act === "ls_hw_link") { // 📸 과제가 나오기 전에 이미 낸 세트: 그 제출로 과제 기록 남기기 (여러 번 불러도 처음 기록만 남아요)
+    const id = String(b.subId || ""); if (!subIdOk(id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요." }];
+    const d = (await getJSON("data/subs-" + id.slice(0, 6) + ".json")).data || { list: [] };
+    const sum = arr(d.list).find((x) => x.id === id && x.student && x.student.sid === who.sid);
+    if (!sum) return [404, { ok: false, msg: "제출 기록을 찾지 못했어요." }];
+    let hw = null; if (H && H.hwDone) hw = await H.hwDone(who, sum);
+    return [200, { ok: true, hw }];
   }
   return [400, { ok: false, msg: "알 수 없는 요청이에요." }];
 }
@@ -307,7 +318,7 @@ async function teacherAct(act, b, me) {
 }
 
 /* ---------- 입구 ---------- */
-// H: monthly.js 의 도구들 { siteOk, readToken, whoTeacher, tBlocked, tFail }
+// H: monthly.js 의 도구들 { siteOk, readToken, whoTeacher, tBlocked, tFail, hwDone }
 async function handle(act, b, req, send, H) {
   try {
     if (act === "ls_ping") return send(200, { ok: true, ready: ready() });
@@ -323,7 +334,7 @@ async function handle(act, b, req, send, H) {
     const who = H.readToken(b.token);
     if (!who || !who.sid) return send(401, { ok: false, error: "login", relogin: true, msg: "로그인 시간이 끝났어요. 다시 로그인해 주세요." });
     if (!ready()) return send(503, { ok: false, error: "unset", msg: "아직 준비되지 않았어요. 선생님께 알려 주세요." });
-    const [code, body] = await studentAct(act, b, who); return send(code, body);
+    const [code, body] = await studentAct(act, b, who, H); return send(code, body);
   } catch (e) {
     console.error("[listening]", e);
     return send(502, { ok: false, error: "r2", msg: "저장소에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.", debug: String((e && e.message) || e).slice(0, 300) });

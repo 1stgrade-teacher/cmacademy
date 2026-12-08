@@ -675,7 +675,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <div style="grid-column:span 2"><label class="l">과제명</label><input id="hwTitle" placeholder="예: Day 3 단어 3번씩 쓰기"></div>
         <div><label class="l">마감 (날짜·시간)</label><input id="hwDue" type="datetime-local"></div>
       </div>
-      <div class="grid" style="margin-top:10px"><div><label class="l">대상</label><select id="hwTgt"><option value="">반 전체</option><option value="some">👤 고른 학생만 (개별 과제 · 추가과제)</option></select></div><div><label class="l">종류</label><select id="hwType"><option value="">📷 사진 과제</option><option value="dict">🎧 받아쓰기 (온라인)</option></select></div></div>
+      <div class="grid" style="margin-top:10px"><div><label class="l">대상</label><select id="hwTgt"><option value="">반 전체</option><option value="some">👤 고른 학생만 (개별 과제 · 추가과제)</option></select></div><div><label class="l">종류</label><select id="hwType"><option value="">📷 사진 과제</option><option value="ls">🎧 듣기 앱 세트 (받아쓰기·쉐도잉)</option><option value="dict">🎧 받아쓰기 (문제은행 듣기 회차)</option></select></div></div>
       <div id="hwTgtBox" style="display:none;margin-top:10px;padding:10px 12px;border:1px dashed #F0B35A;border-radius:10px;background:#FFF8EC">
         <div class="hint" style="margin-top:0">고른 학생에게만 보이는 <b>추가과제</b>예요. 제출 현황·미제출 알림·학부모 앱도 고른 학생만 해당돼요. (한 번에 25명까지)</div>
         <div class="row" style="margin-top:6px"><button class="sub sm" id="hwTgtAll">모두 선택</button><button class="sub sm" id="hwTgtNone">모두 해제</button><span class="hint" id="hwTgtN" style="margin:0"></span></div>
@@ -686,6 +686,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         <div class="grid" style="margin-top:8px"><div style="grid-column:span 2"><label class="l">듣기 회차</label><select id="hwDictU"></select></div><div><label class="l">빈칸 비율</label><select id="hwDictR"><option value="0.2">적게 (20%)</option><option value="0.3" selected>보통 (30%)</option><option value="0.4">많이 (40%)</option><option value="0.5">아주 많이 (50%)</option></select></div></div>
         <div class="row" style="margin-top:8px"><button class="sub sm" id="hwDictPv">👀 빈칸 미리보기</button><span class="hint" id="hwDictInfo" style="margin:0"></span></div>
         <div id="hwDictOut"></div>
+      </div>
+      <div id="hwLsBox" style="display:none;margin-top:10px;padding:10px 12px;border:1px dashed #8FB4E8;border-radius:10px;background:#F1F6FF">
+        <div class="hint" style="margin-top:0">🎧 <b>듣기 앱</b>(<a href="/listening/" target="_blank">받아쓰기·쉐도잉 스튜디오</a>)에서 만든 세트를 과제로 내요. 학생이 과제 페이지에서 누르면 그 세트가 바로 열리고, 듣기 앱에서 <b>[제출]</b>하면 이 과제가 저절로 「제출」로 바뀌어요. <b>받아쓰기 정확도·녹음 수</b>가 제출 기록과 학부모 앱에 남고, 마감까지 안 내면 다른 과제처럼 알림이 가요.</div>
+        <div class="grid" style="margin-top:8px"><div style="grid-column:span 3"><label class="l">듣기 앱 세트</label><select id="hwLsSet"><option value="">불러오는 중…</option></select></div><div style="display:flex;align-items:flex-end"><button type="button" class="sub sm" id="hwLsReload">새로고침</button></div></div>
+        <div class="hint" id="hwLsInfo" style="margin:6px 0 0"></div>
       </div>
       <div id="hwLecWrap" style="margin-top:10px">
         <button type="button" class="sub sm" id="hwLecOpen">🎬 인강 과제 넣기 (학습 인증 기록과 자동 대조)</button>
@@ -946,7 +951,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     HW_EDIT = h || null; $("hwFormTitle").innerHTML = h ? '✏️ 과제 수정 중 · ' + esc(h.title) + ' <span class="hint" style="margin:0;font-weight:400">— 저장하면 <b>이 과제가 바뀌어요</b>. 다른 과제를 내려면 「새로 쓰기」</span>' : "📸 새 과제";
     $("hwSave").textContent = h ? "💾 이 과제 고쳐 저장" : "💾 새 과제 저장"; $("hwSave").parentNode.parentNode.style.outline = h ? "2px solid #F0A500" : "";
     $("hwCls").value = h ? h.cls : (lsGet("cm-teacher-cls") || $("hwCls").value); $("hwTitle").value = h ? h.title : ""; $("hwDue").value = h ? h.dueKst : hwDefaultDue();
-    $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.dict ? "dict" : ""; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); hwLecLoad(h); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
+    $("hwDesc").value = h ? h.desc : ""; $("hwShow").value = h ? (h.show || "") : ""; hwDictFill(); $("hwType").value = h && h.ls ? "ls" : h && h.dict ? "dict" : ""; HW_LS_WANT = h && h.ls ? h.ls : null; if (h && h.dict) { $("hwDictU").value = h.dict.u; $("hwDictR").value = String(h.dict.r); } hwTypeUi(); HW_TG = (h && h.targets) || []; $("hwTgt").value = HW_TG.length ? "some" : ""; hwTgtUi(); hwLecLoad(h); $("hwNotify").checked = h ? h.notify : true; $("hwActive").checked = h ? h.active : true; $("hwMsg").textContent = ""; hwLinkHint();
   }
   function hwLinkHint() { var c = $("hwCls").value; $("hwLink").innerHTML = c ? '학생 링크: <b>' + esc(location.origin + "/과제/?c=" + c) + '</b> <button class="sm sub" id="hwCopy">링크 복사</button>' : ""; var b = $("hwCopy"); if (b) b.onclick = function () { var t = location.origin + "/과제/?c=" + encodeURIComponent(c); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "✓ 복사됨"; }, function () { prompt("복사해서 단톡방에 보내세요", t); }); }; }
   function hwOpen() {
@@ -974,16 +979,19 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   $("hwTgt").onchange = hwTgtUi;
   $("hwTgtAll").onclick = function () { document.querySelectorAll("#hwTgtList input").forEach(function (x) { x.checked = true; }); hwTgtCount(); };
   $("hwTgtNone").onclick = function () { document.querySelectorAll("#hwTgtList input").forEach(function (x) { x.checked = false; }); hwTgtCount(); };
-  $("hwCls").onchange = function () { hwLinkHint(); if ($("hwTgt").value === "some") { HW_TG = []; hwTgtLoad(); } }; $("hwNew").onclick = function () { hwForm(null); };
+  $("hwCls").onchange = function () { hwLinkHint(); if ($("hwType").value === "ls") hwLsInfo(); if ($("hwTgt").value === "some") { HW_TG = []; hwTgtLoad(); } }; $("hwNew").onclick = function () { hwForm(null); };
   $("hwReload").onclick = hwLoad; $("hwFilter").onchange = hwLoad;
   $("hwSave").onclick = function () {
     var b = this, hw = { id: HW_EDIT && HW_EDIT.id, cls: $("hwCls").value, title: $("hwTitle").value.trim(), due: $("hwDue").value, desc: $("hwDesc").value.trim(), showFrom: $("hwShow").value || "", notify: $("hwNotify").checked, active: $("hwActive").checked, dict: $("hwType").value === "dict" ? { u: $("hwDictU").value, r: +$("hwDictR").value } : null,
+      ls: $("hwType").value === "ls" ? { s: $("hwLsSet").value, t: (hwLsCur() || {}).title || "" } : null,
       targets: $("hwTgt").value === "some" ? Array.prototype.map.call(document.querySelectorAll("#hwTgtList input:checked"), function (x) { return x.value; }) : [],
-      lec: $("hwType").value === "dict" ? { u: [] } : { u: HW_LEC.slice(), np: HW_LEC.length && $("hwLecNp").checked ? 1 : 0 } };
+      lec: $("hwType").value === "dict" || $("hwType").value === "ls" ? { u: [] } : { u: HW_LEC.slice(), np: HW_LEC.length && $("hwLecNp").checked ? 1 : 0 } };
     if (hw.lec.u.length > 40) { $("hwMsg").innerHTML = '<span class="er">인강은 한 과제에 40개까지 고를 수 있어요.</span>'; return; }
     if ($("hwTgt").value === "some" && !hw.targets.length) { $("hwMsg").innerHTML = '<span class="er">추가과제를 받을 학생을 골라 주세요.</span>'; return; }
     if (hw.targets.length > 25) { $("hwMsg").innerHTML = '<span class="er">추가과제는 한 번에 25명까지 고를 수 있어요.</span>'; return; }
     if (hw.dict && !hw.dict.u) { $("hwMsg").innerHTML = '<span class="er">듣기 회차를 골라 주세요. (「듣기」 영역에 대본이 든 회차가 있어야 해요)</span>'; return; }
+    if (hw.ls && !hw.ls.s) { $("hwMsg").innerHTML = '<span class="er">듣기 앱 세트를 골라 주세요. (듣기 앱 → 선생님 관리에서 세트를 먼저 만들어요)</span>'; return; }
+    if (hw.ls && !hw.title) { hw.title = "🎧 " + hw.ls.t; $("hwTitle").value = hw.title; }
     if (hw.dict && !hw.title) { hw.title = "받아쓰기 · " + ($("hwDictU").selectedOptions[0] || {}).textContent; $("hwTitle").value = hw.title; }
     if (!hw.title || !hw.due) { $("hwMsg").innerHTML = '<span class="er">과제명과 마감을 넣어 주세요.</span>'; return; }
     b.disabled = true; $("hwMsg").textContent = "저장하는 중…"; lsSet("cm-teacher-cls", hw.cls);
@@ -1016,7 +1024,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         '<div class="tw"><table><thead><tr><th style="width:28px"></th><th>반</th><th>과제</th><th>마감</th><th>제출</th><th>늦게</th><th>미제출</th><th>상태</th><th></th></tr></thead><tbody>' + j.list.map(function (h, i) {
         var st = !h.active ? "숨김" : h.hidden ? "공개 전 (" + mpMd(h.show) + "부터)" : !h.past ? "진행 중" : h.done ? "마감 확인 끝" + (h.notify ? " · 알림" : "") : "마감 확인 대기";
         var mineH = DATA.me.master || !h.teacher || h.teacher === DATA.me.name;
-        return '<tr><td>' + (mineH ? '<input type="checkbox" class="hwSel" value="' + i + '" style="width:18px;height:18px">' : '<span class="hint" title="' + esc(h.teacher) + ' 선생님 과제">🔒</span>') + "</td><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict ? "🎧 " : "") + esc(h.title) + "</b>" + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button>' + (mineH ? ' <button class="sm warn" data-hwx="' + i + '" title="이 과제 지우기">🗑</button>' : "") + "</td></tr>";
+        return '<tr><td>' + (mineH ? '<input type="checkbox" class="hwSel" value="' + i + '" style="width:18px;height:18px">' : '<span class="hint" title="' + esc(h.teacher) + ' 선생님 과제">🔒</span>') + "</td><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict && h.title.indexOf("🎧") !== 0 ? "🎧 " : "") + esc(h.title) + "</b>" + (h.ls ? '<div class="hint" style="margin:2px 0 0">🎧 듣기 앱 · ' + esc(h.ls.t || "세트") + "</div>" : "") + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button>' + (mineH ? ' <button class="sm warn" data-hwx="' + i + '" title="이 과제 지우기">🗑</button>' : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwe]"), function (b) { b.onclick = function () { hwForm(HW_LIST[+b.getAttribute("data-hwe")]); window.scrollTo(0, 0); }; });
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwd]"), function (b) { b.onclick = function () { hwDetail(HW_LIST[+b.getAttribute("data-hwd")]); }; });
@@ -1152,7 +1160,35 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var o = []; (DATA.catalog || []).filter(function (b) { return b.area === "듣기"; }).forEach(function (b) { b.chapters.forEach(function (c) { c.units.forEach(function (u) { o.push('<option value="' + esc(u.id) + '">' + esc(b.name + " › " + (c.name && c.name !== "단원" ? c.name + " › " : "") + u.name) + "</option>"); }); }); });
     $("hwDictU").innerHTML = o.length ? o.join("") : '<option value="">(아직 「듣기」 회차가 없어요)</option>';
   }
-  function hwTypeUi() { var on = $("hwType").value === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); $("hwLecWrap").style.display = on ? "none" : ""; }
+  function hwTypeUi() { var t = $("hwType").value, on = t === "dict"; $("hwDictBox").style.display = on ? "" : "none"; if (on) hwDictFill(); $("hwLsBox").style.display = t === "ls" ? "" : "none"; if (t === "ls") hwLsLoad(); $("hwLecWrap").style.display = on || t === "ls" ? "none" : ""; }
+  // ---------- 🎧 듣기 앱 세트 고르기 ----------
+  var HW_LS = null, HW_LS_WANT = null;
+  function hwLsCur() { var v = $("hwLsSet").value; return (HW_LS || []).filter(function (x) { return x.id === v; })[0] || null; }
+  function hwLsLoad(force) {
+    if (HW_LS && !force) { hwLsFill(); return; }
+    $("hwLsSet").innerHTML = '<option value="">불러오는 중…</option>'; $("hwLsInfo").textContent = "";
+    post({ action: "ls_t_sets" }).then(function (j) {
+      if (!j.ok) { HW_LS = null; $("hwLsSet").innerHTML = '<option value="">(불러오지 못했어요)</option>'; $("hwLsInfo").innerHTML = '<span class="er">' + esc(j.msg || "듣기 앱 세트를 불러오지 못했어요.") + "</span>"; return; }
+      HW_LS = (j.sets || []).map(function (x) { return { id: x.id, title: x.title, classes: x.classes || [], published: x.published !== false, n: (x.items || []).length, sh: (x.items || []).filter(function (i) { return i.shadowing; }).length, at: x.updatedAt || x.createdAt || 0 }; });
+      hwLsFill();
+    });
+  }
+  function hwLsFill() {
+    var want = HW_LS_WANT, L = (HW_LS || []).slice();
+    if (want && want.s && !L.some(function (x) { return x.id === want.s; })) L.unshift({ id: want.s, title: (want.t || want.s) + " (지금은 듣기 앱에 없어요)", classes: [], published: false, n: 0, sh: 0, gone: true });
+    $("hwLsSet").innerHTML = L.length ? '<option value="">— 세트를 골라 주세요 —</option>' + L.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.title) + " · " + x.n + "문항" + (x.sh ? " · 쉐도잉 " + x.sh : "") + (x.published ? "" : " · 🙈 숨김") + "</option>"; }).join("") : '<option value="">(아직 세트가 없어요 — 듣기 앱에서 먼저 만들어요)</option>';
+    if (want && want.s) $("hwLsSet").value = want.s;
+    HW_LS = HW_LS || []; if (want && want.s && !HW_LS.some(function (x) { return x.id === want.s; })) HW_LS.push(L[0]);
+    hwLsInfo();
+  }
+  function hwLsInfo() {
+    var x = hwLsCur(), c = $("hwCls").value, el = $("hwLsInfo"); if (!x) { el.innerHTML = '<a href="/listening/" target="_blank">듣기 앱 열기 →</a> (선생님 관리 → 새 세트 만들기)'; return; }
+    if (x.gone) { el.innerHTML = '<span class="er">이 세트는 듣기 앱에서 지워졌어요. 다른 세트를 골라 주세요.</span>'; return; }
+    var w = [];
+    if (x.classes.length && c && x.classes.indexOf(c) < 0) w.push("이 세트는 <b>" + esc(x.classes.join(", ")) + "</b>에만 공개돼 있어요 — 과제 페이지에서 누르면 " + esc(c) + " 학생도 열 수 있지만, 듣기 앱 목록에는 안 보여요.");
+    if (!x.published) w.push("듣기 앱에서 🙈 숨김 상태예요 — 과제 페이지에서 누르면 열려요.");
+    el.innerHTML = "✅ " + x.n + "문항" + (x.sh ? " · 쉐도잉 필수 " + x.sh + "문장" : " · 쉐도잉 없음") + (w.length ? '<div style="margin-top:4px;color:#8A5300">⚠ ' + w.join("<br>⚠ ") + "</div>" : "");
+  }
   // ---------- 🎬 인강 과제: 강의 고르기 ----------
   var HW_LEC = [];
   function ltFmt(sec) { sec = Math.abs(+sec || 0); if (!sec) return ""; if (sec < 60) return "1분 미만"; var m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + "시간" + (m % 60 ? " " + (m % 60) + "분" : "") : m + "분"; } // ⏱ 강의 시간
@@ -1233,6 +1269,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     $("hwLecMsg").innerHTML = '<span class="ok">' + esc(r.notes.join(" / ")) + " 체크했어요 ✓</span> 맞는지 확인해 주세요.";
   };
   $("hwType").onchange = hwTypeUi;
+  $("hwLsSet").onchange = hwLsInfo; $("hwLsReload").onclick = function () { HW_LS_WANT = hwLsCur() ? { s: hwLsCur().id, t: hwLsCur().title } : HW_LS_WANT; hwLsLoad(true); };
   $("hwDictPv").onclick = function () {
     var u = $("hwDictU").value; if (!u) return; $("hwDictInfo").textContent = "만드는 중…";
     post({ action: "t_dict_preview", u: u, r: +$("hwDictR").value }).then(function (j) {
@@ -2031,16 +2068,28 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         return "<tr><td>" + esc(x.t) + ltTag(x.s) + '<div class="hint" style="margin:0">' + esc(x.b) + "</div></td><td class=num>" + ok.length + "/" + R.length + "</td><td>" + esc(no.map(function (r) { return r.name; }).join(", ")) + "</td></tr>";
       }).join("") + '</tbody></table></div><div class="hint" style="margin:4px 0 0">✅ 마감 전 인증 · 🕓 마감 뒤 인증 · ❌ 아직 · ⚠ 시청률 80% 미만 · 공개일(없으면 과제 만든 날) 7일 전부터의 「학습 인증」을 쳐 줘요.</div></div>';
   }
+  // 🎧 듣기 앱 과제: 학생별 정확도 · 녹음 수 · 녹음 듣기(듣기 앱 제출 현황으로)
+  function hwLsMemo(m) { m = String(m || ""); return /^🎧 듣기 앱/.test(m) ? "" : m; } // 자동으로 적힌 줄은 「🎧 결과」 칸에 이미 보여요
+  function hwLsCell(r) {
+    if (!r.score) return '<span class="hint" style="margin:0">-</span>';
+    var m = /정확도\s*(\d+)%/.exec(r.score), p = m ? +m[1] : null, col = p == null ? "" : p >= 90 ? "#0F7B4F" : p >= 70 ? "#8A5300" : "#B3261E";
+    return '<b style="color:' + col + '">' + esc(r.score) + "</b>" + (r.lsSub ? '<br><a href="/listening/#sub=' + encodeURIComponent(r.lsSub) + '" target="_blank" title="듣기 앱에서 받아쓰기 답과 녹음을 열어요">▶ 녹음·답 보기</a>' : "");
+  }
+  function hwLsSummary(j) {
+    var sc = j.rows.map(function (r) { var m = /정확도\s*(\d+)%/.exec(r.score || ""); return m ? +m[1] : null; }).filter(function (x) { return x != null; });
+    var done = j.rows.filter(function (r) { return r.status === "제출" || r.status === "지각 제출"; }).length;
+    return '<div style="margin:8px 0;padding:10px 12px;border:1px solid #CFE0F7;border-radius:10px;background:#F1F6FF">🎧 <b>듣기 앱</b> · ' + esc(j.hw.ls.t || "세트") + ' · 낸 학생 <b>' + done + "/" + j.rows.length + "</b>명" + (sc.length ? " · 평균 정확도 <b>" + Math.round(sc.reduce(function (a, b) { return a + b; }, 0) / sc.length) + "%</b>" : "") + ' <a href="/listening/" target="_blank" style="margin-left:6px">듣기 앱 제출 현황 →</a></div>';
+  }
   function hwDetail(h) {
     $("hwDetailCard").style.display = ""; $("hwDetail").innerHTML = '<p class="hint">불러오는 중…</p>';
     post({ action: "t_hw_detail", id: h.id }).then(function (j) {
       if (!j.ok) { $("hwDetail").innerHTML = '<p class="er">' + esc(j.msg || "불러오지 못했어요.") + "</p>"; return; }
       var badge = function (s) { return s === "제출" ? '<span class="pill go">제출</span>' : s === "지각 제출" ? '<span class="pill m">늦게 제출</span>' : s === "미제출" ? '<span class="pill end">미제출</span>' : '<span class="pill">아직</span>'; };
       $("hwDetail").innerHTML = "<h2>" + esc(j.hw.title) + ' <span class="hint" style="font-size:14px">' + esc(j.hw.cls) + " · 마감 " + esc(j.hw.dueLabel) + "</span></h2>" + (j.hw.desc ? '<p class="hint">' + esc(j.hw.desc) + "</p>" : "") +
-        (j.hw.lec ? hwLecSummary(j) : "") +
-        '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th>' + (j.hw.lec ? "<th>🎬 인강</th>" : "") + '<th>제출 시각</th><th>사진</th><th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
-          return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td>" + (r.lec ? "<td>" + lecCell(r.lec) + "</td>" : "") + "<td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td><td>" +
-            r.files.map(function (f, k) { return '<a href="' + esc(f.url) + '" target="_blank"><img src="' + esc(f.url) + '" alt="사진 ' + (k + 1) + '" style="width:54px;height:54px;object-fit:cover;border-radius:6px;margin-right:4px;vertical-align:middle"></a>'; }).join("") + "</td><td>" + esc(r.memo) + "</td><td>" + esc(r.notice) + "</td></tr>";
+        (j.hw.lec ? hwLecSummary(j) : "") + (j.hw.ls ? hwLsSummary(j) : "") +
+        '<div class="tw"><table><thead><tr><th>이름</th><th>상태</th>' + (j.hw.lec ? "<th>🎬 인강</th>" : "") + (j.hw.ls ? "<th>🎧 결과</th>" : "") + '<th>제출 시각</th>' + (j.hw.ls ? "" : "<th>사진</th>") + '<th>학생 메모</th><th>학부모 알림</th></tr></thead><tbody>' + j.rows.map(function (r) {
+          return "<tr><td><b>" + esc(r.name) + "</b>" + (r.phone ? "" : ' <span class="hint" style="margin:0" title="학생 DB에 학부모 연락처가 없어요">📵</span>') + (r.mute ? ' <span class="hint" style="margin:0">(알림 끔)</span>' : "") + "</td><td>" + badge(r.status) + "</td>" + (r.lec ? "<td>" + lecCell(r.lec) + "</td>" : "") + (j.hw.ls ? "<td>" + hwLsCell(r) + "</td>" : "") + "<td>" + esc(r.at ? new Date(r.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") + "</td>" + (j.hw.ls ? "" : "<td>" +
+            r.files.map(function (f, k) { return '<a href="' + esc(f.url) + '" target="_blank"><img src="' + esc(f.url) + '" alt="사진 ' + (k + 1) + '" style="width:54px;height:54px;object-fit:cover;border-radius:6px;margin-right:4px;vertical-align:middle"></a>'; }).join("") + "</td>") + "<td>" + esc(j.hw.ls ? hwLsMemo(r.memo) : r.memo) + "</td><td>" + esc(r.notice) + "</td></tr>";
         }).join("") + "</tbody></table></div>" + '<p class="hint">📵 = 학부모 연락처 없음 (노션 학생 DB의 「학부모 연락처」 칸에 넣어 주세요) · 사진은 누르면 크게 보여요. 사진 주소는 1시간 뒤 바뀌니 다시 보려면 「보기」를 다시 누르세요.</p>';
       $("hwDetailCard").scrollIntoView({ behavior: "smooth" });
     });

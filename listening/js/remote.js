@@ -33,8 +33,13 @@ const Auth = {
   SESS: 'cm-learn-sess', TCODE: 'cm-teacher-code', TNAME: 'cm-teacher-name',
   student() {
     try {
-      const o = JSON.parse(sessionStorage.getItem(this.SESS) || 'null');
-      if (!o || !o.token || Date.now() - (o.at || 0) > 3 * 3600e3) return null;
+      let o = JSON.parse(sessionStorage.getItem(this.SESS) || 'null');
+      if (!o || !o.token || Date.now() - (o.at || 0) > 3 * 3600e3) {
+        // 📸 과제 페이지(/과제/)에서 로그인한 그대로 이어서
+        const m = JSON.parse(sessionStorage.getItem('cm-monthly-me') || 'null');
+        o = m && m.token && m.exp > Date.now() ? { token: m.token, name: m.name, cls: m.cls, at: Date.now() } : null;
+        if (!o) return null;
+      }
       if (!o.sid) o.sid = sidOf(o.token);
       return o;
     } catch (e) { return null; }
@@ -70,7 +75,7 @@ const RemoteStore = {
 
   /* --- 학습 세트 --- */
   async listSets(opt = {}) {
-    const j = opt.teacher ? await api('ls_t_sets', { code: Auth.code() }) : await api('ls_sets', { token: Auth.token() });
+    const j = opt.teacher ? await api('ls_t_sets', { code: Auth.code() }) : await api('ls_sets', { token: Auth.token(), want: (HWC.get() || {}).set || '' });
     this._absorb(j.sets); this.hidden = j.hidden || [];
     const own = j.sets.map((s) => { const x = Object.assign({}, s); delete x.urls; return x; });
     return [...own, ...SAMPLE_SETS.map((s) => ({ ...s, sample: true, published: !this.hidden.includes(s.id) }))];
@@ -114,8 +119,10 @@ const RemoteStore = {
     };
     if (String(payload.setId).startsWith('sample-')) body.sample = { title: payload.setTitle, items: state.set.items.map((it) => ({ id: it.id, type: it.type, script: it.script, shadowing: it.shadowing, shadowLine: it.shadowLine })) };
     const j = await api('ls_submit', body);
-    return { ok: true, id: j.id, no: j.id, avgScore: j.avgScore, submittedAt: j.submittedAt, recCount: j.recCount, reqDone: j.reqDone, reqTotal: j.reqTotal };
+    return { ok: true, id: j.id, no: j.id, avgScore: j.avgScore, submittedAt: j.submittedAt, recCount: j.recCount, reqDone: j.reqDone, reqTotal: j.reqTotal, hw: j.hw || null };
   },
+  /* 📸 이미 낸 세트를 과제로 다시 받았을 때: 그 제출로 과제 기록 남기기 */
+  async hwLink(subId) { return (await api('ls_hw_link', { token: Auth.token(), subId })).hw || null; },
   async listSubmissions() { return (await api('ls_t_subs', { code: Auth.code(), months: 6 })).list; },
   async getSubmission(id) {
     const j = await api('ls_t_sub', { code: Auth.code(), id });
