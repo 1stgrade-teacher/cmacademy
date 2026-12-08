@@ -1,5 +1,5 @@
 {
- "built": "2026-12-07T01:59:59.179Z",
+ "built": "2026-12-08T02:05:52.674Z",
  "books": [
   {
    "id": "b8c9cb758",
@@ -998,347 +998,11 @@
      "name": "단원",
      "units": [
       {
-       "id": "u6a114c03",
-       "name": "Chapter 04 수동태 대표 예문 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 2,
-       "sec": 538
-      },
-      {
-       "id": "u16698dc1",
-       "name": "Chapter 04 Chapter Test — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 991
-      },
-      {
-       "id": "u4725d51e",
-       "name": "Chapter 04 Unit 1 문법 POINT 1~3 — to부정사의 부사적 용법",
-       "n": 3,
-       "lv": 2,
-       "sec": 455
-      },
-      {
-       "id": "u0147f227",
-       "name": "Chapter 04 Unit 1 check up (POINT 1~3) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 503
-      },
-      {
-       "id": "ucd376c61",
-       "name": "Chapter 04 Unit 1 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 884
-      },
-      {
-       "id": "u12659843",
-       "name": "Chapter 04 Unit 2 문법 POINT 4~7 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 2,
-       "sec": 563
-      },
-      {
-       "id": "u0396ef6c",
-       "name": "Chapter 04 Unit 2 check up (POINT 4~6) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 558
-      },
-      {
-       "id": "ub2ccb823",
-       "name": "Chapter 04 Unit 2 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 737
-      },
-      {
        "id": "u7993e1e9",
        "name": "Chapter 05 Chapter Test — Check Up",
        "n": 0,
        "lv": null,
        "sec": -1687
-      },
-      {
-       "id": "u43df0c7a",
-       "name": "Chapter 05 to부정사 대표 예문 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 2.3,
-       "sec": 674
-      },
-      {
-       "id": "u7e2b5336",
-       "name": "Chapter 05 Unit 1 문법 POINT 1~4 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 1.5,
-       "sec": 630
-      },
-      {
-       "id": "u36bad561",
-       "name": "Chapter 05 Unit 1 check up (POINT 1~4) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1147
-      },
-      {
-       "id": "u334046bc",
-       "name": "Chapter 05 Unit 1 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 911
-      },
-      {
-       "id": "u193b2de0",
-       "name": "Chapter 05 Unit 2 문법 POINT 5~6 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 2.5,
-       "sec": 471
-      },
-      {
-       "id": "u47a96357",
-       "name": "Chapter 05 Unit 2 check up (POINT 5~6) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 901
-      },
-      {
-       "id": "u22046cae",
-       "name": "Chapter 05 Unit 2 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1039
-      },
-      {
-       "id": "u5a477d53",
-       "name": "Chapter 05 Unit 3 문법 POINT 7~9 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 2,
-       "sec": 514
-      },
-      {
-       "id": "u592212f8",
-       "name": "Chapter 05 Unit 3 check up (POINT 7~9) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1014
-      },
-      {
-       "id": "ud6c253cb",
-       "name": "Chapter 05 Unit 3 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 846
-      },
-      {
-       "id": "u737f2a5a",
-       "name": "Chapter 05 Unit 4 문법 POINT 10~12 — to부정사의 부사적 용법",
-       "n": 4,
-       "lv": 2.5,
-       "sec": 579
-      },
-      {
-       "id": "u90ea622f",
-       "name": "Chapter 05 Unit 4 check up (POINT 10~12) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 730
-      },
-      {
-       "id": "u56146894",
-       "name": "Chapter 05 Unit 4 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 849
-      },
-      {
-       "id": "u4a1bca67",
-       "name": "Chapter 06 동명사 대표 예문",
-       "n": 4,
-       "lv": 1.8,
-       "sec": 528
-      },
-      {
-       "id": "u8478c813",
-       "name": "Chapter 06 Chapter Test — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1087
-      },
-      {
-       "id": "u2dee1f4a",
-       "name": "Chapter 06 Unit 1 문법 POINT 1~5",
-       "n": 4,
-       "lv": 2,
-       "sec": 559
-      },
-      {
-       "id": "u4dc03a7a",
-       "name": "Chapter 06 Unit 1 check up (POINT 1~5) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1005
-      },
-      {
-       "id": "u981cf4a4",
-       "name": "Chapter 06 Unit 1 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 841
-      },
-      {
-       "id": "u668b7bff",
-       "name": "Chapter 06 Unit 2 문법 POINT 6~8",
-       "n": 4,
-       "lv": 2,
-       "sec": 613
-      },
-      {
-       "id": "u36ee782e",
-       "name": "Chapter 06 Unit 2 check up (POINT 6~8) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 758
-      },
-      {
-       "id": "u2ce27db9",
-       "name": "Chapter 06 Unit 2 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 775
-      },
-      {
-       "id": "ue3fb8b9b",
-       "name": "Chapter 07 분사 대표 예문",
-       "n": 3,
-       "lv": 1.7,
-       "sec": 636
-      },
-      {
-       "id": "u18eabdfe",
-       "name": "Chapter 07 Chapter Test — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1033
-      },
-      {
-       "id": "u796bf9e9",
-       "name": "Chapter 07 Unit 1 문법 POINT 1~3",
-       "n": 4,
-       "lv": 2,
-       "sec": 504
-      },
-      {
-       "id": "u241ef9f9",
-       "name": "Chapter 07 Unit 1 check up (POINT 1~3) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1096
-      },
-      {
-       "id": "u5a35767d",
-       "name": "Chapter 07 Unit 1 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 789
-      },
-      {
-       "id": "u1068846d",
-       "name": "Chapter 07 Unit 2 문법 POINT 4~5",
-       "n": 4,
-       "lv": 1.8,
-       "sec": 595
-      },
-      {
-       "id": "u386bc412",
-       "name": "Chapter 07 Unit 2 check up (POINT 4~5) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 700
-      },
-      {
-       "id": "ub8c431da",
-       "name": "Chapter 07 Unit 2 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 739
-      },
-      {
-       "id": "u916b2021",
-       "name": "Chapter 08 대명사 대표 예문",
-       "n": 4,
-       "lv": 2,
-       "sec": 570
-      },
-      {
-       "id": "ubbaadbea",
-       "name": "Chapter 08 Chapter Test — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 1012
-      },
-      {
-       "id": "u9e93a525",
-       "name": "Chapter 08 Unit 1 문법 POINT 1~3",
-       "n": 4,
-       "lv": 1.3,
-       "sec": 559
-      },
-      {
-       "id": "ufc7bb28d",
-       "name": "Chapter 08 Unit 1 check up (POINT 1~3) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 380
-      },
-      {
-       "id": "ud87dc29c",
-       "name": "Chapter 08 Unit 1 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 767
-      },
-      {
-       "id": "u463e55bd",
-       "name": "Chapter 08 Unit 2 문법 POINT 4~5",
-       "n": 4,
-       "lv": 2,
-       "sec": 464
-      },
-      {
-       "id": "u196d6f63",
-       "name": "Chapter 08 Unit 2 check up (POINT 5) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 216
-      },
-      {
-       "id": "u95ffe58d",
-       "name": "Chapter 08 Unit 2 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 801
-      },
-      {
-       "id": "ud6a281be",
-       "name": "Chapter 08 Unit 3 문법 POINT 6~9",
-       "n": 4,
-       "lv": 2.3,
-       "sec": 541
-      },
-      {
-       "id": "u1dae946e",
-       "name": "Chapter 08 Unit 3 check up (POINT 6~9) — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 774
-      },
-      {
-       "id": "ue5b5fbfe",
-       "name": "Chapter 08 Unit 3 Unit Exercise — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": 903
       }
      ]
     },
@@ -1346,13 +1010,6 @@
      "key": "chapter01",
      "name": "Chapter 01 문장의 주요 형식",
      "units": [
-      {
-       "id": "uc72c8709",
-       "name": "솔리드실력 중학 영어 어법 특강 — 누적테스트1",
-       "n": 0,
-       "lv": null,
-       "sec": 273
-      },
       {
        "id": "uf4eb2659",
        "name": "Point 1 SVC = 주어 + 감각동사 + 형용사 보어",
@@ -1527,76 +1184,6 @@
      "name": "Chapter 03 조동사",
      "units": [
       {
-       "id": "ub36a6ae9",
-       "name": "Point 1 can: 능력·가능, 허가, 요청",
-       "n": 0,
-       "lv": null,
-       "sec": 209
-      },
-      {
-       "id": "u79617798",
-       "name": "Point 2 can = be able to + 동사원형",
-       "n": 0,
-       "lv": null,
-       "sec": 173
-      },
-      {
-       "id": "u008da6fd",
-       "name": "Point 3 may: 허가, 추측",
-       "n": 0,
-       "lv": null,
-       "sec": 70
-      },
-      {
-       "id": "u3b3e4449",
-       "name": "Point 4 will: 미래의 일·의지, 요청",
-       "n": 0,
-       "lv": null,
-       "sec": 116
-      },
-      {
-       "id": "uc00a31a6",
-       "name": "Point 5 must: 의무, 강한 추측",
-       "n": 0,
-       "lv": null,
-       "sec": 187
-      },
-      {
-       "id": "u1138d6b1",
-       "name": "Point 6 don't[doesn't] have to: ~할 필요가 없다",
-       "n": 0,
-       "lv": null,
-       "sec": 183
-      },
-      {
-       "id": "ufa83918c",
-       "name": "Point 7 should: 의무·충고",
-       "n": 0,
-       "lv": null,
-       "sec": 185
-      },
-      {
-       "id": "u8dffb910",
-       "name": "Point 8 had better: 충고·권고",
-       "n": 0,
-       "lv": null,
-       "sec": 130
-      },
-      {
-       "id": "u91e009d9",
-       "name": "Point 9 would like to: 희망, 권유·제안",
-       "n": 0,
-       "lv": null,
-       "sec": 199
-      },
-      {
-       "id": "u8977f71e",
-       "name": "Point 10 used to: 과거의 습관이나 상태",
-       "n": 0,
-       "lv": null,
-       "sec": 217
-      },
-      {
        "id": "u8f34789d",
        "name": "Chapter Test 조동사 Chapter Test 1~8번",
        "n": 0,
@@ -1617,11 +1204,371 @@
      "name": "Chapter 04 수동태",
      "units": [
       {
+       "id": "u064c856c",
+       "name": "대표 예문 수동태 대표 예문",
+       "n": 4,
+       "lv": 2,
+       "sec": 538
+      },
+      {
        "id": "ub16c317f",
        "name": "Chapter Test 수동태 Chapter Test 1~15번",
        "n": 0,
        "lv": null,
        "sec": 1121
+      },
+      {
+       "id": "ua35041c6",
+       "name": "Chapter Test 수동태 Chapter Test 2",
+       "n": 0,
+       "lv": null,
+       "sec": 991
+      },
+      {
+       "id": "uc6f42090",
+       "name": "Check Up Unit 1 Check Up (Point 1~3)",
+       "n": 0,
+       "lv": null,
+       "sec": 503
+      },
+      {
+       "id": "ubfd42a70",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 884
+      },
+      {
+       "id": "u6a409c33",
+       "name": "Unit 1 Point 1~3 문법 강의",
+       "n": 3,
+       "lv": 2,
+       "sec": 455
+      },
+      {
+       "id": "u2feddb7e",
+       "name": "Check Up Unit 2 Check Up (Point 4~6)",
+       "n": 0,
+       "lv": null,
+       "sec": 558
+      },
+      {
+       "id": "ud565d43e",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 737
+      },
+      {
+       "id": "uf2a54e3b",
+       "name": "Unit 2 Point 4~7 문법 강의",
+       "n": 4,
+       "lv": 2,
+       "sec": 563
+      }
+     ]
+    },
+    {
+     "key": "chapter05",
+     "name": "Chapter 05 to부정사",
+     "units": [
+      {
+       "id": "u1d37b061",
+       "name": "대표 예문 to부정사 대표 예문",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 674
+      },
+      {
+       "id": "u1dd29bad",
+       "name": "Check Up Unit 1 Check Up (Point 1~4)",
+       "n": 0,
+       "lv": null,
+       "sec": 1147
+      },
+      {
+       "id": "u2c77a68e",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 911
+      },
+      {
+       "id": "u3c91afa0",
+       "name": "Unit 1 Point 1~4 문법 강의",
+       "n": 4,
+       "lv": 1.5,
+       "sec": 630
+      },
+      {
+       "id": "ue5e3ba8d",
+       "name": "Check Up Unit 2 Check Up (Point 5~6)",
+       "n": 0,
+       "lv": null,
+       "sec": 901
+      },
+      {
+       "id": "ubcb9d4b2",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 1039
+      },
+      {
+       "id": "u190ec1e8",
+       "name": "Unit 2 Point 5~6 문법 강의",
+       "n": 4,
+       "lv": 2.5,
+       "sec": 471
+      },
+      {
+       "id": "u0b71e9da",
+       "name": "Check Up Unit 3 Check Up (Point 7~9)",
+       "n": 0,
+       "lv": null,
+       "sec": 1014
+      },
+      {
+       "id": "ub8951fe3",
+       "name": "Exercise Unit 3 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 846
+      },
+      {
+       "id": "u4055da0e",
+       "name": "Unit 3 Point 7~9 문법 강의",
+       "n": 4,
+       "lv": 2,
+       "sec": 514
+      },
+      {
+       "id": "u037d05ba",
+       "name": "Check Up Unit 4 Check Up (Point 10~12)",
+       "n": 0,
+       "lv": null,
+       "sec": 730
+      },
+      {
+       "id": "ufa35d571",
+       "name": "Exercise Unit 4 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 849
+      },
+      {
+       "id": "u8f8ee664",
+       "name": "Unit 4 Point 10~12 문법 강의",
+       "n": 4,
+       "lv": 2.5,
+       "sec": 579
+      }
+     ]
+    },
+    {
+     "key": "chapter06",
+     "name": "Chapter 06 동명사",
+     "units": [
+      {
+       "id": "uce6bf22d",
+       "name": "대표 예문 동명사 대표 예문",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 528
+      },
+      {
+       "id": "u9ccb30f0",
+       "name": "Chapter Test 동명사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1087
+      },
+      {
+       "id": "u721dc7f5",
+       "name": "Check Up Unit 1 Check Up (Point 1~5)",
+       "n": 0,
+       "lv": null,
+       "sec": 1005
+      },
+      {
+       "id": "u5c0ead35",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 841
+      },
+      {
+       "id": "uf4346b91",
+       "name": "Unit 1 Point 1~5 문법 강의",
+       "n": 4,
+       "lv": 2,
+       "sec": 559
+      },
+      {
+       "id": "u34297dcf",
+       "name": "Check Up Unit 2 Check Up (Point 6~8)",
+       "n": 0,
+       "lv": null,
+       "sec": 758
+      },
+      {
+       "id": "ue423bc29",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 775
+      },
+      {
+       "id": "u7f15b85f",
+       "name": "Unit 2 Point 6~8 문법 강의",
+       "n": 4,
+       "lv": 2,
+       "sec": 613
+      }
+     ]
+    },
+    {
+     "key": "chapter07",
+     "name": "Chapter 07 분사",
+     "units": [
+      {
+       "id": "u793f62fd",
+       "name": "대표 예문 분사 대표 예문",
+       "n": 3,
+       "lv": 1.7,
+       "sec": 636
+      },
+      {
+       "id": "u60bd0ebd",
+       "name": "Chapter Test 분사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1033
+      },
+      {
+       "id": "u8275c087",
+       "name": "Check Up Unit 1 Check Up (Point 1~3)",
+       "n": 0,
+       "lv": null,
+       "sec": 1096
+      },
+      {
+       "id": "u0b3d558f",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 789
+      },
+      {
+       "id": "u7e720e89",
+       "name": "Unit 1 Point 1~3 문법 강의",
+       "n": 4,
+       "lv": 2,
+       "sec": 504
+      },
+      {
+       "id": "ubd87fde4",
+       "name": "Check Up Unit 2 Check Up (Point 4~5)",
+       "n": 0,
+       "lv": null,
+       "sec": 700
+      },
+      {
+       "id": "ud15086a8",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 739
+      },
+      {
+       "id": "u7eaa9bbf",
+       "name": "Unit 2 Point 4~5 문법 강의",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 595
+      }
+     ]
+    },
+    {
+     "key": "chapter08",
+     "name": "Chapter 08 대명사",
+     "units": [
+      {
+       "id": "u0b174b56",
+       "name": "대표 예문 대명사 대표 예문",
+       "n": 4,
+       "lv": 2,
+       "sec": 570
+      },
+      {
+       "id": "ua89b73bd",
+       "name": "Chapter Test 대명사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1012
+      },
+      {
+       "id": "u43486a10",
+       "name": "Check Up Unit 1 Check Up (Point 1~3)",
+       "n": 0,
+       "lv": null,
+       "sec": 380
+      },
+      {
+       "id": "ude8861a9",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 767
+      },
+      {
+       "id": "u2a06d55f",
+       "name": "Unit 1 Point 1~3 문법 강의",
+       "n": 4,
+       "lv": 1.3,
+       "sec": 559
+      },
+      {
+       "id": "ua15af038",
+       "name": "Check Up Unit 2 Check Up (Point 5)",
+       "n": 0,
+       "lv": null,
+       "sec": 216
+      },
+      {
+       "id": "u6d952930",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 801
+      },
+      {
+       "id": "u7ec764b8",
+       "name": "Unit 2 Point 4~5 문법 강의",
+       "n": 4,
+       "lv": 2,
+       "sec": 464
+      },
+      {
+       "id": "u7f4bed52",
+       "name": "Check Up Unit 3 Check Up (Point 6~9)",
+       "n": 0,
+       "lv": null,
+       "sec": 774
+      },
+      {
+       "id": "ud89951ae",
+       "name": "Exercise Unit 3 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 903
+      },
+      {
+       "id": "u6efbf5ef",
+       "name": "Unit 3 Point 6~9 문법 강의",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 541
       }
      ]
     }
@@ -5937,163 +5884,186 @@
    "grade": "중등",
    "name": "플러스구문 Buildup",
    "path": "구문/plus-syntax-buildup",
-   "n": 1123,
+   "n": 1149,
    "chapters": [
     {
-     "key": "chapter01",
-     "name": "Chapter 1 동사와 문장의 기본 구조",
+     "key": "_",
+     "name": "단원",
      "units": [
       {
-       "id": "uc85e5525",
-       "name": "U01 SV",
-       "n": 10,
-       "lv": 1.4,
-       "sec": -1461
-      },
-      {
-       "id": "uc405b317",
-       "name": "U02 SVA",
+       "id": "u4d356ec1",
+       "name": "플러스구문 Build-up UNIT 01 — Syntax",
        "n": 11,
-       "lv": 1.7,
-       "sec": -1621
+       "lv": 2,
+       "sec": 1003
       },
       {
-       "id": "ud57dd16b",
-       "name": "U03 SVC",
-       "n": 13,
-       "lv": 1.7,
-       "sec": -1489
+       "id": "u79f9c660",
+       "name": "플러스구문 Build-up UNIT 02 — Syntax",
+       "n": 12,
+       "lv": 1.9,
+       "sec": 1163
       },
       {
-       "id": "u8e2cab9d",
-       "name": "U04 SVO/SVOA",
+       "id": "u62d06ab6",
+       "name": "플러스구문 Build-up UNIT 03 — Syntax",
        "n": 11,
-       "lv": 1.6,
-       "sec": -1698
-      },
-      {
-       "id": "ua3877541",
-       "name": "U05 SVOO",
-       "n": 10,
        "lv": 1.5,
-       "sec": -1639
+       "sec": 1196
       },
       {
-       "id": "u55916294",
-       "name": "U06 SVOC",
-       "n": 10,
-       "lv": 1.8,
-       "sec": -1534
-      },
-      {
-       "id": "u6dbcee96",
-       "name": "U07 주의해야 할 동사와 문형",
-       "n": 11,
+       "id": "u919e55a3",
+       "name": "플러스구문 Build-up UNIT 04 — Syntax",
+       "n": 12,
        "lv": 1.7,
-       "sec": -1670
-      }
-     ]
-    },
-    {
-     "key": "chapter02",
-     "name": "Chapter 2 주어의 이해",
-     "units": [
-      {
-       "id": "ubf90c46e",
-       "name": "U08 명사구 주어",
-       "n": 11,
-       "lv": 1.9,
-       "sec": -1619
+       "sec": 1064
       },
       {
-       "id": "u882dbcc4",
-       "name": "U09 명사절 주어Ⅰ",
-       "n": 11,
+       "id": "udf3bf91c",
+       "name": "플러스구문 Build-up UNIT 05 — Syntax",
+       "n": 12,
+       "lv": 1.8,
+       "sec": 1130
+      },
+      {
+       "id": "u25568ae2",
+       "name": "플러스구문 Build-up UNIT 06 — Syntax",
+       "n": 13,
+       "lv": 1.5,
+       "sec": 1108
+      },
+      {
+       "id": "u439220d1",
+       "name": "플러스구문 Build-up UNIT 07 — Syntax",
+       "n": 12,
        "lv": 1.7,
-       "sec": -1660
+       "sec": 1067
       },
       {
-       "id": "ub9d66c82",
-       "name": "U10 명사절 주어Ⅱ",
+       "id": "ub866ecf5",
+       "name": "플러스구문 Build-up UNIT 08 — Syntax",
        "n": 12,
-       "lv": 1.8,
-       "sec": -1582
+       "lv": 1.7,
+       "sec": 1211
       },
       {
-       "id": "uf9f11f48",
-       "name": "U11 가주어 it",
-       "n": 10,
-       "lv": 1.8,
-       "sec": -1765
-      },
-      {
-       "id": "ue9a5b98a",
-       "name": "U12 to부정사의 의미상의 주어",
-       "n": 11,
-       "lv": 1.6,
-       "sec": -1727
-      },
-      {
-       "id": "u6f3ed42b",
-       "name": "U13 동명사의 의미상의 주어",
-       "n": 10,
-       "lv": 1.9,
-       "sec": -1713
-      },
-      {
-       "id": "ua0074dfe",
-       "name": "U14 it을 주어로 하는 구문",
-       "n": 12,
-       "lv": 1.8,
-       "sec": -1640
-      }
-     ]
-    },
-    {
-     "key": "chapter03",
-     "name": "Chapter 3 목적어의 이해",
-     "units": [
-      {
-       "id": "u92d03976",
-       "name": "U15 to부정사/동명사 목적어Ⅰ",
-       "n": 12,
-       "lv": 1.8,
-       "sec": -1651
-      },
-      {
-       "id": "u4298a6f7",
-       "name": "U16 to부정사/동명사 목적어Ⅱ",
-       "n": 12,
-       "lv": 1.8,
-       "sec": -1540
-      },
-      {
-       "id": "u85a48f17",
-       "name": "U17 명사절 목적어",
+       "id": "u626f1fde",
+       "name": "플러스구문 Build-up UNIT 09 — Syntax",
        "n": 13,
        "lv": 1.8,
-       "sec": -1444
+       "sec": 1196
       },
       {
-       "id": "ue27875a5",
-       "name": "U18 재귀대명사 목적어",
+       "id": "u1ed2fa8c",
+       "name": "플러스구문 Build-up UNIT 10 — Syntax",
        "n": 12,
-       "lv": 1.9,
-       "sec": -1623
+       "lv": 1.8,
+       "sec": 1143
       },
       {
-       "id": "u9643e159",
-       "name": "U19 전치사의 목적어",
+       "id": "uedf6b892",
+       "name": "플러스구문 Build-up UNIT 11 — Syntax",
+       "n": 12,
+       "lv": 1.8,
+       "sec": 1188
+      },
+      {
+       "id": "u0c92f5a2",
+       "name": "플러스구문 Build-up UNIT 12 — Syntax",
+       "n": 9,
+       "lv": 1.3,
+       "sec": 1212
+      },
+      {
+       "id": "u896c0d99",
+       "name": "플러스구문 Build-up UNIT 13 — Syntax",
+       "n": 14,
+       "lv": 1.9,
+       "sec": 1178
+      },
+      {
+       "id": "u847d8721",
+       "name": "플러스구문 Build-up UNIT 14 — Syntax",
+       "n": 12,
+       "lv": 1.8,
+       "sec": 1104
+      },
+      {
+       "id": "u618f9a9e",
+       "name": "플러스구문 Build-up UNIT 15 — Syntax",
        "n": 12,
        "lv": 1.7,
-       "sec": -1566
+       "sec": 1230
       },
       {
-       "id": "u1d8517d8",
-       "name": "U20 가목적어 it",
-       "n": 11,
+       "id": "uf6cacbb1",
+       "name": "플러스구문 Build-up UNIT 16 — Syntax",
+       "n": 12,
        "lv": 1.8,
-       "sec": -1683
+       "sec": 1139
+      },
+      {
+       "id": "ude581820",
+       "name": "플러스구문 Build-up UNIT 17 — Syntax",
+       "n": 13,
+       "lv": 1.8,
+       "sec": 1106
+      },
+      {
+       "id": "uc8f94292",
+       "name": "플러스구문 Build-up UNIT 18 — Syntax",
+       "n": 13,
+       "lv": 1.5,
+       "sec": 1209
+      },
+      {
+       "id": "u8d436326",
+       "name": "플러스구문 Build-up UNIT 19 — Syntax",
+       "n": 13,
+       "lv": 1.8,
+       "sec": 1161
+      },
+      {
+       "id": "u9d204703",
+       "name": "플러스구문 Build-up UNIT 20 — Syntax",
+       "n": 12,
+       "lv": 1.6,
+       "sec": 1198
+      },
+      {
+       "id": "u5ad5d50e",
+       "name": "플러스구문 Build-up UNIT 21 — Syntax",
+       "n": 14,
+       "lv": 1.7,
+       "sec": 1114
+      },
+      {
+       "id": "u310064f0",
+       "name": "플러스구문 Build-up UNIT 22 — Syntax",
+       "n": 14,
+       "lv": 1.8,
+       "sec": 1130
+      },
+      {
+       "id": "ua4ee578c",
+       "name": "플러스구문 Build-up UNIT 23 — Syntax",
+       "n": 12,
+       "lv": 1.8,
+       "sec": 1150
+      },
+      {
+       "id": "uf5f51d27",
+       "name": "플러스구문 Build-up UNIT 24 — Syntax",
+       "n": 12,
+       "lv": 1.7,
+       "sec": 1223
+      },
+      {
+       "id": "u226326d0",
+       "name": "플러스구문 Build-up UNIT 25 — Syntax",
+       "n": 14,
+       "lv": 1.9,
+       "sec": 1200
       }
      ]
     },
@@ -6101,41 +6071,6 @@
      "key": "chapter04",
      "name": "Chapter 4 보어의 이해",
      "units": [
-      {
-       "id": "u79021ce8",
-       "name": "U21 다양한 주격보어",
-       "n": 10,
-       "lv": 1.6,
-       "sec": -1652
-      },
-      {
-       "id": "u3b58bcc5",
-       "name": "U22 to부정사 목적격보어",
-       "n": 12,
-       "lv": 1.8,
-       "sec": -1584
-      },
-      {
-       "id": "u2647a6b1",
-       "name": "U23 원형부정사(v) 목적격보어",
-       "n": 13,
-       "lv": 1.7,
-       "sec": -1676
-      },
-      {
-       "id": "uaa985610",
-       "name": "U24 현재분사(v-ing) 목적격보어",
-       "n": 11,
-       "lv": 1.7,
-       "sec": -1667
-      },
-      {
-       "id": "u43f8f7d6",
-       "name": "U25 과거분사(p.p.) 목적격보어",
-       "n": 11,
-       "lv": 1.7,
-       "sec": -1594
-      },
       {
        "id": "u6e178280",
        "name": "U26 have+목적어+p.p.",
