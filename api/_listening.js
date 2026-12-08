@@ -61,16 +61,37 @@ const xmlUn = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quo
 async function getJSON(key) {
   const r = await r2("GET", key);
   if (r.status === 404) return { data: null, etag: null };
-  if (!r.ok) throw new Error("R2 GET " + key + " → " + r.status + " " + (await r.text()).slice(0, 200));
+  if (!r.ok) throw r2err("GET", key, r.status, (await r.text()).slice(0, 300));
   return { data: await r.json(), etag: r.headers.get("etag") };
 }
+/* R2 오류를 선생님이 알아볼 수 있는 말로 (화면에 짧게 보여 줘요) */
+function r2err(m, key, status, text) {
+  const code = (/<Code>([^<]+)<\/Code>/.exec(text || "") || [])[1] || "";
+  const why = code === "SignatureDoesNotMatch" ? "R2 Secret Access Key가 Access Key ID와 짝이 안 맞아요"
+    : code === "InvalidAccessKeyId" ? "R2 Access Key ID가 없거나 지워진 토큰이에요"
+    : code === "AccessDenied" || status === 403 ? "R2 API 토큰에 이 버킷 쓰기 권한이 없어요"
+    : code === "NoSuchBucket" ? "LISTEN_BUCKET 버킷 이름이 달라요"
+    : status === 412 ? "동시에 저장하는 사람이 많아요" : "";
+  const e = new Error("R2 " + m + " " + key + " → " + status + " " + (code || String(text || "").slice(0, 120)));
+  e.why = why || ("R2 " + m + " " + status + (code ? " " + code : "")); return e;
+}
+// R2가 조건부 저장(If-Match / If-None-Match)을 거절하면(400·501 등) 조건 없이 한 번 더 저장해요 — 학원 규모에선 동시에 고칠 일이 드물어요
+let NOCOND = false;
 async function putJSON(key, data, cond) {
   const headers = { "content-type": "application/json; charset=utf-8" };
-  if (cond && cond.ifMatch) headers["if-match"] = cond.ifMatch;
-  if (cond && cond.ifNoneMatch) headers["if-none-match"] = "*";
-  const r = await r2("PUT", key, { body: Buffer.from(JSON.stringify(data), "utf8"), headers });
+  const useCond = !NOCOND && cond && (cond.ifMatch || cond.ifNoneMatch);
+  if (useCond && cond.ifMatch) headers["if-match"] = cond.ifMatch;
+  if (useCond && cond.ifNoneMatch) headers["if-none-match"] = "*";
+  const body = Buffer.from(JSON.stringify(data), "utf8");
+  let r = await r2("PUT", key, { body, headers });
   if (r.status === 412) return false;
-  if (!r.ok) throw new Error("R2 PUT " + key + " → " + r.status + " " + (await r.text()).slice(0, 200));
+  if (!r.ok && useCond && r.status !== 403) {
+    const t0 = (await r.text()).slice(0, 200); console.error("[listening] 조건부 저장 거절 → 조건 없이 다시", key, r.status, t0);
+    if (r.status === 400 || r.status === 501 || /NotImplemented|InvalidArgument|condition/i.test(t0)) NOCOND = true;
+    delete headers["if-match"]; delete headers["if-none-match"];
+    r = await r2("PUT", key, { body, headers });
+  }
+  if (!r.ok) throw r2err("PUT", key, r.status, (await r.text()).slice(0, 300));
   return true;
 }
 // 여러 사람이 동시에 고쳐도 덮어쓰지 않게: 읽은 판(ETag)이 그대로일 때만 저장, 아니면 다시 읽고 다시
@@ -79,7 +100,8 @@ async function update(key, def, fn) {
     const { data, etag } = await getJSON(key);
     const cur = data || def();
     if (fn(cur) === false) return cur;
-    if (await putJSON(key, cur, etag ? { ifMatch: etag } : { ifNoneMatch: true })) return cur;
+    const last = i === 5; // 마지막엔 조건 없이 저장 (조건부 비교가 계속 어긋나도 멈추지 않게)
+    if (await putJSON(key, cur, last ? null : etag ? { ifMatch: etag } : { ifNoneMatch: true })) return cur;
     await new Promise((r) => setTimeout(r, 150 + Math.random() * 350));
   }
   throw new Error("busy " + key);
@@ -89,7 +111,7 @@ async function list(prefix) {
   for (let i = 0; i < 30; i++) {
     const q = { "list-type": "2", prefix }; if (token) q["continuation-token"] = token;
     const r = await r2("GET", "", { query: q });
-    if (!r.ok) throw new Error("R2 LIST " + prefix + " → " + r.status + " " + (await r.text()).slice(0, 200));
+    if (!r.ok) throw r2err("LIST", prefix, r.status, (await r.text()).slice(0, 300));
     const x = await r.text();
     for (const m of x.matchAll(/<Key>([^<]+)<\/Key>/g)) keys.push(xmlUn(m[1]));
     const t = x.match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/); if (!t) break; token = xmlUn(t[1]);
@@ -259,7 +281,19 @@ async function teacherAct(act, b, me) {
   if (act === "ls_t_check") {
     const e = E(), out = { ok: true, env: { R2_ACCOUNT_ID: !!e.acct, R2_ACCESS_KEY_ID: !!e.id, R2_SECRET_ACCESS_KEY: !!e.secret, LISTEN_BUCKET: !!e.bucket } };
     if (!ready()) return [200, Object.assign(out, { ready: false })];
-    try { await list("data/"); out.bucket = true; } catch (err) { out.bucket = false; out.err = String(err.message || err).slice(0, 300); }
+    try { await list("data/"); out.bucket = true; } catch (err) { out.bucket = false; out.err = (err.why ? err.why + " — " : "") + String(err.message || err).slice(0, 300); }
+    if (out.bucket) { // 쓰기 점검: 그냥 저장 → 조건부 저장(새 파일·고치기) → 읽기 → 지우기
+      const k = "test/write-check.json", steps = [];
+      const step = async (name, fn) => { try { const v = await fn(); steps.push({ name, ok: v !== false }); return v; } catch (err) { steps.push({ name, ok: false, err: (err.why ? err.why + " — " : "") + String(err.message || err).slice(0, 200) }); return false; } };
+      await del(k).catch(() => {}); NOCOND = false;
+      await step("저장", () => putJSON(k, { at: Date.now() }));
+      await del(k).catch(() => {});
+      await step("새 파일 저장 (If-None-Match)", () => putJSON(k, { at: Date.now() }, { ifNoneMatch: true }));
+      const g = await step("읽기", async () => (await getJSON(k)).etag || false);
+      if (g) await step("고쳐 저장 (If-Match)", () => putJSON(k, { at: Date.now(), n: 2 }, { ifMatch: g }));
+      await step("지우기", () => del(k));
+      out.write = steps; out.writeOk = steps.every((x) => x.ok); out.nocond = NOCOND;
+    }
     if (out.bucket) { out.corsUrl = putUrl("test/cors-check.txt", 600); out.corsGet = getUrl("test/cors-check.txt"); }
     return [200, Object.assign(out, { ready: true })];
   }
@@ -338,8 +372,9 @@ async function handle(act, b, req, send, H) {
     if (!ready()) return send(503, { ok: false, error: "unset", msg: "아직 준비되지 않았어요. 선생님께 알려 주세요." });
     const [code, body] = await studentAct(act, b, who, H); return send(code, body);
   } catch (e) {
-    console.error("[listening]", e);
-    return send(502, { ok: false, error: "r2", msg: "저장소에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.", debug: String((e && e.message) || e).slice(0, 300) });
+    console.error("[listening]", act, e);
+    const why = (e && e.why) || (e && /^R2 |busy/.test(e.message || "") ? "" : "서버 오류: " + String((e && e.message) || e).slice(0, 80));
+    return send(502, { ok: false, error: "r2", msg: "저장소에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." + (why ? " (" + why + ")" : ""), debug: String((e && e.message) || e).slice(0, 300) });
   }
 }
 /* 📸 과제 현황용: 이 세트들의 제출 요약 (since 이후 달들의 data/subs-YYYYMM.json) — 저장소 준비 전이면 빈 목록 */

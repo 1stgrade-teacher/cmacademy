@@ -609,7 +609,9 @@ Object.assign(ACTIONS, {
     let j; try { j = await Store.check(); } catch (e) { done(); return toast(esc(e.message || '점검하지 못했어요.')); }
     const row = (ok, t, d) => `<div class="tip"><b class="t">${ok ? '✅' : '❌'} ${t}</b>${d || ''}</div>`;
     let html = row(j.ready, 'Vercel 환경변수', Object.entries(j.env || {}).map(([k, v]) => `${v ? '✔' : '✘'} ${k}`).join('<br>'));
-    if (j.ready) html += row(j.bucket, 'R2 버킷 연결', j.bucket ? '버킷을 읽고 쓸 수 있어요.' : esc(j.err || '버킷에 연결하지 못했어요. 버킷 이름과 API 토큰 권한을 확인해 주세요.'));
+    if (j.ready) html += row(j.bucket, 'R2 버킷 읽기', j.bucket ? '버킷 목록을 읽을 수 있어요.' : esc(j.err || '버킷에 연결하지 못했어요. 버킷 이름과 API 토큰 권한을 확인해 주세요.'));
+    if (j.write) html += row(j.writeOk, 'R2 버킷 쓰기 (세트 저장·학생 제출)', j.write.map((x) => `${x.ok ? '✔' : '✘'} ${esc(x.name)}${x.err ? ` — <span style="color:#B3261E">${esc(x.err)}</span>` : ''}`).join('<br>') +
+      (j.nocond ? '<br><small>R2가 조건부 저장을 받지 않아서, 조건 없이 저장하도록 바꿔 두었어요. (정상 작동)</small>' : '') + (j.writeOk ? '' : '<br><b>→ Cloudflare R2 API 토큰 권한(Object Read &amp; Write, 이 버킷)과 Vercel의 두 열쇠 값이 짝이 맞는지 확인해 주세요.</b>'));
     if (j.corsUrl) {
       done.update('브라우저 업로드(CORS)를 점검하는 중이에요…');
       let put = false, get = false;
