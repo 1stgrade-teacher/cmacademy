@@ -1,5 +1,5 @@
 {
- "built": "2026-12-08T02:05:52.674Z",
+ "built": "2026-12-08T03:11:57.946Z",
  "books": [
   {
    "id": "b8c9cb758",
@@ -994,19 +994,6 @@
    "n": 128,
    "chapters": [
     {
-     "key": "_",
-     "name": "단원",
-     "units": [
-      {
-       "id": "u7993e1e9",
-       "name": "Chapter 05 Chapter Test — Check Up",
-       "n": 0,
-       "lv": null,
-       "sec": -1687
-      }
-     ]
-    },
-    {
      "key": "chapter01",
      "name": "Chapter 01 문장의 주요 형식",
      "units": [
@@ -1119,42 +1106,42 @@
        "name": "Point 6 현재완료 부정문·의문문",
        "n": 6,
        "lv": 2,
-       "sec": -441
+       "sec": 383
       },
       {
        "id": "udede6105",
        "name": "Point 7 현재완료 (계속): 쭉 ~해 오다",
        "n": 3,
        "lv": 1.7,
-       "sec": -392
+       "sec": 334
       },
       {
        "id": "u3aa21b4d",
        "name": "Point 8 현재완료 (경험): ~한 적이 있다",
        "n": 3,
        "lv": 2.7,
-       "sec": -536
+       "sec": 459
       },
       {
        "id": "udff2821f",
        "name": "Point 9 현재완료 (완료): 막 ~했다",
        "n": 3,
        "lv": 2.3,
-       "sec": -414
+       "sec": 356
       },
       {
        "id": "udc7b4524",
        "name": "Point 10 현재완료 (결과): ~했다(그래서 지금 ~)",
        "n": 4,
        "lv": 1.5,
-       "sec": -445
+       "sec": 409
       },
       {
        "id": "u91993f58",
        "name": "Point 11 현재완료와 과거 부사는 같이 쓸 수 없다",
        "n": 3,
        "lv": 2.3,
-       "sec": -561
+       "sec": 486
       },
       {
        "id": "u1fa721cd",
@@ -1278,6 +1265,13 @@
        "n": 4,
        "lv": 2.3,
        "sec": 674
+      },
+      {
+       "id": "u14663468",
+       "name": "Chapter Test to부정사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": -1687
       },
       {
        "id": "u1dd29bad",
@@ -3521,7 +3515,7 @@
    "grade": "고등",
    "name": "솔리드 어법 실력",
    "path": "문법/solid-advanced",
-   "n": 194,
+   "n": 273,
    "chapters": [
     {
      "key": "_",
@@ -3780,7 +3774,7 @@
     },
     {
      "key": "chapter4",
-     "name": "Chapter 4 조동사 / 가정법",
+     "name": "Chapter 04",
      "units": [
       {
        "id": "u58a8e73e",
@@ -3790,11 +3784,53 @@
        "sec": 453
       },
       {
+       "id": "ue6f20ce6",
+       "name": "point19 · Chapter 4 포인트19 조동사 + 동사원형 vs. 조동사 + have p.p. - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 202
+      },
+      {
+       "id": "u53afb4a9",
+       "name": "point19 · Chapter 4 포인트19 조동사 + 동사원형 vs. 조동사 + have p.p. - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 1.6,
+       "sec": 353
+      },
+      {
+       "id": "u788aa5ad",
+       "name": "point19 · Chapter 4 포인트19 조동사 + 동사원형 vs. 조동사 + have p.p. - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 229
+      },
+      {
        "id": "u22ddcc29",
        "name": "P20 used를 이용한 표현",
        "n": 4,
        "lv": 2,
        "sec": 386
+      },
+      {
+       "id": "ub25df1d5",
+       "name": "point20 · Chapter 4 포인트20 used를 이용한 표현 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 217
+      },
+      {
+       "id": "u002e483b",
+       "name": "point20 · Chapter 4 포인트20 used를 이용한 표현 - 문법 — 접속사 that",
+       "n": 2,
+       "lv": 2,
+       "sec": 280
+      },
+      {
+       "id": "u9584402b",
+       "name": "point20 · Chapter 4 포인트20 used를 이용한 표현 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 313
       },
       {
        "id": "ub445b6e7",
@@ -3804,11 +3840,53 @@
        "sec": 500
       },
       {
+       "id": "u971dce52",
+       "name": "point21 · Chapter 4 포인트21 조동사 관용 표현 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 170
+      },
+      {
+       "id": "u0610de47",
+       "name": "point21 · Chapter 4 포인트21 조동사 관용 표현 - 문법 — 접속사 that",
+       "n": 6,
+       "lv": 1.3,
+       "sec": 380
+      },
+      {
+       "id": "u5cc5fe14",
+       "name": "point21 · Chapter 4 포인트21 조동사 관용 표현 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 272
+      },
+      {
        "id": "ua8d7668e",
        "name": "P22 가정법 과거 vs. 가정법 과거완료 vs. 혼합 가정법",
        "n": 4,
        "lv": 2,
        "sec": 503
+      },
+      {
+       "id": "ucca8a68f",
+       "name": "point22 · Chapter 4 포인트22 가정법 과거 vs. 가정법 과거완료 vs. 혼합 가정법 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 246
+      },
+      {
+       "id": "u5d099de1",
+       "name": "point22 · Chapter 4 포인트22 가정법 과거 vs. 가정법 과거완료 vs. 혼합 가정법 - 문법 — 접속사 that",
+       "n": 4,
+       "lv": 1.5,
+       "sec": 258
+      },
+      {
+       "id": "u8b8d0d55",
+       "name": "point22 · Chapter 4 포인트22 가정법 과거 vs. 가정법 과거완료 vs. 혼합 가정법 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 194
       },
       {
        "id": "ued78a811",
@@ -3818,11 +3896,53 @@
        "sec": 595
       },
       {
+       "id": "u9a925cea",
+       "name": "point23 · Chapter 4 포인트23 that절의 should 생략 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 208
+      },
+      {
+       "id": "udd9438d1",
+       "name": "point23 · Chapter 4 포인트23 that절의 should 생략 - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 1.8,
+       "sec": 262
+      },
+      {
+       "id": "u6a9b9a2e",
+       "name": "point23 · Chapter 4 포인트23 that절의 should 생략 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 308
+      },
+      {
        "id": "u543fcf05",
        "name": "P24 as if + 가정법 / I wish + 가정법",
        "n": 4,
        "lv": 2,
        "sec": 447
+      },
+      {
+       "id": "u558e9692",
+       "name": "point24 · Chapter 4 포인트24 as if + 가정법 I wish + 가정법 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 226
+      },
+      {
+       "id": "u0f9d6645",
+       "name": "point24 · Chapter 4 포인트24 as if + 가정법 I wish + 가정법 - 문법 — 접속사 that",
+       "n": 6,
+       "lv": 1.3,
+       "sec": 304
+      },
+      {
+       "id": "u4be7ead3",
+       "name": "point24 · Chapter 4 포인트24 as if + 가정법 I wish + 가정법 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 296
       },
       {
        "id": "u9f517231",
@@ -3856,7 +3976,7 @@
     },
     {
      "key": "chapter5",
-     "name": "Chapter 5 접속사 / 전치사",
+     "name": "Chapter 05",
      "units": [
       {
        "id": "u3e97539c",
@@ -3866,11 +3986,53 @@
        "sec": 493
       },
       {
+       "id": "u4f5b72a9",
+       "name": "point25 · Chapter 5 포인트25 접속사 vs. 전치사 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 184
+      },
+      {
+       "id": "uab177788",
+       "name": "point25 · Chapter 5 포인트25 접속사 vs. 전치사 - 문법 — 접속사 that",
+       "n": 4,
+       "lv": 1,
+       "sec": 263
+      },
+      {
+       "id": "u33f0e4c8",
+       "name": "point25 · Chapter 5 포인트25 접속사 vs. 전치사 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 267
+      },
+      {
        "id": "ud94e06a8",
        "name": "P26 등위접속사 / 상관접속사",
        "n": 4,
        "lv": 2.3,
        "sec": 466
+      },
+      {
+       "id": "u2f0dba9e",
+       "name": "point26 · Chapter 5 포인트26 등위접속사 상관접속사 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 212
+      },
+      {
+       "id": "u95256cf0",
+       "name": "point26 · Chapter 5 포인트26 등위접속사 상관접속사 - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 1.6,
+       "sec": 267
+      },
+      {
+       "id": "u3c2b9b3c",
+       "name": "point26 · Chapter 5 포인트26 등위접속사 상관접속사 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 259
       },
       {
        "id": "u4602636c",
@@ -3880,11 +4042,46 @@
        "sec": 462
       },
       {
+       "id": "uf30014f3",
+       "name": "point27 · Chapter 5 포인트27 접속사 whether if vs. 접속사 that - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 164
+      },
+      {
+       "id": "uc5f3d6b7",
+       "name": "point27 · Chapter 5 포인트27 접속사 whether if vs. 접속사 that - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 1.6,
+       "sec": 293
+      },
+      {
+       "id": "uc6f542f2",
+       "name": "point27 · Chapter 5 포인트27 접속사 whether if vs. 접속사 that - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 285
+      },
+      {
        "id": "udf89d3ff",
        "name": "P28 to부정사의 to vs. 전치사 to",
        "n": 4,
        "lv": 2,
        "sec": 461
+      },
+      {
+       "id": "u5bc0eb54",
+       "name": "point28 · Chapter 5 포인트28 to부정사의 to vs. 전치사 to - 문법 — 접속사 that",
+       "n": 6,
+       "lv": 1.7,
+       "sec": 255
+      },
+      {
+       "id": "ub00effdd",
+       "name": "point28 · Chapter 5 포인트28 to부정사의 to vs. 전치사 to - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 196
       },
       {
        "id": "uc7489939",
@@ -3911,7 +4108,7 @@
     },
     {
      "key": "chapter6",
-     "name": "Chapter 6 관계사",
+     "name": "Chapter 06",
      "units": [
       {
        "id": "u9363bcfa",
@@ -3921,11 +4118,53 @@
        "sec": 480
       },
       {
+       "id": "u6694cff8",
+       "name": "point29 · Chapter 6 포인트29 관계대명사의 역할 및 쓰임 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 182
+      },
+      {
+       "id": "u4b4b8729",
+       "name": "point29 · Chapter 6 포인트29 관계대명사의 역할 및 쓰임 - 문법 — 접속사 that",
+       "n": 6,
+       "lv": 1.8,
+       "sec": 278
+      },
+      {
+       "id": "u12058721",
+       "name": "point29 · Chapter 6 포인트29 관계대명사의 역할 및 쓰임 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 155
+      },
+      {
        "id": "u603e74ea",
        "name": "P30 전치사+관계대명사 / 계속적 용법",
        "n": 4,
        "lv": 2,
        "sec": 504
+      },
+      {
+       "id": "u5f85a053",
+       "name": "point30 · Chapter 6 포인트30 전치사 + 관계대명사 계속적 용법 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 254
+      },
+      {
+       "id": "ud3bc94f8",
+       "name": "point30 · Chapter 6 포인트30 전치사 + 관계대명사 계속적 용법 - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 2,
+       "sec": 299
+      },
+      {
+       "id": "u54646855",
+       "name": "point30 · Chapter 6 포인트30 전치사 + 관계대명사 계속적 용법 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 267
       },
       {
        "id": "u35034738",
@@ -3935,11 +4174,53 @@
        "sec": 560
       },
       {
+       "id": "ucc5932c2",
+       "name": "point31 · Chapter 6 포인트31 관계부사의 역할 및 쓰임 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 198
+      },
+      {
+       "id": "u4611d92d",
+       "name": "point31 · Chapter 6 포인트31 관계부사의 역할 및 쓰임 - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 1.4,
+       "sec": 383
+      },
+      {
+       "id": "u018f9c33",
+       "name": "point31 · Chapter 6 포인트31 관계부사의 역할 및 쓰임 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 218
+      },
+      {
        "id": "ub743bdab",
        "name": "P32 관계대명사 vs. 관계부사 / 생략",
        "n": 4,
        "lv": 2.8,
        "sec": 530
+      },
+      {
+       "id": "uf7157a0e",
+       "name": "point32 · Chapter 6 포인트32 관계대명사 vs. 관계부사 생략 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 210
+      },
+      {
+       "id": "u8c51f8ab",
+       "name": "point32 · Chapter 6 포인트32 관계대명사 vs. 관계부사 생략 - 문법 — 접속사 that",
+       "n": 6,
+       "lv": 1.3,
+       "sec": 238
+      },
+      {
+       "id": "u992adced",
+       "name": "point32 · Chapter 6 포인트32 관계대명사 vs. 관계부사 생략 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 270
       },
       {
        "id": "u5d969a1f",
@@ -3949,11 +4230,53 @@
        "sec": 436
       },
       {
+       "id": "u0d8ffb23",
+       "name": "point33 · Chapter 6 포인트33 복합관계대명사 vs. 복합관계부사 - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 206
+      },
+      {
+       "id": "ue6cf983a",
+       "name": "point33 · Chapter 6 포인트33 복합관계대명사 vs. 복합관계부사 - 문법 — 접속사 that",
+       "n": 5,
+       "lv": 2,
+       "sec": 347
+      },
+      {
+       "id": "u3c0ea949",
+       "name": "point33 · Chapter 6 포인트33 복합관계대명사 vs. 복합관계부사 - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 253
+      },
+      {
        "id": "ua0d836d6",
        "name": "P34 관계대명사 what vs. 관계대명사 which[that]",
        "n": 4,
        "lv": 1.8,
        "sec": 413
+      },
+      {
+       "id": "u3a47911e",
+       "name": "point34 · Chapter 6 포인트34 관계대명사 what vs. 관계대명사 which[that] - 확인 문제 — Check Up",
+       "n": 0,
+       "lv": null,
+       "sec": 205
+      },
+      {
+       "id": "u2a77d799",
+       "name": "point34 · Chapter 6 포인트34 관계대명사 what vs. 관계대명사 which[that] - 문법 — 접속사 that",
+       "n": 4,
+       "lv": 2,
+       "sec": 286
+      },
+      {
+       "id": "u3ba3b8db",
+       "name": "point34 · Chapter 6 포인트34 관계대명사 what vs. 관계대명사 which[that] - 구문 연습",
+       "n": 0,
+       "lv": null,
+       "sec": 252
       },
       {
        "id": "uaf7f479f",
