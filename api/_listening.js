@@ -230,12 +230,14 @@ async function studentAct(act, b, who, H) {
       if (!(await head(r.key))) return [409, { ok: false, msg: "녹음이 아직 다 올라가지 않았어요. 다시 제출해 주세요." }];
       recs.push({ itemId: x.it.id, no: x.i + 1, required: !!x.it.shadowing, key: r.key, text: shadowText(x.it), duration: num(r.duration) || 0, mime: one(r.mime, 40), size: Number(r.size) || 0 });
     }
+    const setIds = new Set(set.items.map((it) => it.id)); // 받아쓰기를 실제로 해 본 문항 수 (확인 버튼을 누른 문항)
+    const dictDone = arr(b.answers).filter((a) => a && setIds.has(a.itemId) && Number(a.at) > 0 && (String(a.text || "").trim() || arr(a.inputs).some((x) => String(x || "").trim()))).length;
     const req = set.items.filter((it) => it.shadowing), reqDone = req.filter((it) => recs.some((r) => r.itemId === it.id)).length;
     const avg = items.length ? Math.round(items.reduce((s, x) => s + x.result.score, 0) / items.length) : 0;
     const now = Date.now(), ym = id.slice(0, 6);
-    const sub = { id, no: id, student: { klass: who.cls, name: who.name, sid: who.sid }, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, reqTotal: req.length, reqDone, items, recordings: recs };
+    const sub = { id, no: id, student: { klass: who.cls, name: who.name, sid: who.sid }, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, dictDone, dictTotal: set.items.length, reqTotal: req.length, reqDone, items, recordings: recs };
     if (!(await putJSON("subs/" + ym + "/" + id + ".json", sub, { ifNoneMatch: true }))) return [409, { ok: false, msg: "이미 제출된 과제예요." }];
-    const sum = { id, student: sub.student, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, reqTotal: req.length, reqDone, recCount: recs.length };
+    const sum = { id, student: sub.student, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, dictDone, dictTotal: set.items.length, reqTotal: req.length, reqDone, recCount: recs.length };
     await update("data/subs-" + ym + ".json", () => ({ list: [] }), (d) => { d.list = arr(d.list).filter((x) => x.id !== id); d.list.push(sum); });
     let hw = null; // 📸 이 세트로 낸 과제가 있으면 과제 제출 기록(노션)에도 남겨요 — 실패해도 제출은 그대로 돼요
     if (H && H.hwDone) { try { hw = await H.hwDone(who, sum); } catch (e) { console.error("[listening] hw", e); hw = { linked: 0, error: true }; } }
@@ -340,4 +342,15 @@ async function handle(act, b, req, send, H) {
     return send(502, { ok: false, error: "r2", msg: "저장소에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.", debug: String((e && e.message) || e).slice(0, 300) });
   }
 }
-module.exports = { handle, _test: { G, presign, cleanSet, kst } };
+/* 📸 과제 현황용: 이 세트들의 제출 요약 (since 이후 달들의 data/subs-YYYYMM.json) — 저장소 준비 전이면 빈 목록 */
+async function subsFor(setIds, since) {
+  if (!ready() || !setIds || !setIds.length) return [];
+  const want = new Set(setIds), months = [], end = kst().ym;
+  const d0 = new Date(Math.max(Number(since) || 0, Date.now() - 200 * 864e5) + 9 * 3600e3);
+  for (let y = d0.getUTCFullYear(), m = d0.getUTCMonth() + 1; months.length < 8; m++) { if (m > 12) { m = 1; y++; } const ym = y + String(m).padStart(2, "0"); months.push(ym); if (ym >= end) break; }
+  const lists = await Promise.all(months.map((ym) => getJSON("data/subs-" + ym + ".json").then((r) => arr((r.data || {}).list)).catch(() => [])));
+  const nid = (x) => String(x || "").replace(/-/g, "").toLowerCase();
+  return [].concat(...lists).filter((x) => x && x.student && want.has(x.setId)).map((x) => ({ id: x.id, sid: nid(x.student.sid), setId: x.setId, at: Number(x.submittedAt) || 0, avg: Number(x.avgScore) || 0,
+    dictDone: x.dictDone == null ? null : Number(x.dictDone), dictTotal: x.dictTotal == null ? null : Number(x.dictTotal), reqDone: Number(x.reqDone) || 0, reqTotal: Number(x.reqTotal) || 0, recCount: Number(x.recCount) || 0 }));
+}
+module.exports = { handle, subsFor, _test: { G, presign, cleanSet, kst } };

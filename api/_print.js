@@ -36,7 +36,8 @@ module.exports = function (ctx) {
     out.exams = (exams || []).map((e) => ({ title: P.title(e, "시험명"), kind: P.sel(e, "종류"), date: ((P.date(e, "시험일") || {}).start || "").slice(0, 10), score: P.num(e, "점수"), total: P.num(e, "만점"),
       pct: P.formula(e, "환산점수"), wrong: P.num(e, "오답 수"), range: P.text(e, "시험 범위"), retest: P.chk(e, "재시험"), retestScore: P.num(e, "재시험 점수"), grade: P.sel(e, "종합 평가"), comment: P.text(e, "코멘트") }));
     if (!hw) out.missing.push("과제");
-    out.hw = (hw || []).slice().reverse().map((h) => ({ title: h.title, due: h.due, status: h.status || (h.past ? "미제출" : "진행 중"), at: h.at, score: h.score, past: h.past }));
+    out.hw = (hw || []).slice().reverse().map((h) => ({ title: h.title, due: h.due, status: h.status || (h.past ? "미제출" : "진행 중"), at: h.at, past: h.past,
+      score: h.lsPart !== undefined ? [h.score, "🎧 " + (h.lsPart ? "받아쓰기 " + h.lsPart.avg + "% · 녹음 " + (h.lsPart.rt ? h.lsPart.rd + "/" + h.lsPart.rt : h.lsPart.rc + "개") : "듣기 앱 안 함")].filter(Boolean).join(" · ") : h.score }));
     if (!plus) out.missing.push("플러스 수업");
     out.plus = (plus || []).map((r) => { const k = P.text(r, "키").split("|"), at = P.date(r, "출석 시각"); return { date: k[1] || "", hm: k[2] || "", state: P.sel(r, "상태"), at: at && at.start ? kst(at.start).slice(11) : "", memo: P.text(r, "메모") }; })
       .filter((r) => r.date >= from && r.date <= to).sort((x, y) => (x.date + x.hm).localeCompare(y.date + y.hm));

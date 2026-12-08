@@ -63,6 +63,8 @@ function forceRelogin(msg) {
 }
 const feedbackFor = (setId) => { const l = (state.mySubs || []).filter((s) => s.setId === setId && s.feedback).sort((a, b) => b.submittedAt - a.submittedAt); return l.length ? l[0] : null; };
 const serverSubFor = (setId) => (state.mySubs || []).filter((s) => s.setId === setId).sort((a, b) => b.submittedAt - a.submittedAt)[0] || null;
+/* ↺ 이어서 다시 하기: 이 제출 뒤로 다시 하는 중이면 서버 기록으로 '제출 완료'를 다시 덮지 않아요 */
+function redoing(prog, srv) { return !!(prog && prog.redoAfter && srv && Number(srv.submittedAt) <= prog.redoAfter); }
 function submittedFromServer(s) { return { at: s.submittedAt, no: s.id, avg: s.avgScore, recCount: s.recCount != null ? s.recCount : (s.recordings || []).length, reqDone: s.reqDone, reqTotal: s.reqTotal }; }
 
 function calcStats(set, P) {
@@ -162,7 +164,7 @@ function setsHTML() {
     const P = LS.get(KEY.progress(studentId(), s.id));
     let prog = P ? Object.assign(emptyProgress(), P) : null;
     const srv = serverSubFor(s.id);
-    if (srv && !(prog && prog.submitted)) prog = Object.assign(prog || emptyProgress(), { submitted: submittedFromServer(srv) }); // 다른 기기에서 낸 과제도 '제출 완료'로
+    if (srv && !(prog && prog.submitted) && !redoing(prog, srv)) prog = Object.assign(prog || emptyProgress(), { submitted: submittedFromServer(srv) }); // 다른 기기에서 낸 과제도 '제출 완료'로
     const c = prog ? calcStats(s, prog) : null;
     const started = prog && (c.checked || c.recAll || prog.submitted);
     const fb = feedbackFor(s.id);
@@ -215,7 +217,7 @@ function studyHTML() {
     <div class="hdr-progress"><div class="progress"><i id="hdrBar" style="width:${c.pct}%"></i></div><span class="hdr-pct">진행률 <b id="hdrPct">${c.pct}%</b></span></div>
   </div></header>
   <main class="wrap study">
-    ${!state.preview && HWC.is(state.setId) && !(state.progress && state.progress.submitted) ? `<div class="hw-banner"><div><b>📸 과제로 하는 중이에요.</b> 받아쓰기 → 쉐도잉 → <b>제출</b>까지 하면 과제가 저절로 「제출」로 바뀌어요.</div>${hwBackBtn('btn btn-outline btn-sm')}</div>` : ''}
+    ${!state.preview && HWC.is(state.setId) && !(state.progress && state.progress.submitted) ? `<div class="hw-banner"><div><b>📸 과제로 하는 중이에요.</b> 받아쓰기 → 쉐도잉 녹음 → <b>제출</b>까지 하면 과제에 저절로 기록돼요.</div>${hwBackBtn('btn btn-outline btn-sm')}</div>` : ''}
     <nav class="steps" id="steps">${stepsHTML()}</nav>
     <section id="stepBody">${stepBodyHTML()}</section>
   </main>`;
@@ -465,6 +467,7 @@ function receiptHTML() {
     </div>
     <div class="receipt-actions">
       <button class="btn btn-outline btn-lg" data-act="goStep" data-v="1">제출 내용 보기</button>
+      ${state.preview ? '' : `<button class="btn btn-outline btn-lg" data-act="redoSet">${ICON.redo} 이어서 다시 하기</button>`}
       ${HWC.is(state.setId) ? `<a class="btn btn-primary btn-lg" href="/과제/" data-act="hwBack">📸 과제 목록으로</a>` : `<button class="btn btn-primary btn-lg" data-act="backToSets">학습 목록으로</button>`}
     </div>
     ${Store.mode === 'local' ? '<p class="hint center">[테스트 버전] 지금은 이 기기에만 저장돼요.</p>' : ''}
@@ -472,6 +475,10 @@ function receiptHTML() {
 }
 function hwRecordHTML(hw) {
   if (!hw) return '';
+  const parts = hw.parts && hw.parts.length ? `<div class="hw-rec ok">${ICON.check}<div><small>📸 과제 기록</small>${hw.parts.map((t) => `「${esc(t)}」`).join(', ')}의 <b>듣기 앱 과제</b>가 체크됐어요. 사진 과제가 있으면 그것도 잊지 말고 내요!</div></div>` : '';
+  return hwRecordMain(hw) + parts;
+}
+function hwRecordMain(hw) {
   if (hw.linked) return `<div class="hw-rec ok">${ICON.check}<div><small>📸 과제 기록</small>${hw.titles.map((t) => `「${esc(t)}」`).join(', ')} — <b>${hw.late ? '늦게 제출' : '제출'}</b>로 기록됐어요.</div></div>`;
   if (hw.kept && hw.kept.length) return `<div class="hw-rec">${ICON.info}<div><small>📸 과제 기록</small>${hw.kept.map((t) => `「${esc(t)}」`).join(', ')}은(는) 이미 낸 기록이 있어서 처음 기록을 그대로 뒀어요.</div></div>`;
   if (hw.error) return `<div class="hw-rec warn">${ICON.alert}<div><small>📸 과제 기록</small>과제 기록을 남기지 못했어요. 제출은 잘 됐으니 선생님께 알려 주세요.</div></div>`;
@@ -540,7 +547,7 @@ async function openSet(idOrSet) {
   const set = await prepareSet(raw);
   state.setId = set.id; state.set = set; state.progress = loadProgressFor(set.id); state.showKor = {};
   const srv = !state.preview && serverSubFor(set.id);
-  if (srv && !state.progress.submitted) { state.progress.submitted = submittedFromServer(srv); saveProgress(); }
+  if (srv && !state.progress.submitted && !redoing(state.progress, srv)) { state.progress.submitted = submittedFromServer(srv); saveProgress(); }
   const c = stats(), P = state.progress;
   let step = P.submitted ? 3 : (P.ui.step || 1);
   if (step >= 2 && !c.s1) step = 1;
@@ -556,6 +563,7 @@ async function openSet(idOrSet) {
       if (!r) return;
       if (state.setId === set.id && state.progress && state.progress.submitted) { state.progress.submitted.hw = r; saveProgress(); if (state.step === 3) renderStepBody(); }
       if (r.linked) toast(`📸 과제 「${esc(r.titles[0])}」을(를) 이 제출로 <b>${r.late ? '늦게 제출' : '제출'}</b> 처리했어요.`, 3500);
+      else if (r.parts && r.parts.length) toast(`📸 과제 「${esc(r.parts[0])}」의 듣기 앱 과제가 이 제출로 체크돼 있어요.`, 3500);
     }).catch(() => { HWC.set(Object.assign({}, hw, { linked: false })); });
   }
 }
@@ -592,6 +600,14 @@ Object.assign(ACTIONS, {
     saveSession(); render();
   },
   openSet(el, id) { openSet(id); },
+  async redoSet() {
+    const P = state.progress; if (!P || !P.submitted) return;
+    const ok = await confirmModal('이어서 다시 할까요?', '지금까지 쓴 받아쓰기 답과 녹음은 그대로 남아요.<br>빠진 문항·녹음을 채우거나 고친 뒤 <b>다시 제출</b>하면 선생님께 새 제출로 보여요.<br><small>(과제 현황에는 마감 전에 낸 것 중 마지막 제출이 반영돼요)</small>', '다시 하기');
+    if (!ok) return;
+    P.redoAfter = Math.max(Number(P.submitted.at) || 0, Date.now()); P.submitted = null; P.ui.step = 1; P.ui.itemIdx = 0;
+    saveProgress(); state.step = 1; state.itemIdx = 0; render();
+    toast('다시 하는 중이에요. 끝나면 3단계에서 <b>다시 제출</b>하세요.', 2600);
+  },
   hwBack(el, id, e) { if (guardRec()) { if (e) e.preventDefault(); return; } flushSave(); stopAllAudio(); HWC.clear(); location.href = '/과제/'; },
   async reloadSets() { await loadSets().catch(() => {}); render(); },
   /* 서버 로그인 단계 */

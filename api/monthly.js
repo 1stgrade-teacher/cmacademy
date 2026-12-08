@@ -1145,7 +1145,7 @@ async function studentClasses() {
 }
 let _game = null; const GAME = () => _game || (_game = require("./_game.js")({ notion, queryAll, P, rt, sel, clip, uuid, normId, id32, getLastErr: () => lastErr }));
 const HW = () => _hw || (_hw = require("./_homework.js")({ ALERT: () => ALERT(), notion, queryAll, P, rt, sel, clip, uuid, normId, id32, roster, STUDENT_DB, listenUnit, getLastErr: () => lastErr,
-  CERT_DB: () => id32(process.env.NOTION_DB_ID || "d6164dec4d2e461aa2f102de18814b7d"), lecInfo }));
+  CERT_DB: () => id32(process.env.NOTION_DB_ID || "d6164dec4d2e461aa2f102de18814b7d"), lecInfo, lsSubs: (setIds, since) => require("./_listening.js").subsFor(setIds, since) }));
 // 🎬 인강 과제에 고를 수 있는 강의(문제은행 기본 교재의 과 = 강의 페이지 하나) → { u, f: 파일 경로, t: 강의 이름, b: 교재, c: 단원 }
 function lecInfo(uid) {
   if (!/^u[0-9a-f]{8}$/.test(uid || "") || !loadCatalog()) return null;
