@@ -11,6 +11,18 @@ h1 a{font-size:13px;font-weight:600;color:var(--ac-ink)}
 h2{font-size:17px;margin:0 0 10px}
 h3{font-size:15px;margin:16px 0 8px}
 .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(10,60,62,.08)}
+/* 📸 과제 화면: 영역 나누기 탭 + 영역마다 색 띠 */
+.hwnav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.hwnav button{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 2px 8px rgba(10,60,62,.06);cursor:pointer;font-weight:800}
+.hwnav button .i{grid-row:1/3;font-size:26px;line-height:1}.hwnav button .t{font-size:16px}.hwnav button .s{font-size:12.5px;font-weight:500;color:var(--muted)}
+.hwnav button.on{border-color:var(--hc,#0E8A8C);background:var(--hb,#E8F6F5);box-shadow:0 0 0 3px var(--hr,rgba(14,138,140,.15))}
+.hwnav button[data-hws=list]{--hc:#0E8A8C;--hb:#E8F6F5;--hr:rgba(14,138,140,.15)}.hwnav button[data-hws=plan]{--hc:#2F6FD6;--hb:#EEF4FF;--hr:rgba(47,111,214,.15)}.hwnav button[data-hws=sched]{--hc:#7A4FD6;--hb:#F4EFFF;--hr:rgba(122,79,214,.15)}
+.hwnav em{position:absolute;top:-8px;right:10px;font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;background:#E8590C;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.hwnav em:empty{display:none}.hwnav em.n{background:var(--hc);}
+.hwjump{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}.hwjump:empty{display:none}.hwjump a{font-size:13px;font-weight:700;color:var(--ac-ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;text-decoration:none}.hwjump a:hover{background:var(--ac-soft)}
+.card.hs-off{display:none!important}.card.hs{border-top:5px solid var(--hc,#0E8A8C);padding-top:14px}.card.hs h2{color:var(--hk,var(--ink))}
+.card.hs-list{--hc:#0E8A8C;--hk:#0A5F61}.card.hs-new{--hc:#E8590C;--hk:#B4470A;background:#FFFCF8}.card.hs-mp{--hc:#2F6FD6;--hk:#1F4E9C}.card.hs-sc{--hc:#7A4FD6;--hk:#5634A8}.card.hs-gen{--hc:#1F9D6A;--hk:#157050}.card.hs-up{--hc:#A77BE8;--hk:#5634A8}
+.hsh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}.hsh h2{margin:0}
+@media(max-width:700px){.hwnav{gap:6px}.hwnav button{grid-template-columns:1fr;grid-template-rows:auto auto;justify-items:center;text-align:center;padding:8px 6px;row-gap:2px}.hwnav button .i{grid-row:auto;font-size:22px}.hwnav button .t{font-size:13px;line-height:1.25;word-break:keep-all}.hwnav button .s{display:none}.hwnav em{right:4px;font-size:11px;padding:1px 6px}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 label.l{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
 input,select,textarea{width:100%;border:1px solid #CFE5E4;border-radius:9px;padding:9px 10px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit}
@@ -593,82 +605,20 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     </div>
   </section>
   <section id="v-hw" style="display:none">
-    <div class="card" id="mpCard">
-      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🗓 월간 과제 계획</h2><div class="row" style="margin:0;align-items:center"><select id="mpCls" style="width:auto"></select><button class="sub sm" id="mpPrev" title="지난달">◀</button><b id="mpYm" style="min-width:96px;text-align:center"></b><button class="sub sm" id="mpNext" title="다음 달">▶</button><button class="sub sm" id="mpToday">이번 달</button></div></div>
-      <div class="hint">달력에서 <b>날짜를 누르면</b> 그날 마감인 과제가 아래 목록에 들어가요. 한 달 치를 넣고 <b>💾 모두 저장</b>을 누르면, 마감 시간이 지날 때마다 안 낸 학생의 학부모님께 자동으로 알림(카카오 알림톡, 안 되면 문자)이 가요. 이미 저장한 과제를 누르면 아래 수정 칸에서 고칠 수 있어요.</div>
-      <div class="cal" id="mpCal"><p class="hint">불러오는 중…</p></div>
-      <div class="hint"><span class="cc s">학생에게 보임</span> <span class="cc w">공개 전</span> <span class="cc d">마감 지남</span> <span class="cc n">새로 넣을 과제 (누르면 빠져요)</span></div>
-      <details class="mpd" id="mpRepDet">
-        <summary>🔁 요일 반복으로 한 달 채우기</summary>
-        <div class="hint" style="margin-top:4px">고른 요일마다 이 달(오늘 이후)에 과제를 넣어요. 과제명에 <b>{n}</b>을 쓰면 1, 2, 3… 번호가, <b>{날짜}</b>를 쓰면 11/3처럼 날짜가 들어가요.</div>
-        <div class="wk" id="mpWk" style="margin-top:8px"></div>
-        <div class="grid" style="margin-top:8px">
-          <div style="grid-column:span 2"><label class="l">과제명 형식</label><input id="mpPat" placeholder="예: Day {n} 단어 3번씩 쓰기"></div>
-          <div><label class="l">시작 번호</label><input id="mpStart" type="number" min="0" value="1"></div>
-          <div><label class="l">마감 시간</label><input id="mpTime" type="time" value="21:00"></div>
-        </div>
-        <label class="l" style="margin-top:8px">설명 (학생에게 보여요, 비워도 돼요)</label><input id="mpDesc" placeholder="예: 공책에 3번씩 쓰고 사진 올리기">
-        <div class="row" style="margin-top:8px"><label><input type="checkbox" id="mpSkip" checked> 이미 과제가 있는 날은 건너뛰기</label><button class="sub" id="mpFill">이 달에 채우기</button></div>
-      </details>
-      <details class="mpd">
-        <summary>📋 엑셀에서 붙여넣기</summary>
-        <div class="hint" style="margin-top:4px">엑셀에서 <b>날짜 → 과제명 → 설명(선택) → 마감 시간(선택)</b> 순서의 칸을 드래그해 복사한 뒤 붙여넣으세요. 날짜는 <b>11/3</b>, <b>11월 3일</b>, <b>2026-11-03</b>, 그냥 <b>3</b>(이 달 3일) 모두 돼요. 시간을 비우면 위 「마감 시간」을 써요.</div>
-        <textarea id="mpPaste" rows="5" placeholder="11/3&#9;Day 1 단어 3번씩 쓰기&#9;교재 12~13쪽&#10;11/5&#9;Day 2 단어 3번씩 쓰기"></textarea>
-        <div class="row" style="margin-top:8px"><button class="sub" id="mpParse">목록에 넣기</button><span class="msg" id="mpPasteMsg" style="margin:0"></span></div>
-      </details>
-      <div id="mpDrafts"></div>
-      <div class="row" style="margin-top:10px;align-items:center"><label class="l" style="margin:0">학생에게 보이기</label><select id="mpShow" style="width:auto"><option value="0">마감 당일 0시부터</option><option value="1">마감 1일 전부터</option><option value="2">마감 2일 전부터</option><option value="3">마감 3일 전부터</option><option value="7">마감 7일 전부터</option><option value="">바로 (모두 보이기)</option></select><label><input type="checkbox" id="mpNotify" checked> 마감까지 안 내면 학부모님께 알림 보내기</label></div>
-      <div class="row" style="margin-top:10px"><button id="mpSave" disabled>💾 모두 저장</button><button class="sub" id="mpClear" style="display:none">목록 비우기</button><span class="msg" id="mpMsg" style="margin:0"></span></div>
+    <div class="hwnav" id="hwNav" role="tablist" aria-label="과제 화면 나누기">
+      <button type="button" data-hws="list" class="on"><span class="i">📋</span><span class="t">과제 목록 · 새 과제</span><span class="s">내고 · 검사하기</span><em id="hwNavN1"></em></button>
+      <button type="button" data-hws="plan"><span class="i">🗓</span><span class="t">월간 과제 계획</span><span class="s">한 달 치 한꺼번에</span><em id="hwNavN2"></em></button>
+      <button type="button" data-hws="sched"><span class="i">📅</span><span class="t">반 일정 · 단어시험</span><span class="s">일정 · 자동 만들기 · 앞으로</span><em id="hwNavN3"></em></button>
     </div>
-    <div class="card" id="scCard">
-      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📅 반 일정 <span style="font-weight:500;font-size:14px;color:var(--muted)">단어시험·평가·휴원 미리 알리기</span></h2><div class="row" style="margin:0;align-items:center"><select id="scCls" style="width:auto"></select><button class="sub sm" id="scPrev" title="지난달">◀</button><b id="scYm" style="min-width:96px;text-align:center"></b><button class="sub sm" id="scNext" title="다음 달">▶</button><button class="sub sm" id="scToday">오늘</button></div></div>
-      <div class="hint">달력에서 <b>날짜를 누르면</b> 그날 일정이 아래 목록에 들어가요. 넣어 둔 일정은 학생 <b>과제 페이지의 🗓 달력</b>과 <b>📅 다가오는 일정(3주)</b>, <b>학부모 앱(4주)</b>에 바로 보여요(따로 링크를 안 보내도 돼요). <b>🔔 알림</b>을 켠 일정은 <b>전날 저녁 6~11시</b>에 학부모 앱으로 자동 안내가 가고, <b>📝 시험지</b>가 연결된 일정은 학생 화면에 「시험 보기」 버튼이 생겨요. 저장한 일정을 누르거나 아래 <b>📋 앞으로의 일정</b>에서 고르면 날짜·시간·범위를 고칠 수 있어요. 회색 글씨는 같은 날 마감인 과제예요.</div>
-      <div class="cal" id="scCal"><p class="hint">불러오는 중…</p></div>
-      <div class="hint"><span class="cc e">저장한 일정</span> <span class="cc e off">휴원</span> <span class="cc ne">새로 넣을 일정</span> <span class="cc h">마감 과제</span></div>
-      <details class="mpd" id="scGenDet" open>
-        <summary>📚 단어 일정 자동으로 만들기</summary>
-        <div class="hint" style="margin-top:4px">단어장의 Day 순서대로, 고른 요일마다 시험 일정을 쭉 넣어요. 일정명에 <b>{범위}</b>를 쓰면 「워드마스터 Day 10~12」처럼, <b>{n}</b>을 쓰면 1, 2, 3… 번호가 들어가요. <b>휴원</b> 일정이 있는 날은 건너뛰어요.</div>
-        <div class="grid" style="margin-top:8px">
-          <div style="grid-column:span 2"><label class="l">단어장 <span class="hint" id="scBookN" style="margin:0"></span></label><input id="scBookQ" placeholder="🔍 단어장 이름으로 찾기" style="margin-bottom:4px"><select id="scBook"></select></div>
-          <div style="grid-column:span 2"><label class="l">시작 Day</label><select id="scFrom"></select></div>
-          <div><label class="l">한 번에 몇 Day</label><input id="scPer" type="number" min="1" max="20" value="1"></div>
-          <div><label class="l">시작 날짜</label><input id="scStart" type="date"></div>
-          <div><label class="l">끝나는 날짜 <span class="hint" style="margin:0">(선택)</span></label><input id="scUntil" type="date"></div>
-          <div><label class="l">횟수 (비우면 끝까지)</label><input id="scCount" type="number" min="1" max="80" placeholder="끝까지"></div>
-          <div><label class="l">종류</label><select id="scKind"></select></div>
-        </div>
-        <label class="l" style="margin-top:8px">⏸ 쉬는 기간 <span class="hint" style="margin:0">(시험 기간·방학 등 · 이 기간에는 일정을 넣지 않고, 다음 진도는 끝난 뒤에 이어서 해요)</span></label>
-        <div class="row" style="gap:6px"><input id="scPzA" type="date" style="width:auto"><span>~</span><input id="scPzB" type="date" style="width:auto"><button class="sm sub" id="scPzAdd" type="button">＋ 쉬는 기간 넣기</button></div>
-        <div id="scPz" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
-        <label class="l" style="margin-top:8px">시험 요일</label><div class="wk" id="scWk"></div>
-        <div class="grid" style="margin-top:8px">
-          <div><label class="l">시험 시작 시간</label><input id="scTime" type="time"></div>
-          <div><label class="l">끝 시간 <span class="hint" style="margin:0">(선택)</span></label><input id="scEnd" type="time"></div>
-          <div style="grid-column:span 2;display:flex;align-items:flex-end"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="scNotify" checked> 🔔 전날 저녁 학부모 앱으로 알림</label></div>
-        </div>
-        <div id="scMkBox" style="margin-top:8px;padding:10px 12px;border:1px dashed #9BD3D0;border-radius:10px;background:var(--ac-soft)">
-          <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" id="scMk" checked> 📝 일정마다 단어시험지도 같이 만들기</label>
-          <div class="hint" style="margin:4px 0 0">학생 과제 화면의 일정에 <b>「📝 시험 보기」</b> 버튼이 생기고, 그날 위 시간에만 열려요(시간을 비우면 그날 하루 종일). 결과는 📊 응시 결과에서 시험마다 봐요.</div>
-          <div class="grid" id="scMkOpt" style="margin-top:6px">
-            <div><label class="l">문항 수</label><input id="scQn" type="number" min="5" max="100" value="30"></div>
-            <div><label class="l">유형 묶음 (빠르게 고르기)</label><select id="scLv"><option value="1">기본 (고르기 위주)</option><option value="2" selected>표준 (뜻·철자 쓰기)</option><option value="3">심화 (쓰기·예문)</option><option value="0">✅ 모든 유형</option></select></div>
-            <div><label class="l">제한시간(분, 0=없음)</label><input id="scMin" type="number" min="0" max="180" value="0"></div>
-            <div><label class="l">통과 기준(%)</label><input id="scPass" type="number" min="0" max="100" value="80"></div>
-            <div style="grid-column:1/-1"><label class="l">문제 유형 <span class="hint" style="margin:0">(여러 개 고르면 골고루 섞여요 · 숫자 = 고른 단어장에서 만들 수 있는 문제 수)</span></label><div id="scVt" style="display:flex;flex-wrap:wrap;gap:4px 14px"></div></div>
-          </div>
-        </div>
-        <div class="grid" style="margin-top:8px"><div style="grid-column:span 2"><label class="l">일정명 형식</label><input id="scPat" value="{범위} 단어시험"></div><div style="grid-column:span 2"><label class="l">메모 (학생에게 보여요, 선택)</label><input id="scMemo" placeholder="예: 30문항 · 철자까지 정확히"></div></div>
-        <div class="row" style="margin-top:8px"><button class="sub" id="scGen">📅 일정 만들기</button><span class="msg" id="scGenMsg" style="margin:0"></span></div>
-      </details>
-      <div id="scDrafts"></div>
-      <div class="row" style="margin-top:10px"><button id="scSave" disabled>💾 일정 저장</button><button class="sub" id="scClear" style="display:none">목록 비우기</button><span class="msg" id="scMsg" style="margin:0"></span></div>
-      <div style="margin-top:16px;border-top:1px solid var(--line, #DCE7E7);padding-top:12px">
-        <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">📋 앞으로의 일정 <span class="hint" style="margin:0;font-weight:400">(오늘부터 8주 · 위에서 고른 반)</span></h3><button class="sub sm" id="scUpLoad">새로고침</button></div>
-        <div class="row" style="margin-top:6px;gap:6px"><button class="sm sub" id="scUpEdit" disabled>✏️ 고르고 고치기</button><span class="hint" style="margin:0">날짜</span><input id="scUpN" type="number" value="7" style="width:64px"><span class="hint" style="margin:0">일</span><button class="sm sub" id="scUpShift" disabled>📆 옮기기</button><button class="sm warn" id="scUpDel" disabled>🗑 지우기</button><button class="sm sub" id="scUpCopy">📋 학생·학부모 공지 복사</button><button class="sm warn" id="scUpDup" style="display:none"></button></div>
-        <div id="scUp" style="margin-top:6px"><p class="hint">불러오는 중…</p></div>
-      </div>
+    <div class="hwjump" id="hwJump"></div>
+    <div class="card hs hs-list" id="hwListCard" data-hwsec="list">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">📋 과제 목록</h2><div class="row" style="margin:0"><select id="hwFilter" style="width:auto"><option value="">모든 반</option></select><button class="sub sm" id="hwReload">새로고침</button><button class="sub sm" id="hwCheck" title="마감이 지난 과제를 지금 바로 확인해서 미제출 기록·알림을 보내요">⏰ 지금 마감 확인</button></div></div>
+      <div class="hint" id="hwMode"></div>
+      <div class="hint">2주 넘게 남은 과제는 <a href="#" data-hwgo="plan">🗓 월간 과제 계획</a> 달력에서 보여요.</div>
+      <div id="hwList"><p class="hint">불러오는 중…</p></div>
     </div>
-    <div class="card">
+    <div class="card hs hs-list" id="hwDetailCard" data-hwsec="list" style="display:none"><div id="hwDetail"></div></div>
+    <div class="card hs hs-new" id="hwFormCard" data-hwsec="list">
       <h2 id="hwFormTitle">📸 새 과제</h2>
       <div class="grid">
         <div><label class="l">반</label><select id="hwCls"></select></div>
@@ -718,13 +668,81 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
       <div class="row" style="margin-top:10px"><button id="hwSave">💾 과제 저장</button><button class="sub" id="hwNew">새로 쓰기</button><span class="msg" id="hwMsg" style="margin:0"></span></div>
       <div class="hint" id="hwLink"></div>
     </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">과제 목록</h2><div class="row" style="margin:0"><select id="hwFilter" style="width:auto"><option value="">모든 반</option></select><button class="sub sm" id="hwReload">새로고침</button><button class="sub sm" id="hwCheck" title="마감이 지난 과제를 지금 바로 확인해서 미제출 기록·알림을 보내요">⏰ 지금 마감 확인</button></div></div>
-      <div class="hint" id="hwMode"></div>
-      <div class="hint">2주 넘게 남은 과제는 위 🗓 달력에서 보여요.</div>
-      <div id="hwList"><p class="hint">불러오는 중…</p></div>
+    <div class="card hs hs-mp" id="mpCard" data-hwsec="plan">
+      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🗓 월간 과제 계획</h2><div class="row" style="margin:0;align-items:center"><select id="mpCls" style="width:auto"></select><button class="sub sm" id="mpPrev" title="지난달">◀</button><b id="mpYm" style="min-width:96px;text-align:center"></b><button class="sub sm" id="mpNext" title="다음 달">▶</button><button class="sub sm" id="mpToday">이번 달</button></div></div>
+      <div class="hint">달력에서 <b>날짜를 누르면</b> 그날 마감인 과제가 아래 목록에 들어가요. 한 달 치를 넣고 <b>💾 모두 저장</b>을 누르면, 마감 시간이 지날 때마다 안 낸 학생의 학부모님께 자동으로 알림(카카오 알림톡, 안 되면 문자)이 가요. 이미 저장한 과제를 누르면 「📋 과제 목록 · 새 과제」의 수정 칸으로 가서 고칠 수 있어요.</div>
+      <div class="cal" id="mpCal"><p class="hint">불러오는 중…</p></div>
+      <div class="hint"><span class="cc s">학생에게 보임</span> <span class="cc w">공개 전</span> <span class="cc d">마감 지남</span> <span class="cc n">새로 넣을 과제 (누르면 빠져요)</span></div>
+      <details class="mpd" id="mpRepDet">
+        <summary>🔁 요일 반복으로 한 달 채우기</summary>
+        <div class="hint" style="margin-top:4px">고른 요일마다 이 달(오늘 이후)에 과제를 넣어요. 과제명에 <b>{n}</b>을 쓰면 1, 2, 3… 번호가, <b>{날짜}</b>를 쓰면 11/3처럼 날짜가 들어가요.</div>
+        <div class="wk" id="mpWk" style="margin-top:8px"></div>
+        <div class="grid" style="margin-top:8px">
+          <div style="grid-column:span 2"><label class="l">과제명 형식</label><input id="mpPat" placeholder="예: Day {n} 단어 3번씩 쓰기"></div>
+          <div><label class="l">시작 번호</label><input id="mpStart" type="number" min="0" value="1"></div>
+          <div><label class="l">마감 시간</label><input id="mpTime" type="time" value="21:00"></div>
+        </div>
+        <label class="l" style="margin-top:8px">설명 (학생에게 보여요, 비워도 돼요)</label><input id="mpDesc" placeholder="예: 공책에 3번씩 쓰고 사진 올리기">
+        <div class="row" style="margin-top:8px"><label><input type="checkbox" id="mpSkip" checked> 이미 과제가 있는 날은 건너뛰기</label><button class="sub" id="mpFill">이 달에 채우기</button></div>
+      </details>
+      <details class="mpd">
+        <summary>📋 엑셀에서 붙여넣기</summary>
+        <div class="hint" style="margin-top:4px">엑셀에서 <b>날짜 → 과제명 → 설명(선택) → 마감 시간(선택)</b> 순서의 칸을 드래그해 복사한 뒤 붙여넣으세요. 날짜는 <b>11/3</b>, <b>11월 3일</b>, <b>2026-11-03</b>, 그냥 <b>3</b>(이 달 3일) 모두 돼요. 시간을 비우면 위 「마감 시간」을 써요.</div>
+        <textarea id="mpPaste" rows="5" placeholder="11/3&#9;Day 1 단어 3번씩 쓰기&#9;교재 12~13쪽&#10;11/5&#9;Day 2 단어 3번씩 쓰기"></textarea>
+        <div class="row" style="margin-top:8px"><button class="sub" id="mpParse">목록에 넣기</button><span class="msg" id="mpPasteMsg" style="margin:0"></span></div>
+      </details>
+      <div id="mpDrafts"></div>
+      <div class="row" style="margin-top:10px;align-items:center"><label class="l" style="margin:0">학생에게 보이기</label><select id="mpShow" style="width:auto"><option value="0">마감 당일 0시부터</option><option value="1">마감 1일 전부터</option><option value="2">마감 2일 전부터</option><option value="3">마감 3일 전부터</option><option value="7">마감 7일 전부터</option><option value="">바로 (모두 보이기)</option></select><label><input type="checkbox" id="mpNotify" checked> 마감까지 안 내면 학부모님께 알림 보내기</label></div>
+      <div class="row" style="margin-top:10px"><button id="mpSave" disabled>💾 모두 저장</button><button class="sub" id="mpClear" style="display:none">목록 비우기</button><span class="msg" id="mpMsg" style="margin:0"></span></div>
     </div>
-    <div class="card" id="hwDetailCard" style="display:none"><div id="hwDetail"></div></div>
+    <div class="card hs hs-sc" id="scCard" data-hwsec="sched">
+      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📅 반 일정 <span style="font-weight:500;font-size:14px;color:var(--muted)">단어시험·평가·휴원 미리 알리기</span></h2><div class="row" style="margin:0;align-items:center"><select id="scCls" style="width:auto"></select><button class="sub sm" id="scPrev" title="지난달">◀</button><b id="scYm" style="min-width:96px;text-align:center"></b><button class="sub sm" id="scNext" title="다음 달">▶</button><button class="sub sm" id="scToday">오늘</button></div></div>
+      <div class="hint">달력에서 <b>날짜를 누르면</b> 그날 일정이 아래 목록에 들어가요. 넣어 둔 일정은 학생 <b>과제 페이지의 🗓 달력</b>과 <b>📅 다가오는 일정(3주)</b>, <b>학부모 앱(4주)</b>에 바로 보여요(따로 링크를 안 보내도 돼요). <b>🔔 알림</b>을 켠 일정은 <b>전날 저녁 6~11시</b>에 학부모 앱으로 자동 안내가 가고, <b>📝 시험지</b>가 연결된 일정은 학생 화면에 「시험 보기」 버튼이 생겨요. 저장한 일정을 누르거나 아래 <b>📋 앞으로의 일정</b>에서 고르면 날짜·시간·범위를 고칠 수 있어요. 회색 글씨는 같은 날 마감인 과제예요.</div>
+      <div class="cal" id="scCal"><p class="hint">불러오는 중…</p></div>
+      <div class="hint"><span class="cc e">저장한 일정</span> <span class="cc e off">휴원</span> <span class="cc ne">새로 넣을 일정</span> <span class="cc h">마감 과제</span></div>
+      <div id="scDrafts"></div>
+      <div class="row" style="margin-top:10px"><button id="scSave" disabled>💾 일정 저장</button><button class="sub" id="scClear" style="display:none">목록 비우기</button><span class="msg" id="scMsg" style="margin:0"></span></div>
+    </div>
+    <div class="card hs hs-gen" id="scGenCard" data-hwsec="sched">
+      <div class="hsh"><h2>📚 단어 일정 자동으로 만들기</h2><span class="hint" style="margin:0">만든 일정은 위 <b>📅 반 일정</b>의 「넣을 일정」 목록에 들어가요 → 💾 저장</span></div>
+        <div class="hint" style="margin-top:4px">단어장의 Day 순서대로, 고른 요일마다 시험 일정을 쭉 넣어요. 일정명에 <b>{범위}</b>를 쓰면 「워드마스터 Day 10~12」처럼, <b>{n}</b>을 쓰면 1, 2, 3… 번호가 들어가요. <b>휴원</b> 일정이 있는 날은 건너뛰어요.</div>
+        <div class="grid" style="margin-top:8px">
+          <div style="grid-column:span 2"><label class="l">단어장 <span class="hint" id="scBookN" style="margin:0"></span></label><input id="scBookQ" placeholder="🔍 단어장 이름으로 찾기" style="margin-bottom:4px"><select id="scBook"></select></div>
+          <div style="grid-column:span 2"><label class="l">시작 Day</label><select id="scFrom"></select></div>
+          <div><label class="l">한 번에 몇 Day</label><input id="scPer" type="number" min="1" max="20" value="1"></div>
+          <div><label class="l">시작 날짜</label><input id="scStart" type="date"></div>
+          <div><label class="l">끝나는 날짜 <span class="hint" style="margin:0">(선택)</span></label><input id="scUntil" type="date"></div>
+          <div><label class="l">횟수 (비우면 끝까지)</label><input id="scCount" type="number" min="1" max="80" placeholder="끝까지"></div>
+          <div><label class="l">종류</label><select id="scKind"></select></div>
+        </div>
+        <label class="l" style="margin-top:8px">⏸ 쉬는 기간 <span class="hint" style="margin:0">(시험 기간·방학 등 · 이 기간에는 일정을 넣지 않고, 다음 진도는 끝난 뒤에 이어서 해요)</span></label>
+        <div class="row" style="gap:6px"><input id="scPzA" type="date" style="width:auto"><span>~</span><input id="scPzB" type="date" style="width:auto"><button class="sm sub" id="scPzAdd" type="button">＋ 쉬는 기간 넣기</button></div>
+        <div id="scPz" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+        <label class="l" style="margin-top:8px">시험 요일</label><div class="wk" id="scWk"></div>
+        <div class="grid" style="margin-top:8px">
+          <div><label class="l">시험 시작 시간</label><input id="scTime" type="time"></div>
+          <div><label class="l">끝 시간 <span class="hint" style="margin:0">(선택)</span></label><input id="scEnd" type="time"></div>
+          <div style="grid-column:span 2;display:flex;align-items:flex-end"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="scNotify" checked> 🔔 전날 저녁 학부모 앱으로 알림</label></div>
+        </div>
+        <div id="scMkBox" style="margin-top:8px;padding:10px 12px;border:1px dashed #9BD3D0;border-radius:10px;background:var(--ac-soft)">
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" id="scMk" checked> 📝 일정마다 단어시험지도 같이 만들기</label>
+          <div class="hint" style="margin:4px 0 0">학생 과제 화면의 일정에 <b>「📝 시험 보기」</b> 버튼이 생기고, 그날 위 시간에만 열려요(시간을 비우면 그날 하루 종일). 결과는 📊 응시 결과에서 시험마다 봐요.</div>
+          <div class="grid" id="scMkOpt" style="margin-top:6px">
+            <div><label class="l">문항 수</label><input id="scQn" type="number" min="5" max="100" value="30"></div>
+            <div><label class="l">유형 묶음 (빠르게 고르기)</label><select id="scLv"><option value="1">기본 (고르기 위주)</option><option value="2" selected>표준 (뜻·철자 쓰기)</option><option value="3">심화 (쓰기·예문)</option><option value="0">✅ 모든 유형</option></select></div>
+            <div><label class="l">제한시간(분, 0=없음)</label><input id="scMin" type="number" min="0" max="180" value="0"></div>
+            <div><label class="l">통과 기준(%)</label><input id="scPass" type="number" min="0" max="100" value="80"></div>
+            <div style="grid-column:1/-1"><label class="l">문제 유형 <span class="hint" style="margin:0">(여러 개 고르면 골고루 섞여요 · 숫자 = 고른 단어장에서 만들 수 있는 문제 수)</span></label><div id="scVt" style="display:flex;flex-wrap:wrap;gap:4px 14px"></div></div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:8px"><div style="grid-column:span 2"><label class="l">일정명 형식</label><input id="scPat" value="{범위} 단어시험"></div><div style="grid-column:span 2"><label class="l">메모 (학생에게 보여요, 선택)</label><input id="scMemo" placeholder="예: 30문항 · 철자까지 정확히"></div></div>
+        <div class="row" style="margin-top:8px"><button class="sub" id="scGen">📅 일정 만들기</button><span class="msg" id="scGenMsg" style="margin:0"></span></div>
+    </div>
+    <div class="card hs hs-up" id="scUpCard" data-hwsec="sched">
+        <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📋 앞으로의 일정 <span class="hint" style="margin:0;font-weight:400">(오늘부터 8주 · 📅 반 일정에서 고른 반)</span></h2><button class="sub sm" id="scUpLoad">새로고침</button></div>
+        <div class="row" style="margin-top:6px;gap:6px"><button class="sm sub" id="scUpEdit" disabled>✏️ 고르고 고치기</button><span class="hint" style="margin:0">날짜</span><input id="scUpN" type="number" value="7" style="width:64px"><span class="hint" style="margin:0">일</span><button class="sm sub" id="scUpShift" disabled>📆 옮기기</button><button class="sm warn" id="scUpDel" disabled>🗑 지우기</button><button class="sm sub" id="scUpCopy">📋 학생·학부모 공지 복사</button><button class="sm warn" id="scUpDup" style="display:none"></button></div>
+        <div id="scUp" style="margin-top:6px"><p class="hint">불러오는 중…</p></div>
+    </div>
   </section>
 
   <section id="v-game" style="display:none">
@@ -969,8 +987,37 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     if (!$("plCls").options.length) { $("plCls").innerHTML = opts; var lc2 = lsGet("cm-teacher-cls"); if (lc2 && (DATA.classes || []).indexOf(lc2) >= 0) $("plCls").value = lc2; }
     if (!$("mpCls").options.length) { $("mpCls").innerHTML = opts; var lc = lsGet("cm-teacher-cls"); if (lc && (DATA.classes || []).indexOf(lc) >= 0) $("mpCls").value = lc; MP.cls = $("mpCls").value; }
     if (!$("scCls").options.length) { $("scCls").innerHTML = opts + '<option value="전체">전체 (모든 반)</option>'; var lc3 = lsGet("cm-teacher-cls"); if (lc3 && (DATA.classes || []).indexOf(lc3) >= 0) $("scCls").value = lc3; SC.cls = $("scCls").value; scBooks(); }
-    hwLoad(); mpLoad(); scLoad();
+    hwLoad(); mpLoad(); scLoad(); hwSec(HW_SEC || "list");
   }
+  // ---------- 📸 과제 화면 나누기: 📋 과제 목록·새 과제 / 🗓 월간 과제 계획 / 📅 반 일정·단어시험 ----------
+  var HW_SEC = "", HW_JUMP = {
+    list: [["hwListCard", "📋 과제 목록"], ["hwFormCard", "📸 새 과제 쓰기"]],
+    plan: [["mpCard", "🗓 달력"], ["mpRepDet", "🔁 요일 반복으로 채우기"], ["mpDrafts", "💾 넣을 과제·저장"]],
+    sched: [["scCard", "📅 반 일정 달력·저장"], ["scGenCard", "📚 단어 일정 자동으로 만들기"], ["scUpCard", "📋 앞으로의 일정"]]
+  };
+  function hwSec(name, scrollTo) {
+    HW_SEC = name;
+    Array.prototype.forEach.call(document.querySelectorAll("#v-hw [data-hwsec]"), function (c) { c.classList.toggle("hs-off", c.getAttribute("data-hwsec") !== name); });
+    Array.prototype.forEach.call(document.querySelectorAll("#hwNav [data-hws]"), function (b) { var on = b.getAttribute("data-hws") === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    $("hwJump").innerHTML = (HW_JUMP[name] || []).length > 1 ? '<span class="hint" style="margin:0 2px 0 0;align-self:center">바로 가기</span>' + HW_JUMP[name].map(function (x) { return '<a href="#" data-hwj="' + x[0] + '">' + x[1] + "</a>"; }).join("") : "";
+    if (name === "plan" && $("mpRepDet")) $("mpRepDet").open = $("mpRepDet").open; // (그대로)
+    if (scrollTo && $(scrollTo)) setTimeout(function () { var el = $(scrollTo); if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30);
+    hwNavPaint();
+  }
+  window.cmHwSec = function (n) { hwSec(n || "list"); };
+  function hwNavPaint() {
+    var n1 = $("hwNavN1"), n2 = $("hwNavN2"), n3 = $("hwNavN3"); if (!n1) return;
+    var hl = (typeof HW_LIST !== "undefined" && HW_LIST) ? HW_LIST.length : 0;
+    n1.className = "n"; n1.textContent = hl ? hl + "개" : ""; n1.title = "2주 안의 과제";
+    var md = (MP.drafts || []).length; n2.className = md ? "" : "n"; n2.textContent = md ? "저장 전 " + md : ""; n2.title = md ? "넣어 두고 아직 저장하지 않은 과제가 있어요" : "";
+    var sd = (SC.drafts || []).length + (SC.del || []).length, su = (SC.up || []).filter(function (e) { return e.active; }).length;
+    n3.className = sd ? "" : "n"; n3.textContent = sd ? "저장 전 " + sd : su ? "앞으로 " + su : ""; n3.title = sd ? "넣거나 고친 일정을 아직 저장하지 않았어요" : "앞으로 8주 일정";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#hwNav [data-hws]"), function (b) { b.onclick = function () { hwSec(b.getAttribute("data-hws")); }; });
+  $("v-hw").addEventListener("click", function (e) {
+    var j = e.target.closest && e.target.closest("[data-hwj]"); if (j) { e.preventDefault(); hwSec(HW_SEC, j.getAttribute("data-hwj")); return; }
+    var g = e.target.closest && e.target.closest("[data-hwgo]"); if (g) { e.preventDefault(); hwSec(g.getAttribute("data-hwgo"), "v-hw"); }
+  });
   var HW_TG = [], HW_TG_CLS = "";
   function hwTgtUi() { var on = $("hwTgt").value === "some"; $("hwTgtBox").style.display = on ? "" : "none"; if (on) hwTgtLoad(); }
   function hwTgtCount() { var n = document.querySelectorAll("#hwTgtList input:checked").length; $("hwTgtN").innerHTML = n ? "<b>" + n + "명</b> 골랐어요" + (n > 25 ? ' <span class="er">25명까지만 돼요</span>' : "") : '<span class="er">학생을 골라 주세요</span>'; }
@@ -1027,15 +1074,15 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     $("hwList").innerHTML = '<p class="hint">불러오는 중…</p>';
     post({ action: "t_hw_list", cls: $("hwFilter").value }).then(function (j) {
       if (!j.ok) { $("hwList").innerHTML = '<p class="er">' + esc(j.msg || "불러오지 못했어요.") + "</p>"; return; }
-      HW_LIST = j.list; if (!keepMode) $("hwMode").textContent = HW_MODE[j.mode] || "";
-      if (!j.list.length) { $("hwList").innerHTML = '<p class="hint">아직 과제가 없어요. 위에서 첫 과제를 만들어 보세요.</p>'; return; }
+      HW_LIST = j.list; if (!keepMode) $("hwMode").textContent = HW_MODE[j.mode] || ""; hwNavPaint();
+      if (!j.list.length) { $("hwList").innerHTML = '<p class="hint">아직 과제가 없어요. 아래 <b>📸 새 과제</b>에서 첫 과제를 만들어 보세요.</p>'; return; }
       $("hwList").innerHTML = '<div class="row" style="margin:0 0 8px;gap:8px"><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="hwAll" style="width:18px;height:18px"> 모두 고르기</label><button class="sm warn" id="hwDelSel" disabled>🗑 고른 과제 지우기</button><span class="hint" style="margin:0">지운 과제는 노션 휴지통으로 가요(30일 안에 되살릴 수 있어요). 학생 목록·알림에서도 사라져요.</span></div><div class="msg" id="hwDelMsg" style="margin:0 0 6px">' + (HW_DELMSG || "") + "</div>" +
         '<div class="tw"><table><thead><tr><th style="width:28px"></th><th>반</th><th>과제</th><th>마감</th><th>제출</th><th>늦게</th><th>미제출</th><th>상태</th><th></th></tr></thead><tbody>' + j.list.map(function (h, i) {
         var st = !h.active ? "숨김" : h.hidden ? "공개 전 (" + mpMd(h.show) + "부터)" : !h.past ? "진행 중" : h.done ? "마감 확인 끝" + (h.notify ? " · 알림" : "") : "마감 확인 대기";
         var mineH = DATA.me.master || !h.teacher || h.teacher === DATA.me.name;
         return '<tr><td>' + (mineH ? '<input type="checkbox" class="hwSel" value="' + i + '" style="width:18px;height:18px">' : '<span class="hint" title="' + esc(h.teacher) + ' 선생님 과제">🔒</span>') + "</td><td>" + esc(h.cls) + "</td><td>" + (h.targets && h.targets.length ? '<span style="display:inline-block;background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px">👤 ' + h.targets.length + "명</span>" : "") + "<b>" + (h.dict && h.title.indexOf("🎧") !== 0 ? "🎧 " : "") + esc(h.title) + "</b>" + (h.ls ? '<div class="hint" style="margin:2px 0 0">🎧 ' + (h.ls.p ? "듣기 앱 과제 포함 · " : "듣기 앱 · ") + esc(h.ls.t || "세트") + "</div>" : "") + (h.lec ? '<div class="hint" style="margin:2px 0 0">🎬 ' + (h.lec.np ? "<b>인강만</b> · " : "") + "강의 " + h.lec.list.length + "개" + (h.lecSum ? " · 이행률 <b>" + h.lecSum.rate + "%</b> · 다 함 " + h.lecSum.full + "/" + h.lecSum.n + "명" : "") + "</div>" : "") + "</td><td>" + esc(h.dueLabel) + "</td><td class=num>" + (h.counted ? h.nSub : "-") + "</td><td class=num>" + (h.counted ? h.nLate : "-") + "</td><td class=num>" + (h.counted ? h.nMiss : "-") + "</td><td>" + st + '</td><td><button class="sm sub" data-hwd="' + i + '">보기</button> <button class="sm sub" data-hwe="' + i + '">수정</button>' + (mineH ? ' <button class="sm warn" data-hwx="' + i + '" title="이 과제 지우기">🗑</button>' : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
-      Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwe]"), function (b) { b.onclick = function () { hwForm(HW_LIST[+b.getAttribute("data-hwe")]); window.scrollTo(0, 0); }; });
+      Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwe]"), function (b) { b.onclick = function () { hwForm(HW_LIST[+b.getAttribute("data-hwe")]); hwSec("list", "hwFormCard"); }; });
       Array.prototype.forEach.call($("hwList").querySelectorAll("[data-hwd]"), function (b) { b.onclick = function () { hwDetail(HW_LIST[+b.getAttribute("data-hwd")]); }; });
       // 🗑 지우기 (하나 · 고른 것 한꺼번에)
       var selN = function () { var n = $("hwList").querySelectorAll(".hwSel:checked").length; $("hwDelSel").disabled = !n; $("hwDelSel").textContent = "🗑 고른 과제 지우기" + (n ? " (" + n + "개)" : ""); };
@@ -1358,7 +1405,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     Array.prototype.forEach.call($("mpCal").querySelectorAll(".cd"), function (c) {
       c.onclick = function (e) {
         var t = e.target, s = t.getAttribute && t.getAttribute("data-mps"), x = t.getAttribute && t.getAttribute("data-mpx");
-        if (s !== null && s !== undefined) { hwForm(MP.saved[+s]); $("hwFormTitle").scrollIntoView({ behavior: "smooth" }); return; }
+        if (s !== null && s !== undefined) { hwForm(MP.saved[+s]); hwSec("list", "hwFormCard"); return; }
         if (x !== null && x !== undefined) { MP.drafts.splice(+x, 1); mpRender(); mpDrafts(); return; }
         if (c.classList.contains("old")) return;
         mpAdd(c.getAttribute("data-day"));
@@ -1429,7 +1476,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     post({ action: "t_sched_upcoming", cls: cls === "전체" ? "" : cls, days: 56 }).then(function (j) {
       if (cls !== SC.cls) return;
       if (!j.ok) { $("scUp").innerHTML = '<p class="er">' + esc(j.msg || "일정을 불러오지 못했어요.") + "</p>"; return; }
-      SC.up = (j.list || []).sort(scOrd); SC.upSel = {}; scUpRender();
+      SC.up = (j.list || []).sort(scOrd); SC.upSel = {}; scUpRender(); hwNavPaint();
     });
   }
   function scUpRender() {
@@ -1507,7 +1554,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var seen = {}, dup = {}; L.slice().sort(scOrd).forEach(function (e) { if (!e.active || e.kind === "휴원" || e.kind === "행사" || e.kind === "기타") return; var k = e.cls + "|" + e.date + "|" + e.kind; if (seen[k]) dup[e.id] = seen[k]; else seen[k] = e.id; }); return dup;
   }
   function scDrafts() {
-    var L = SC.drafts, nDel = SC.del.length;
+    var L = SC.drafts, nDel = SC.del.length; setTimeout(hwNavPaint, 0);
     $("scSave").disabled = !L.length && !nDel; $("scSave").textContent = "💾 일정 " + (L.length ? L.length + "개 저장" : "") + (nDel ? (L.length ? " · " : "") + nDel + "개 지우기" : L.length ? "" : "저장");
     $("scClear").style.display = L.length || nDel ? "" : "none";
     if (!L.length) { $("scDrafts").innerHTML = nDel ? '<p class="hint">지울 일정 ' + nDel + "개 — 💾를 누르면 지워져요.</p>" : ""; return; }
@@ -1653,7 +1700,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
         day = mpAddDays(day, 1);
       }
       scSort(); scRender(); scDrafts();
-      $("scGenMsg").innerHTML = made ? '<span class="ok">일정 ' + made + "개를 넣었어요 (" + mpMd(firstD) + "~" + mpMd(lastD) + ")" + (paused ? " · ⏸ 쉬는 기간 " + paused + "일 건너뜀" : "") + (skipped ? " · 휴원 " + skipped + "일 건너뜀" : "") + (until && ui < us.length ? " · " + mpMd(until) + "까지 (다음은 " + us[ui].label + "부터)" : "") + (skipped2 ? " · 이미 일정 있는 " + skipped2 + "일 건너뜀" : "") + (mk ? " · 💾를 누르면 단어시험지 " + made + "개도 만들어요" : "") + ". 아래 목록에서 확인하고 💾를 누르세요.</span>" : '<span class="er">넣을 일정이 없어요. 시작 Day·요일을 확인해 주세요.</span>';
+      $("scGenMsg").innerHTML = made ? '<span class="ok">일정 ' + made + "개를 넣었어요 (" + mpMd(firstD) + "~" + mpMd(lastD) + ")" + (paused ? " · ⏸ 쉬는 기간 " + paused + "일 건너뜀" : "") + (skipped ? " · 휴원 " + skipped + "일 건너뜀" : "") + (until && ui < us.length ? " · " + mpMd(until) + "까지 (다음은 " + us[ui].label + "부터)" : "") + (skipped2 ? " · 이미 일정 있는 " + skipped2 + "일 건너뜀" : "") + (mk ? " · 💾를 누르면 단어시험지 " + made + "개도 만들어요" : "") + ". 위 📅 반 일정의 넣을 일정 목록에서 확인하고 💾를 누르세요.</span>" : '<span class="er">넣을 일정이 없어요. 시작 Day·요일을 확인해 주세요.</span>';
+      if (made) setTimeout(function () { $("scDrafts").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
     });
   };
   function mpNextN() { var st = parseInt($("mpStart").value, 10); st = isNaN(st) ? 1 : st; return st + MP.drafts.filter(function (d) { return d.pat; }).length; }
@@ -1664,7 +1712,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     if (!o.quiet) { mpRender(); mpDrafts(); }
   }
   function mpDrafts() {
-    var L = MP.drafts;
+    var L = MP.drafts; setTimeout(hwNavPaint, 0);
     $("mpSave").disabled = !L.length; $("mpSave").textContent = L.length ? "💾 " + L.length + "개 모두 저장" : "💾 모두 저장"; $("mpClear").style.display = L.length ? "" : "none";
     if (!L.length) { $("mpDrafts").innerHTML = ""; return; }
     var other = L.filter(function (d) { return d.date.slice(0, 7) !== MP.ym; }).length;

@@ -31,7 +31,7 @@
   // 같은 화면(TEST 관리)에서 「🏠 관리 홈」을 누르면 시험지 목록으로
   nav.addEventListener("click", function (e) {
     var h = e.target.closest && e.target.closest("a.hw");
-    if (h && here === "monthly" && window.cmGoTab) { e.preventDefault(); window.cmGoTab("hw"); return; } // 같은 화면이면 바로 📸 과제 탭
+    if (h && here === "monthly" && window.cmGoTab) { e.preventDefault(); window.cmGoTab("hw"); if (window.cmHwSec) window.cmHwSec("list"); window.scrollTo(0, 0); return; } // 같은 화면이면 바로 📸 과제 탭
     var a = e.target.closest && e.target.closest("a.here"); if (!a) return;
     if (here === "monthly" && window.cmGoTab) { e.preventDefault(); window.cmGoTab("list"); }
   });
