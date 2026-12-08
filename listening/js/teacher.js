@@ -89,12 +89,32 @@ function tSetsHTML() {
   return `<div class="t-head"><div><h1 class="h1">학습 세트</h1><p class="muted">세트를 만들고, 학생에게 보일 반과 공개 여부를 정해요.</p></div>
     <div class="up-row" style="margin:0">${Store.mode === 'remote' ? `<button class="btn btn-outline" data-act="tCheck">${ICON.info} 연결 점검</button>` : ''}<button class="btn btn-primary btn-lg" data-act="tNew">${ICON.plus} 새 세트 만들기</button></div></div>
     ${T.err ? `<div class="notice">${ICON.alert}<div><b>${esc(T.err)}</b></div></div>` : ''}
-    ${Store.mode === 'local' ? `<div class="notice">${ICON.info}<div><b>지금은 이 기기에만 저장돼요.</b> ${esc(Store.serverNote || '')}</div></div>` : `<div class="notice" style="background:var(--emerald-50);border-color:var(--emerald-100);color:#0B5F44">${ICON.check}<div><b>서버에 저장돼요.</b> 저장한 세트는 공개한 반의 모든 학생 기기에 보여요.</div></div>`}
+    ${Store.mode === 'local' ? `<div class="notice"${Store.offline ? ' style="background:#FFF1EE;border-color:#F8C9BE;color:#9A3412"' : ''}>${Store.offline ? ICON.alert : ICON.info}<div><b>${Store.offline ? '서버에 연결되지 않았어요 — 지금은 세트를 저장할 수 없어요.' : '지금은 이 기기에만 저장돼요.'}</b> ${esc(Store.serverNote || '')}</div></div>` : `<div class="notice" style="background:var(--emerald-50);border-color:var(--emerald-100);color:#0B5F44">${ICON.check}<div><b>서버에 저장돼요.</b> 저장한 세트는 공개한 반의 모든 학생 기기에 보여요.</div></div>`}
+    ${tPendingHTML()}
     <div class="tset-list">${rows || '<div class="card empty">아직 세트가 없어요. [새 세트 만들기]를 눌러 시작하세요.</div>'}</div>
     ${CONFIG.TEST_MODE && Store.mode === 'local' ? `<div class="page-foot"><button class="btn-text" data-act="tWipe">${ICON.trash} 이 기기의 테스트 기록 전체 삭제</button></div>` : ''}`;
 }
 
 /* ---------- 세트 편집기 ---------- */
+/* ---------- 이 기기에만 저장된 세트 → 서버로 옮기기 (서버 저장소 연결 전·연결이 끊겼을 때 만든 세트) ---------- */
+const MIGRATED = 'lss:migrated';
+function tPending() {
+  if (Store.mode !== 'remote') return [];
+  const onServer = new Set((T.sets || []).map((s) => s.id)), done = new Set(LS.get(MIGRATED, []));
+  return LS.get(KEY.sets, []).filter((s) => s && s.id && !onServer.has(s.id) && !done.has(s.id));
+}
+function tPendingHTML() {
+  const L = tPending(); if (!L.length) return '';
+  return `<div class="notice" style="background:#FFF8EC;border-color:#F3D9A8;color:#6B4600">${ICON.alert}<div><b>이 기기에만 저장된 세트가 ${L.length}개 있어요.</b> 서버 연결 전에 만들어서 학생들에게 안 보이는 세트예요.
+    <div style="margin:6px 0">${L.map((s) => `「${esc(s.title || '(제목 없음)')}」 ${(s.items || []).length}문항`).join(' · ')}</div>
+    <button class="btn btn-primary btn-sm" data-act="tMigrate">서버로 옮기기</button> <button class="btn-text" data-act="tMigrateSkip">이 기기 목록에서 숨기기</button></div></div>`;
+}
+async function tUpLocalAudio(key, setId) {
+  if (!key || !/^aud::/.test(key)) return null;
+  const r = await BlobDB.get(key); if (!r || !r.blob) return null;
+  const f = new File([r.blob], r.name || 'audio.mp3', { type: r.type || r.blob.type || 'audio/mpeg' });
+  return Store.putAudio(f, setId);
+}
 function newItem(extra = {}) { return Object.assign({ id: uid(), type: 'full', script: '', korean: '', shadowing: false, audio: { src: 'tts' }, shadowLine: -1 }, extra); }
 function tNewDraft() { return { id: 'set-' + uid(), title: '', description: '', classes: [], published: true, master: null, items: [newItem()], _new: true }; }
 function normalizeItem(it) {
@@ -608,6 +628,30 @@ Object.assign(ACTIONS, {
   },
   async tTab(el) { T.tab = el.dataset.v; if (T.tab === 'subs') T.subs = await Store.listSubmissions(); tRender(false); },
   async tReload() { await tLoad(); tRender(); toast('새로 불러왔어요.', 1400); },
+  async tMigrate() {
+    const L = tPending(); if (!L.length) return;
+    const done = busy('세트를 서버로 옮기는 중이에요…'), moved = [], warn = [];
+    try {
+      for (let n = 0; n < L.length; n++) {
+        const s = JSON.parse(JSON.stringify(L[n])); done.update(`「${esc(s.title || '')}」 옮기는 중… (${n + 1}/${L.length})`);
+        if (s.master && s.master.key) { const up = await tUpLocalAudio(s.master.key, s.id); if (up) s.master = { key: up.key, name: up.name, size: up.size }; else { s.master = null; warn.push(`「${s.title}」 1회분 MP3`); } }
+        for (const it of s.items || []) {
+          const a = it.audio || {};
+          if (a.src === 'file') { const up = await tUpLocalAudio(a.key, s.id); if (up) it.audio = { src: 'file', key: up.key, name: up.name }; else { it.audio = { src: 'tts' }; warn.push(`「${s.title}」 ${it.no || ''}번 MP3`); } }
+          if (a.src === 'master' && !s.master) it.audio = { src: 'tts' };
+        }
+        delete s.sample; delete s._new;
+        await Store.saveSet(s); moved.push(L[n].id); LS.set(MIGRATED, [...LS.get(MIGRATED, []), L[n].id]);
+      }
+    } catch (e) { console.error(e); done(); await tLoad(); tRender(); return toast(esc(e.message || '옮기지 못했어요.') + (moved.length ? `<br>(${moved.length}개는 옮겼어요)` : ''), 4500); }
+    done(); await tLoad(); tRender();
+    if (warn.length) showModal({ title: `${ICON.check} ${moved.length}개 세트를 서버로 옮겼어요`, html: `<p>이 기기에서 MP3를 찾지 못한 곳은 TTS 음성으로 바꿨어요. 세트를 열어 MP3를 다시 올려 주세요.</p><ul style="margin:0;padding-left:20px">${warn.slice(0, 8).map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` });
+    else toast(`${moved.length}개 세트를 서버로 옮겼어요. 이제 학생들에게 보여요.`, 3500);
+  },
+  async tMigrateSkip() {
+    if (!(await confirmModal('이 기기 목록에서 숨길까요?', '서버로 옮기지 않고 안내만 숨겨요. (이 기기에 저장된 내용은 지우지 않아요)', '숨기기'))) return;
+    LS.set(MIGRATED, [...LS.get(MIGRATED, []), ...tPending().map((s) => s.id)]); tRender();
+  },
   tNew() { T.draft = tNewDraft(); T.dirty = false; T.impText = ''; T.impItems = null; T.mode = 'edit'; tRender(false); },
   tEdit(el, id) {
     const s = T.sets.find((x) => x.id === id); if (!s) return;
@@ -774,6 +818,7 @@ Object.assign(ACTIONS, {
   },
   async tSave() {
     const d = T.draft;
+    if (Store.offline) return showModal({ title: `${ICON.alert} 서버에 연결되지 않았어요`, html: '<p>지금 저장하면 이 기기에만 남고 학생들에게 보이지 않아요.<br>인터넷을 확인하고 <b>새로고침</b>한 뒤 다시 저장해 주세요. (고친 내용은 새로고침 전에 메모해 두세요)</p>' });
     $$('.ed-item.err').forEach((e) => e.classList.remove('err'));
     const errs = tValidate(d);
     if (errs.length) {

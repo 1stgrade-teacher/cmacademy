@@ -140,13 +140,15 @@ const RemoteStore = {
 Store.init = async function () {
   if (location.protocol === 'file:' || /[?&]local\b/.test(location.search)) return;
   try {
-    const j = await api('ls_ping');
+    let j = null, err = null;
+    for (let i = 0; i < 3 && !j; i++) { try { j = await api('ls_ping'); } catch (e) { err = e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); } } // 잠깐 끊겨도 다시 시도
+    if (!j) throw err || new Error('ping');
     if (j.ready) Object.assign(Store, RemoteStore);
     else { // 저장소 설정 전이어도, 사이트에서는 선생님 로그인을 cmacademy 선생님 코드로 (임시 비밀번호 1234 안 씀)
       Store.serverNote = '서버 저장소(Cloudflare R2) 설정 전이라, 지금은 이 기기에만 저장돼요.';
       Store.serverAuth = true; Store.teacherHello = RemoteStore.teacherHello;
     }
-  } catch (e) { Store.serverNote = '서버에 연결하지 못해서, 지금은 이 기기에만 저장돼요.'; }
+  } catch (e) { Store.serverNote = '서버에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'; Store.offline = true; Store.serverAuth = true; Store.teacherHello = RemoteStore.teacherHello; }
 };
 /* 로그인이 풀렸을 때(401) 공통 처리 */
 function isRelogin(e) { return e && e.status === 401 && e.data && (e.data.relogin || e.data.error === 'login' || e.data.error === 'site'); }
