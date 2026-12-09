@@ -1054,6 +1054,13 @@ function unitStats(key, res) {
   key.items.forEach((k, i) => { const id = k.unit || k.ch; const e = m.get(id) || { u: k.unit, c: k.ch, b: k.book, r: 0, t: 0 }; e.t++; if (res[i].ok) e.r++; m.set(id, e); });
   return [...m.values()];
 }
+// 노션 표 한 개에는 줄이 100개까지만 들어가요 → 머리줄 + 99줄씩 나눠서 여러 표로 (100문항 시험도 저장되게)
+function tableBlocks(rows, header) {
+  if (rows.length <= 100) return [tableBlock(rows, header)];
+  const head = header ? [rows[0]] : [], body = header ? rows.slice(1) : rows, per = 100 - head.length, out = [];
+  for (let i = 0; i < body.length; i += per) out.push(tableBlock(head.concat(body.slice(i, i + per)), header));
+  return out;
+}
 function tableBlock(rows, header) {
   return { object: "block", type: "table", table: { table_width: rows[0].length, has_column_header: !!header, has_row_header: false,
     children: rows.map((r) => ({ object: "block", type: "table_row", table_row: { cells: r.map((c) => rt(String(c))) } })) } };
@@ -1291,12 +1298,17 @@ async function finishAttempt(pp, key, answers, who, o) {
   const children = [
     { object: "block", type: "callout", callout: { icon: { type: "emoji", emoji: pct >= 80 ? "🎉" : pct >= 60 ? "🙂" : "💪" }, rich_text: rt(who.name + " · " + (weighted ? right + " / " + total + "점" : right + " / " + total + "문항 (" + pct + "점)") + " · " + gradeOf(pct) + (o.paper ? " · 📝 종이 OMR (선생님 입력)" : " · 소요 " + mins + "분") + (away ? " · 자리비움 " + away + "회" : "") + "\n범위: " + range) } },
     H("단원별 결과"),
-    tableBlock([["교재", "단원", "맞은 수", "정답률"]].concat(units.map((u) => [u.b, (u.c ? u.c + " › " : "") + u.u, u.r + " / " + u.t, Math.round((u.r / u.t) * 100) + "%"])), true),
+    ...tableBlocks([["교재", "단원", "맞은 수", "정답률"]].concat(units.map((u) => [u.b, (u.c ? u.c + " › " : "") + u.u, u.r + " / " + u.t, Math.round((u.r / u.t) * 100) + "%"])), true),
     H("문항별 결과"),
-    tableBlock([["번호", "단원", "문제", "학생 답", "정답", "결과"]].concat(key.items.map((k, i) => [i + 1, k.ch || k.unit, k.q + (k.sub ? " / " + k.sub : ""), res1[i].given, k.answer, (res1[i].ok ? "⭕" : "❌") + (res1[i].ai ? " (" + res1[i].ai + ")" : "")])), true),
+    ...tableBlocks([["번호", "단원", "문제", "학생 답", "정답", "결과"]].concat(key.items.map((k, i) => [i + 1, k.ch || k.unit, k.q + (k.sub ? " / " + k.sub : ""), res1[i].given, k.answer, (res1[i].ok ? "⭕" : "❌") + (res1[i].ai ? " (" + res1[i].ai + ")" : "")])), true),
   ];
   if (wrongs.length) { children.push(H("틀린 문제 해설")); wrongs.slice(0, 40).forEach((w) => children.push({ object: "block", type: "bulleted_list_item", bulleted_list_item: { rich_text: rt((w.i + 1) + "번 · 정답 " + w.k.answer + (w.k.exp ? " — " + w.k.exp : "")) } })); }
-  const pg = await notion("pages", "POST", { parent: { database_id: EXAM_DB() }, properties: props, children });
+  let pg = await notion("pages", "POST", { parent: { database_id: EXAM_DB() }, properties: props, children: children.slice(0, 100) });
+  if (!pg) { // 🛟 본문(표·해설) 때문에 막혔을 수 있어요 → 점수·문항 기록만이라도 저장
+    const e1 = lastErr; pg = await notion("pages", "POST", { parent: { database_id: EXAM_DB() }, properties: props, children: children.slice(0, 2) });
+    if (!pg) pg = await notion("pages", "POST", { parent: { database_id: EXAM_DB() }, properties: props });
+    if (pg) console.warn("finishAttempt: 본문 없이 저장", e1);
+  }
   if (!pg) return { status: 502, body: { error: "notion", msg: o.paper ? "결과를 저장하지 못했어요. 잠시 뒤 다시 저장해 주세요." : "결과를 저장하지 못했어요. 다시 제출해 주세요. (답은 그대로 남아 있어요)", debug: lastErr } };
   const sentNote = nPend ? (notifyOf(pp) ? "📲 서술형 채점 뒤 보내요" : "") : await notifyParent(pp, who, pg.id, { right, total, pct, nRight, nTot, range, weighted, round });
   if (sentNote) await notion("pages/" + id32(pg.id), "PATCH", { properties: { "코멘트": { rich_text: rt(clip((round > 1 ? "🔁 재시험 " + round + "회차 · " : "") + (comment ? comment + " · " : "") + sentNote, 1900)) } } });
