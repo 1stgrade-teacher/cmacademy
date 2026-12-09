@@ -27,6 +27,11 @@ td input,td select{padding:8px 6px;font-size:15px}td input[type=checkbox]{width:
 .pl button{padding:6px 10px;font-size:13px}.pl .del{background:#FDECEA;color:#A2342A}.pl .dupb{background:#FDECEA;color:#A2342A;border-radius:99px;padding:1px 7px;font-size:12px;font-weight:700;white-space:nowrap}
 details.more summary{cursor:pointer;color:#0A5F61;font-weight:700;font-size:13.5px;margin-top:10px}
 .xcol{display:none}table.showx .xcol{display:table-cell}.row label{margin:0;display:flex;align-items:center;gap:6px;font-size:13.5px;color:#1B2733}.row input[type=checkbox]{width:18px;height:18px}
+.rtw{display:flex;align-items:center;gap:3px;flex-wrap:wrap;min-width:96px}.rtw .rs{width:58px}.rtp{border:1px solid #CFE5E4;background:#fff;color:#0A5F61;border-radius:7px;padding:2px 7px;font-weight:800;cursor:pointer;line-height:1.4}
+.passrow{margin-top:8px;padding:8px 10px;border-radius:10px;background:#F7F9FA;border:1px solid #E1E8EC}.passrow.on{background:#F1FAF5;border-color:#BFE3CD}.passrow input{width:84px;padding:6px 8px}.passrow select{width:auto;padding:6px 8px}
+.pst{display:block;width:max-content;margin-top:3px;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 6px}.pst:empty{display:none}.pst.ok{background:#DFF5E8;color:#1E7A45}.pst.need{background:#FDE3E1;color:#A2342A;cursor:pointer}
+.needb{font-size:11.5px;font-weight:800;color:#A2342A;background:#FDE3E1;border-radius:6px;padding:1px 6px;white-space:nowrap}.passb{font-size:11.5px;font-weight:800;color:#1E7A45;background:#DFF5E8;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.rtchip{display:inline-flex;align-items:center;gap:3px;background:#FFF1D6;color:#8A5300;border-radius:7px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap}.rtchip a{cursor:pointer;color:#B06A00;font-weight:800}
 </style></head><body><div class="wrap">
 <script src="/admin/nav.js" data-here="exam"></script>
 <h1>📝 시험 결과 입력</h1>
@@ -50,6 +55,7 @@ details.more summary{cursor:pointer;color:#0A5F61;font-weight:700;font-size:13.5
       <div><label>기록 방식</label><select id="unit"><option value="right">맞은 개수</option><option value="wrong">틀린 개수</option><option value="score">점수</option></select></div>
     </div>
     <div class="row" id="qkRow" style="margin-top:8px"><span class="hint" style="margin:0">문항 수</span><button type="button" class="sub qk" data-n="20">20</button><button type="button" class="sub qk" data-n="25">25</button><button type="button" class="sub qk" data-n="30">30</button><button type="button" class="sub qk" data-n="40">40</button><button type="button" class="sub qk" data-n="50">50</button><span class="hint" id="rcount" style="margin:0 0 0 auto"></span></div>
+    <div class="row passrow" id="passRow"><b style="font-size:14px">✅ 통과 기준</b><input id="passV" type="number" inputmode="decimal" min="0" step="any" placeholder="없음" aria-label="통과 기준 숫자"><select id="passBy" aria-label="통과 기준 방식"><option value="cnt">개 이상</option><option value="pct">% 이상 (100점 환산)</option></select><span class="hint" style="margin:0">못 넘은 학생은 <b style="color:#A2342A">🔁 재시험 필요</b>로 표시되고 부모님 앱에도 보여요. 비우면 기준 없음.</span></div>
     <details class="more" id="moreSet"><summary>⚙️ 설정 더 보기 (응시 방식 · 시험 이름 따로 정하기 · 자동 계산)</summary>
       <div class="grid" style="margin-top:8px;grid-template-columns:1fr 2fr">
         <div><label>응시 방식</label><select id="mode"><option>종이</option><option>온라인</option></select></div>
@@ -132,7 +138,7 @@ function calc(v,m){
   return{score:v,wrong:null,bad:v>m||v<0};
 }
 function setUnit(){
-  var u=unit(),cnt=u!=="score";ls("cm-exam-unit",u);
+  var u=unit(),cnt=u!=="score";ls("cm-exam-unit",u);if($("passBy"))passUi();
   $("maxLbl").textContent=cnt?"전체 문항 수":"만점";
   $("qkRow").style.display=cnt?"":"none";$("autoWrongL").style.display=cnt?"none":"";
   if($("hIn")){$("hIn").textContent=UL[u];$("hRes").textContent=cnt?"결과":"오답 수";$("hRt").textContent="재시험 "+UL[u]}
@@ -141,6 +147,7 @@ function setUnit(){
   if(students.length)render();
 }
 function resCell(tr){
+  pstPaint(tr);
   var m=rowMax(tr),r=calc(tr.querySelector(".sc").value,m),c=tr.querySelector(".res");
   tr.classList.toggle("diff",m!==maxv()||!!tr.querySelector(".rg").value.trim());
   if(!c)return;
@@ -153,13 +160,13 @@ function resCell(tr){
 function render(){
   var cnt=unit()!=="score",keep={},flip=prevUnit&&prevUnit!==unit()&&prevUnit!=="score"&&cnt;prevUnit=unit();
   function fl(v,m){return flip&&v!==""&&!isNaN(parseFloat(v))?String(m-parseFloat(v)):v}
-  $("tb").querySelectorAll("tr").forEach(function(tr){var m=rowMax(tr);keep[tr.dataset.i]={mx:tr.querySelector(".mx").value,rg:tr.querySelector(".rg").value,sc:fl(tr.querySelector(".sc").value,m),ab:tr.querySelector(".ab").checked,rt:tr.querySelector(".rt").checked,rs:fl(tr.querySelector(".rs").value,m),gr:tr.querySelector(".gr").value,grm:tr.querySelector(".gr").dataset.m,cm:tr.querySelector(".cmt").value,nt:tr.querySelector(".nt").value}});
+  $("tb").querySelectorAll("tr").forEach(function(tr){var m=rowMax(tr);keep[tr.dataset.i]={mx:tr.querySelector(".mx").value,rg:tr.querySelector(".rg").value,sc:fl(tr.querySelector(".sc").value,m),ab:tr.querySelector(".ab").checked,rt:tr.querySelector(".rt").checked,rs:fl(tr.querySelector(".rs").value,m),rts:tr.dataset.rts||"",rld:tr.dataset.rld||"",gr:tr.querySelector(".gr").value,grm:tr.querySelector(".gr").dataset.m,cm:tr.querySelector(".cmt").value,nt:tr.querySelector(".nt").value}});
   $("tb").innerHTML=students.map(function(s,i){
-    return'<tr data-i="'+i+'"><td class="nm"><a class="stu" title="이 학생의 기록을 모두 보고, 빠진 기록을 채워요">'+esc(s.name)+'</a>'+offTag(s)+'</td><td><input type="checkbox" class="ab" title="결시"></td>'+
+    return'<tr data-i="'+i+'"><td class="nm"><a class="stu" title="이 학생의 기록을 모두 보고, 빠진 기록을 채워요">'+esc(s.name)+'</a>'+offTag(s)+'<span class="pst"></span></td><td><input type="checkbox" class="ab" title="결시"></td>'+
     '<td class="ow2 xcol"><div class="ow"><input class="n mx" type="number" inputmode="numeric" min="1" placeholder="'+(maxv()||"")+'" title="이 학생만 '+(cnt?"문항 수":"만점")+'이 다를 때"><input class="rg" maxlength="100" placeholder="범위 (다를 때)" title="이 학생만 시험 범위·단어장이 다를 때"></div></td>'+
     '<td><input class="n sc" type="number" inputmode="'+(cnt?"numeric":"decimal")+'" min="0" step="'+(cnt?"1":"any")+'"></td>'+
     (cnt?'<td class="res"></td>':'<td><input class="n wr" type="number" inputmode="numeric" min="0"></td>')+
-    '<td class="xcol"><input type="checkbox" class="rt"></td><td class="xcol"><input class="n rs" type="number" inputmode="decimal" min="0"></td>'+
+    '<td class="xcol"><input type="checkbox" class="rt"></td><td class="xcol"><div class="rtw"><span class="rtc"></span><input class="n rs" type="number" inputmode="decimal" min="0" title="재시험 점수 (재재시험이면 ＋를 누르고 다음 칸에)"><button type="button" class="rtp" title="이 점수를 한 회차로 넣고 다음 재시험(재재시험) 점수 칸 열기">＋</button></div></td>'+
     '<td><select class="gr"><option value=""></option><option>우수</option><option>양호</option><option>보통</option><option>노력 필요</option></select></td>'+
     '<td><input class="cm cmt" maxlength="200" placeholder="예: 철자 실수가 줄었어요"></td>'+
     '<td class="xcol"><input class="nt" maxlength="300" placeholder="예: 지각 10분, 병결 후 재응시"></td></tr>'}).join("");
@@ -169,7 +176,7 @@ function render(){
     var sc=tr.querySelector(".sc"),wr=tr.querySelector(".wr"),gr=tr.querySelector(".gr"),ab=tr.querySelector(".ab"),k=keep[i];
     var mx=tr.querySelector(".mx"),rg=tr.querySelector(".rg");
     tr.querySelector(".stu").onclick=function(){openStu(i)};
-    if(k){mx.value=k.mx||"";rg.value=k.rg||"";sc.value=k.sc;ab.checked=k.ab;tr.querySelector(".rt").checked=k.rt;tr.querySelector(".rs").value=k.rs;gr.value=k.gr;if(k.grm)gr.dataset.m=1;tr.querySelector(".cmt").value=k.cm;tr.querySelector(".nt").value=k.nt;tr.className=k.ab?"skip":""}
+    if(k){mx.value=k.mx||"";rg.value=k.rg||"";sc.value=k.sc;ab.checked=k.ab;tr.querySelector(".rt").checked=k.rt;tr.querySelector(".rs").value=k.rs;tr.dataset.rts=k.rts||"";tr.dataset.rld=k.rld||"";gr.value=k.gr;if(k.grm)gr.dataset.m=1;tr.querySelector(".cmt").value=k.cm;tr.querySelector(".nt").value=k.nt;tr.className=k.ab?"skip":""}
     sc.oninput=function(){
       var m=rowMax(tr),r=calc(sc.value,m);
       if(r&&!r.bad){
@@ -179,8 +186,14 @@ function render(){
       resCell(tr);count();
     };
     mx.oninput=function(){if(sc.value!=="")sc.oninput();else resCell(tr)};rg.oninput=function(){resCell(tr)};
+    rtPaint(tr);tr.querySelector(".rtp").onclick=function(){ // 🔁 이번 재시험 점수를 한 회차로 넣고 → 다음(재재시험) 칸
+      var rsI=tr.querySelector(".rs"),m=rowMax(tr),r=calc(rsI.value,m);
+      if(!r||r.bad){rsI.focus();rsI.style.outline="2px solid #E8590C";setTimeout(function(){rsI.style.outline=""},1200);return}
+      var L=rtList(tr);L.push({s:r.score,d:tr.dataset.rld||""});tr.dataset.rts=JSON.stringify(L);tr.dataset.rld="";rsI.value="";tr.querySelector(".rt").checked=true;rtPaint(tr);setShowX(true);rsI.focus()};
     if(wr)wr.oninput=function(){wr.dataset.m=1};gr.onchange=function(){gr.dataset.m=1};
-    ab.onchange=function(){tr.className=ab.checked?"skip":"";count()};
+    ab.onchange=function(){tr.className=ab.checked?"skip":"";pstPaint(tr);count()};
+    tr.querySelector(".rs").addEventListener("input",function(){pstPaint(tr);count()});
+    tr.querySelector(".pst").onclick=function(){if(!this.classList.contains("need"))return;setShowX(true);var rsI=tr.querySelector(".rs");rsI.focus();rsI.scrollIntoView({block:"nearest",inline:"center"})};
     sc.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();var n=rows[i+1];if(n)n.querySelector(".sc").focus()}};
     resCell(tr);
     if(k&&sc.value!=="")sc.oninput();
@@ -192,13 +205,33 @@ function collect(){
   $("tb").querySelectorAll("tr").forEach(function(tr,i){
     if(tr.querySelector(".ab").checked)return;
     var m=rowMax(tr),r=calc(tr.querySelector(".sc").value,m);if(!r)return;
-    var rs=calc(tr.querySelector(".rs").value,m);
+    var rs=calc(tr.querySelector(".rs").value,m),prev=rtList(tr),rts=prev.concat(rs&&!rs.bad?[{s:rs.score,d:tr.dataset.rld||""}]:[]);
     out.push({studentId:students[i].id,pageId:EDIT&&EDIT.pids[nid(students[i].id)]||"",name:students[i].name,max:m,range:tr.querySelector(".rg").value.trim(),score:r.score,bad:r.bad,wrong:cnt?r.wrong:tr.querySelector(".wr").value,retest:tr.querySelector(".rt").checked,
-      retestScore:rs?rs.score:"",grade:tr.querySelector(".gr").value,comment:tr.querySelector(".cmt").value,note:tr.querySelector(".nt").value});
+      retestScore:rs?rs.score:"",retests:rts,grade:tr.querySelector(".gr").value,comment:tr.querySelector(".cmt").value,note:tr.querySelector(".nt").value});
   });
   return out;
 }
-function count(){var n=collect().length;$("info").textContent="입력된 학생 "+n+"명 / 전체 "+students.length+"명"}
+function count(){var n=collect().length,nd=needNames().length;$("info").innerHTML="입력된 학생 "+n+"명 / 전체 "+students.length+"명"+(nd?' · <b style="color:#A2342A">🔁 재시험 필요 '+nd+"명</b>":"")}
+// ---------- ✅ 통과 기준 · 🔁 재시험 필요 ----------
+function passCfg(){var v=parseFloat($("passV").value);return v>0?{by:$("passBy").value==="pct"?"pct":"cnt",v:Math.round(v*10)/10}:null}
+function passOkC(ps,s,m){if(!ps||s==null||isNaN(s))return null;return ps.by==="cnt"?s>=ps.v-1e-9:m>0?s/m*100>=ps.v-1e-9:null}
+function passParse(t){t=String(t||"").trim();if(!t)return null;var m=t.match(/([\d.]+)\s*(?:개|점|%)?\s*이상/)||t.match(/([\d.]+)/),v=m?parseFloat(m[1]):0;return v>0?{by:/환산|%/.test(t)?"pct":"cnt",v:v}:null}
+function passKey(){return"cm-exam-pass-"+$("kind").value}
+function passUi(){$("passBy").options[0].textContent=unit()==="score"?"점 이상":"개 이상";$("passRow").classList.toggle("on",!!passCfg())}
+function passSet(ps){$("passV").value=ps?ps.v:"";$("passBy").value=ps&&ps.by==="pct"?"pct":"cnt";passUi();pstAll()}
+function passLoadKind(){var ps=null;try{ps=JSON.parse(ls(passKey())||"null")}catch(e){}passSet(ps)} // 종류(단어시험 등)마다 마지막에 쓴 기준을 기억해요
+function rtName(n){return n===1?"재시험":n===2?"재재시험":n+"차 재시험"}
+function rowStatus(tr){ // 처음 점수 → 재시험 회차들 순서로: 통과 · n차 재시험 통과 · 재시험 필요
+  var ps=passCfg(),m=rowMax(tr),r=calc(tr.querySelector(".sc").value,m);if(!ps||!r||r.bad||tr.querySelector(".ab").checked)return null;
+  if(passOkC(ps,r.score,m))return{st:"pass"};
+  var L=rtList(tr),rs=calc(tr.querySelector(".rs").value,m);if(rs&&!rs.bad)L=L.concat([{s:rs.score}]);
+  for(var k=0;k<L.length;k++)if(passOkC(ps,L[k].s,m))return{st:"repass",n:k+1};
+  return{st:"need"};
+}
+function pstPaint(tr){var c=tr&&tr.querySelector(".pst");if(!c)return;var x=rowStatus(tr);
+  c.className="pst"+(x?(x.st==="need"?" need":" ok"):"");c.textContent=!x?"":x.st==="pass"?"✅ 통과":x.st==="repass"?"✅ "+rtName(x.n)+" 통과":"🔁 재시험 필요";c.title=x&&x.st==="need"?"누르면 재시험 점수 칸이 열려요":""}
+function pstAll(){if($("tb"))$("tb").querySelectorAll("tr").forEach(pstPaint);if(students.length)count()}
+function needNames(){var o=[];if(!$("tb"))return o;$("tb").querySelectorAll("tr").forEach(function(tr,i){var x=rowStatus(tr);if(x&&x.st==="need"&&students[i])o.push(students[i].name)});return o}
 $("unit").value=ls("cm-exam-unit")||"right";if(!$("unit").value)$("unit").value="right";
 if($("unit").value==="score")$("max").value="100";
 $("unit").onchange=function(){var cnt=unit()!=="score";if(!cnt&&maxv()<=50)$("max").value="100";if(cnt&&maxv()===100)$("max").value="40";setUnit()};
@@ -226,12 +259,19 @@ function rcountPaint(){
     var hadRec={};$("tb").querySelectorAll("tr").forEach(function(tr,i){if(tr.querySelector(".sc").value!==""&&students[i])hadRec[nid(students[i].id)]=1});
     var snap=snapRows();students=ROSTER.filter(function(s){return SHOW_OFF||!isOff(s)||hadRec[nid(s.id)]});restoreRows(snap);rcountPaint()};
 }
-function snapRows(){var m={};$("tb").querySelectorAll("tr").forEach(function(tr,i){if(!students[i])return;var o={};tr.querySelectorAll("input,select").forEach(function(x,k){o[k]=x.type==="checkbox"?x.checked:x.value});m[nid(students[i].id)]=o});return m}
-function restoreRows(m){clearTable();render();$("tb").querySelectorAll("tr").forEach(function(tr,i){var o=m[nid(students[i].id)];if(!o)return;tr.querySelectorAll("input,select").forEach(function(x,k){if(!(k in o))return;if(x.type==="checkbox")x.checked=o[k];else x.value=o[k]});tr.className=tr.querySelector(".ab").checked?"skip":"";if(tr.querySelector(".sc").value!=="")resCell(tr)});count()}
+function rtList(tr){try{return JSON.parse(tr.dataset.rts||"[]")}catch(e){return[]}}
+function rtPaint(tr){ // 앞 회차들은 작은 표시로 (✕로 빼기)
+  var L=rtList(tr),c=tr.querySelector(".rtc"),m=rowMax(tr),rsI=tr.querySelector(".rs");if(!c)return;
+  c.innerHTML=L.map(function(x,k){return'<span class="rtchip" title="'+(x.d?esc(x.d):"저장할 때 오늘 날짜로")+'">'+(k+1)+"차 "+esc(String(x.s))+(m?"/"+m:"")+'<a data-k="'+k+'" title="이 회차 빼기">✕</a></span>'}).join("");
+  rsI.placeholder=L.length?(L.length+1)+"차":"";pstPaint(tr);
+  c.querySelectorAll("a[data-k]").forEach(function(a){a.onclick=function(){var L2=rtList(tr);L2.splice(+a.dataset.k,1);tr.dataset.rts=JSON.stringify(L2);rtPaint(tr)}});
+}
+function snapRows(){var m={};$("tb").querySelectorAll("tr").forEach(function(tr,i){if(!students[i])return;var o={};tr.querySelectorAll("input,select").forEach(function(x,k){o[k]=x.type==="checkbox"?x.checked:x.value});o.rts=tr.dataset.rts||"";o.rld=tr.dataset.rld||"";m[nid(students[i].id)]=o});return m}
+function restoreRows(m){clearTable();render();$("tb").querySelectorAll("tr").forEach(function(tr,i){var o=m[nid(students[i].id)];if(!o)return;tr.querySelectorAll("input,select").forEach(function(x,k){if(!(k in o))return;if(x.type==="checkbox")x.checked=o[k];else x.value=o[k]});tr.dataset.rts=o.rts||"";tr.dataset.rld=o.rld||"";rtPaint(tr);tr.className=tr.querySelector(".ab").checked?"skip":"";if(tr.querySelector(".sc").value!=="")resCell(tr)});count()}
 function offTag(s){return isOff(s)?' <span style="font-size:11px;font-weight:700;color:#8A5A00;background:#FFF1D6;border-radius:6px;padding:0 5px">'+esc(s.status)+"</span>":""}
 function loadRoster(){
   var cls=$("cls").value;if(!cls)return Promise.resolve(false);ls("cm-teacher-cls",cls);
-  curCls=cls;setEdit(null);clearTable();dirty=false;paintTabs();
+  curCls=cls;setEdit(null);passLoadKind();clearTable();dirty=false;paintTabs();
   $("rcount").textContent="불러오는 중…";$("pastRow").style.display="none";
   return api({action:"roster",cls:cls}).then(function(j){
     if(cls!==$("cls").value)return false;
@@ -261,7 +301,7 @@ function drawPast(){
   var grp={};PAST.forEach(function(e){var k=e.date+"|"+e.kind+"|"+(e.range||shortT(e));grp[k]=(grp[k]||0)+1});
   var show=PAST_ALL?PAST:PAST.slice(0,8);
   $("pastList").innerHTML=show.map(function(e){var i=PAST.indexOf(e),cur=EDIT&&e.title===EDIT.title&&e.date===EDIT.date&&e.kind===EDIT.kind,dup=grp[e.date+"|"+e.kind+"|"+(e.range||shortT(e))]>1;
-    return'<div class="pl'+(cur?" cur":"")+'"><span class="d">'+esc(md(e.date))+'</span><span class="t"><b>'+esc(shortT(e))+"</b>"+(e.kind!=="단어시험"&&shortT(e).indexOf(e.kind)<0?' <span class="m">'+esc(e.kind)+"</span>":"")+(dup?' <span class="dupb" title="같은 날 같은 범위 기록이 여러 개예요. 잘못 만든 것을 지워 주세요">⚠️ 겹침</span>':"")+'</span><span class="m">'+e.n+"명"+(e.max?" · "+(e.mixed?"문항 수 여러 개":e.max+"문항"):"")+" · "+esc(e.mode||"종이")+'</span>'+
+    return'<div class="pl'+(cur?" cur":"")+'"><span class="d">'+esc(md(e.date))+'</span><span class="t"><b>'+esc(shortT(e))+"</b>"+(e.kind!=="단어시험"&&shortT(e).indexOf(e.kind)<0?' <span class="m">'+esc(e.kind)+"</span>":"")+(dup?' <span class="dupb" title="같은 날 같은 범위 기록이 여러 개예요. 잘못 만든 것을 지워 주세요">⚠️ 겹침</span>':"")+(e.need?' <span class="needb" title="통과 기준을 아직 넘지 못한 학생 수">🔁 재시험 '+e.need+"명</span>":e.judged?' <span class="passb">✅ 모두 통과</span>':"")+'</span><span class="m">'+e.n+"명"+(e.max?" · "+(e.mixed?"문항 수 여러 개":e.max+"문항"):"")+" · "+esc(e.mode||"종이")+'</span>'+
       (cur?'<span class="m" style="color:#7A4B00;font-weight:700">고치는 중</span>':'<button type="button" class="sub" data-pl="'+i+'">고치기</button>')+'<button type="button" class="del" data-pd="'+i+'" title="이 기록 통째로 지우기">🗑</button></div>'}).join("")+
     (PAST.length>8?'<button type="button" class="sub" id="pastMore" style="margin-top:6px;padding:6px 12px;font-size:13px">'+(PAST_ALL?"접기":"더 보기 ("+(PAST.length-8)+"개)")+"</button>":"");
   $("pastRow").style.display="";
@@ -298,6 +338,7 @@ function fillFrom(e,rows){
   if(e.max)$("max").value=e.max;
   var by={};rows.forEach(function(r){if(r.studentId)by[nid(r.studentId)]=r});
   rows.forEach(function(r){if(r.studentId&&!students.some(function(s){return nid(s.id)===nid(r.studentId)})){var o=ROSTER.filter(function(s){return nid(s.id)===nid(r.studentId)})[0];students.push(o||{id:r.studentId,name:r.name||"(지금 명단에 없음)"})}});
+  passSet(passParse((rows.filter(function(r){return r.pass})[0]||{}).pass)); // ✅ 저장했던 통과 기준
   clearTable();setUnit();render();
   var u=unit(),pids={};
   $("tb").querySelectorAll("tr").forEach(function(tr,i){
@@ -306,7 +347,9 @@ function fillFrom(e,rows){
     if(r.max&&r.max!==maxv())tr.querySelector(".mx").value=r.max;
     if(r.range&&r.range!==(e.range||""))tr.querySelector(".rg").value=r.range;
     tr.querySelector(".sc").value=cv(r.score);
-    tr.querySelector(".rt").checked=!!r.retest;tr.querySelector(".rs").value=cv(r.retestScore);
+    tr.querySelector(".rt").checked=!!r.retest;
+    var RT=(r.retests&&r.retests.length)?r.retests:(r.retestScore!=null?[{s:r.retestScore,d:""}]:[]),last=RT[RT.length-1];
+    tr.dataset.rts=JSON.stringify(RT.slice(0,-1));tr.dataset.rld=last?last.d||"":"";tr.querySelector(".rs").value=last?cv(last.s):"";rtPaint(tr);
     var gr=tr.querySelector(".gr");gr.value=r.grade||"";gr.dataset.m=1;
     var wr=tr.querySelector(".wr");if(wr){wr.value=r.wrong==null?"":r.wrong;wr.dataset.m=1}
     tr.querySelector(".cmt").value=r.comment||"";tr.querySelector(".nt").value=r.note||"";
@@ -338,7 +381,7 @@ function openStu(i){
   w.addEventListener("mousedown",function(e){if(e.target===w)close()});
   w.querySelector("#mClose").onclick=close;
   w.querySelector("#mKind").onchange=paint;w.querySelector("#mMiss").onchange=paint;
-  function fmtRes(r){if(!r)return'<span class="badge no">빠짐</span>';var p=r.max?Math.round(r.score/r.max*1000)/10:0;return"<b>"+r.score+"/"+(r.max||"?")+"</b> · "+p+"%"+(r.grade?" · "+esc(r.grade):"")+(r.retest?" · 재시험"+(r.retestScore!=null?" "+r.retestScore:""):"")}
+  function fmtRes(r){if(!r)return'<span class="badge no">빠짐</span>';var p=r.max?Math.round(r.score/r.max*1000)/10:0,st=r.st||{};return(st.st==="need"?'<span class="needb">🔁 재시험 필요</span> ':st.st==="repass"?'<span class="passb">✅ '+rtName(st.n)+" 통과</span> ":st.st==="pass"?'<span class="passb">✅ 통과</span> ':"")+"<b>"+r.score+"/"+(r.max||"?")+"</b> · "+p+"%"+(r.grade?" · "+esc(r.grade):"")+(r.retests&&r.retests.length?" · 🔁 "+r.retests.map(function(x,k){return(k+1)+"차 "+x.s}).join(" → "):r.retest?" · 재시험"+(r.retestScore!=null?" "+r.retestScore:""):"")}
   function paint(){
     var k=w.querySelector("#mKind").value,miss=w.querySelector("#mMiss").checked;
     var list=ITEMS.filter(function(x){return!k||x.exam.kind===k});
@@ -384,7 +427,7 @@ function setEdit(ed){
   EDIT=ed;var bar=$("editBar");
   if(!ed){bar.style.display="none";return}
   bar.style.display="";bar.innerHTML='✏️ <span><b>'+esc(md(ed.date)+" · "+shortT(ed))+'</b> 기록을 고치는 중이에요. 저장하면 새로 만들지 않고 <b>이 기록이 바뀌어요</b>. 칸을 비우거나 결시로 바꾼 학생의 기록은 지워져요.</span><button type="button" class="sub" id="newExam">＋ 새 시험 입력으로</button>';
-  $("newExam").onclick=function(){if(dirty&&!confirm("저장하지 않은 고친 내용이 있어요. 버리고 새 시험을 입력할까요?"))return;setEdit(null);$("title").value="";$("range").value="";clearTable();render();dirty=false;drawPast();$("msg").textContent="";$("range").focus()};
+  $("newExam").onclick=function(){if(dirty&&!confirm("저장하지 않은 고친 내용이 있어요. 버리고 새 시험을 입력할까요?"))return;setEdit(null);$("title").value="";$("range").value="";passLoadKind();clearTable();render();dirty=false;drawPast();$("msg").textContent="";$("range").focus()};
 }
 document.addEventListener("input",function(ev){if(ev.target.closest&&ev.target.closest("#tb"))dirty=true});
 document.addEventListener("change",function(ev){if(ev.target.closest&&ev.target.closest("#tb"))dirty=true});
@@ -421,7 +464,7 @@ function save(force){
   if(bad.length&&unit()!=="score"){$("msg").innerHTML='<span class="er">'+esc(bad.map(function(r){return r.name+"(0~"+r.max+")"}).join(", "))+" — "+UL[unit()]+"가 전체 문항 수보다 크거나 0보다 작아요. 고친 뒤 저장해 주세요.</span>";return}
   if(bad.length&&!confirm(bad.map(function(r){return r.name}).join(", ")+" 의 점수가 만점보다 커요. 그래도 저장할까요?"))return;
   $("saveBtn").disabled=true;$("saveBtn").textContent="저장 중…";$("msg").textContent="";
-  api({action:"save",force:!!force,cls:$("cls").value,kind:$("kind").value,date:$("date").value,title:titleVal(),range:$("range").value,maxScore:maxv()||1,mode:$("mode").value,edit:EDIT?{title:EDIT.title,date:EDIT.date}:undefined,remove:remove,rows:rows.map(function(r){var o=Object.assign({},r);delete o.bad;o.maxScore=r.max;delete o.max;return o})}).then(function(j){
+  api({action:"save",force:!!force,cls:$("cls").value,kind:$("kind").value,date:$("date").value,title:titleVal(),range:$("range").value,maxScore:maxv()||1,mode:$("mode").value,pass:passCfg(),unit:unit(),edit:EDIT?{title:EDIT.title,date:EDIT.date}:undefined,remove:remove,rows:rows.map(function(r){var o=Object.assign({},r);delete o.bad;o.maxScore=r.max;delete o.max;return o})}).then(function(j){
     $("saveBtn").disabled=false;$("saveBtn").textContent="저장하기";
     if(j.dup){
       var ex=j.same&&PAST.filter(function(x){return x.title===j.same.title&&x.date===j.same.date&&(!j.same.kind||x.kind===j.same.kind)})[0];
@@ -436,6 +479,7 @@ function save(force){
     var wasMerge=EDIT&&EDIT.merge;
     setEdit({title:titleVal(),date:$("date").value,kind:$("kind").value,pids:pids});dirty=false;
     if(wasMerge){MERGE_MSG='<span class="ok">✅ 기존 기록 「'+esc(shortT(EDIT))+"」에 합쳐서 저장했어요 (새 기록을 만들지 않았어요). 다른 학생 점수도 표에 불러왔어요.</span>";loadPast().then(reloadEdit)}else loadPast();
+    var nd=needNames();if(nd.length)m+='<br><span style="color:#A2342A;font-weight:700">🔁 재시험이 필요한 학생 '+nd.length+"명: "+esc(nd.join(", "))+'</span><span class="hint" style="display:block;margin-top:2px">부모님 앱에도 「재시험 필요」로 보여요. 재시험을 보면 이 기록을 「고치기」로 열고, 이름 밑 「🔁 재시험 필요」를 눌러 재시험 점수를 적은 뒤 저장하세요. (재재시험은 ＋)</span>';
     if(j.failed&&j.failed.length)m+='<br><span class="er">저장 못 한 학생: '+esc(j.failed.join(", "))+" — 다시 저장하면 이 학생들은 중복될 수 있으니, 노션에서 직접 확인해 주세요.</span>";
     $("msg").innerHTML=m;window.scrollTo(0,document.body.scrollHeight);
   }).catch(function(){$("saveBtn").disabled=false;$("saveBtn").textContent="저장하기";$("msg").innerHTML='<span class="er">인터넷 연결을 확인해 주세요.</span>'});
@@ -453,6 +497,8 @@ function mergeInto(ex){
 }
 function setShowX(on){$("showX").checked=!!on;$("tbl").classList.toggle("showx",!!on);ls("cm-exam-showx",on?"1":"")}
 $("showX").onchange=function(){setShowX(this.checked)};setShowX(ls("cm-exam-showx")==="1");
+$("passV").oninput=$("passBy").onchange=function(){if(!EDIT)ls(passKey(),passCfg()?JSON.stringify(passCfg()):"");passUi();pstAll();dirty=dirty||!!students.length&&!!EDIT};
+$("kind").addEventListener("change",function(){if(!EDIT)passLoadKind()});passLoadKind();
 // 범위를 적으면 이름 칸 안내도 따라 바뀌어요
 $("range").oninput=function(){$("title").placeholder=$("range").value.trim()?"비우면: "+$("range").value.trim():"예: 유닛 16~18 재시험"};
 </script></body></html>

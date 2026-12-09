@@ -3,6 +3,7 @@
 //   선생님만 보는 것(상담 메모, 학부모 연락처, 다른 학생 정보)은 보내지 않아요.
 // 노션: 💬 학부모 상담 DB는 처음 쓸 때 📸 과제 DB와 같은 페이지 아래에 자동으로 만들어요. (NOTION_PMSG_DB_ID로 직접 지정 가능)
 const crypto = require("crypto");
+const PASS = require("./_pass.js"); // ✅ 통과 기준 · 🔁 재시험 필요
 
 module.exports = function (ctx) {
   const { notion, queryAll, P, rt, sel, clip, uuid, normId, id32, STUDENT_DB, EXAM_DB, CERT_DB, GAME_DB, HW, getLastErr, ALERT } = ctx;
@@ -107,17 +108,38 @@ module.exports = function (ctx) {
   }
 
   // ---------- 한 번에 불러오기 ----------
-  async function examsOf(sid) {
+  // 🔁 재시험 기록: 「재시험 기록」 칸(33@2026-12-08, 40@2026-12-09) → 없으면 「재시험 점수」 한 개
+  function retestsOf(p) {
+    const out = String(P.text(p, "재시험 기록") || "").split(/[,\n]/).map((x) => x.trim().match(/^(-?[\d.]+)\s*(?:@\s*(\d{4}-\d{2}-\d{2}))?/)).filter(Boolean).map((m) => ({ s: Number(m[1]), d: m[2] || "" })).filter((x) => isFinite(x.s));
+    if (!out.length) { const v = P.num(p, "재시험 점수"); if (typeof v === "number") out.push({ s: v, d: "" }); }
+    return out.length ? out : undefined;
+  }
+  // withPass: 통과 기준이 기록에 없으면 (예전 온라인 시험) 그 시험지의 통과 기준을 읽어 와요
+  async function examsOf(sid, withPass) {
     const rows = await queryAll(EXAM_DB(), { filter: { property: "학생", relation: { contains: uuid(sid) } }, sorts: [{ property: "시험일", direction: "descending" }] }, 2);
-    return rows && rows.map((p) => ({ id: normId(p.id), title: P.title(p, "시험명"), kind: P.sel(p, "종류"), date: ((P.date(p, "시험일") || {}).start || "").slice(0, 10), score: P.num(p, "점수"), total: P.num(p, "만점"), pct: P.formula(p, "환산점수"), grade: P.sel(p, "종합 평가"), comment: P.text(p, "코멘트"), wrong: P.num(p, "오답 수"), report: (p.properties["분석 리포트"] || {}).url || "" }))
+    if (!rows) return rows;
+    const list = rows.map((p) => ({ id: normId(p.id), title: P.title(p, "시험명"), kind: P.sel(p, "종류"), date: ((P.date(p, "시험일") || {}).start || "").slice(0, 10), score: P.num(p, "점수"), total: P.num(p, "만점"), pct: P.formula(p, "환산점수"), grade: P.sel(p, "종합 평가"), comment: P.text(p, "코멘트"), wrong: P.num(p, "오답 수"), report: (p.properties["분석 리포트"] || {}).url || "",
+      range: P.text(p, "시험 범위"), mode: P.sel(p, "응시 방식"), at: p.created_time || "", retests: retestsOf(p),
+      _ps: PASS.parse(P.text(p, "통과 기준")), _paper: (P.rel(p, "시험지") || [])[0] || "", _chk: P.chk(p, "재시험") }))
       .sort((x, y) => y.date.localeCompare(x.date)).slice(0, 80);
+    if (withPass) {
+      const need = [...new Set(list.filter((e) => !e._ps && e._paper).map((e) => normId(e._paper)))].slice(0, 12), cfg = new Map();
+      await Promise.all(need.map(async (pid) => { const pg = await notion("pages/" + id32(pid), "GET", null, 1); let c = {}; try { c = JSON.parse(P.text(pg, "설정") || "{}"); } catch (e) {} cfg.set(pid, PASS.norm(pg && c.pass)); }));
+      list.forEach((e) => { if (!e._ps && e._paper) e._ps = cfg.get(normId(e._paper)) || null; });
+    }
+    list.forEach((e) => {
+      const st = PASS.status(e._ps, e.score, e.total, e.retests, e._chk && e.mode !== "자율");
+      e.pass = e._ps || undefined; e.st = st.st || undefined; e.stN = st.n || undefined;
+      delete e._ps; delete e._paper; delete e._chk;
+    });
+    return list;
   }
   async function home(k) {
     const a = await auth(k); if (a.status !== 200) return a;
     const rel = { property: "학생", relation: { contains: uuid(a.sid) } }, since = new Date(Date.now() - 31 * 864e5).toISOString();
     const [hw, exams, certs, games, msgs] = await Promise.all([
       HW().hwForStudent(a.sid, a.cls),
-      examsOf(a.sid),
+      examsOf(a.sid, true),
       queryAll(CERT_DB(), { filter: { property: "학생 페이지", relation: { contains: uuid(a.sid) } }, sorts: [{ property: "제출시각", direction: "descending" }] }, 1),
       queryAll(GAME_DB(), { filter: { and: [rel, { property: "날짜", date: { on_or_after: since } }] } }, 3),
       thread(a.sid),

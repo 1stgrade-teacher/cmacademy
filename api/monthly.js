@@ -1282,10 +1282,14 @@ async function finishAttempt(pp, key, answers, who, o) {
     rec2 = (placeRec(pp.cfg.place, grade, pct) || (pp.cfg.place ? "기준에 맞는 반 없음" : "기준 미설정")) + " (" + (grade || "학년 ?") + " · " + pct + "점" + (nPend ? " · 서술형 채점 전" : "") + ")";
     if (st) { const memo = P.text(st, "메모"); await notion("pages/" + id32(who.sid), "PATCH", { properties: { "메모": { rich_text: rt(clip((memo ? memo + "\n" : "") + today() + " " + pp.title + " " + right + "/" + total + (weighted ? "점" : "") + " → 추천 " + rec2, 1900)) } } }); }
   }
+  // ✅ 통과 기준이 있는 시험: 기록에 기준을 남기고, 못 넘으면 「재시험」 체크 (부모님 앱에 「🔁 재시험 필요」로 보여요)
+  const ps = passCfg(pp.cfg && pp.cfg.pass), PS_ = require("./_pass.js");
+  const psOn = ps ? await PS_.ensureProp(notion, EXAM_DB()) : false;
+  const passFail = !!ps && !nPend && !(ps.by === "cnt" ? nRight >= ps.v : pct >= ps.v);
   const props = {
     "시험명": { title: rt(pp.title) }, "학생": { relation: [{ id: uuid(who.sid) }] }, "시험지": { relation: [{ id: uuid(pp.id) }] }, "반": sel(targetOf(pp) ? who.cls || pp.cls : pp.cls), "종류": sel(pp.kind || "월간평가"),
     "시험일": { date: { start: o.date || today() } }, "시험 범위": { rich_text: rt(range) }, "점수": { number: right }, "만점": { number: total }, "오답 수": { number: nTot - nRight },
-    "종합 평가": sel(gradeOf(pct)), "코멘트": { rich_text: rt(clip((round > 1 ? "🔁 재시험 " + round + "회차 · " : "") + comment, 1900)) }, "응시 방식": sel(o.paper ? "종이" : key.self ? "자율" : "온라인"), ...(round > 1 ? { "재시험": { checkbox: true } } : {}), ...(o.paper ? {} : { "소요시간(분)": { number: mins }, "자리비움": { number: away } }),
+    "종합 평가": sel(gradeOf(pct)), "코멘트": { rich_text: rt(clip((round > 1 ? "🔁 재시험 " + round + "회차 · " : "") + comment, 1900)) }, "응시 방식": sel(o.paper ? "종이" : key.self ? "자율" : "온라인"), ...(round > 1 || passFail ? { "재시험": { checkbox: true } } : {}), ...(psOn ? { "통과 기준": { rich_text: rt(PS_.text(ps)) } } : {}), ...(o.paper ? {} : { "소요시간(분)": { number: mins }, "자리비움": { number: away } }),
     "단원 분석": { rich_text: rtLong(JSON.stringify(units)) },
     ...(rec2 ? { "추천 반": { rich_text: rt(rec2) } } : {}),
     // 분석 리포트용: 문항마다 영역·단원·학생 답·정답 (짧게)

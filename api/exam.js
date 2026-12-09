@@ -5,6 +5,7 @@
 //   NOTION_EXAM_DB_ID    (선택) '시험 기록' DB ID (기본값 내장)
 //   NOTION_STUDENT_DB_ID (선택) '인강 학생별 기록' DB ID (기본값 내장)
 const crypto = require("crypto");
+const PASS = require("./_pass.js"); // ✅ 통과 기준 · 🔁 재시험 필요
 
 const NOTION_VER = "2022-06-28";
 const EXAM_DB = () => (process.env.NOTION_EXAM_DB_ID || "dbdd356f53544c94a45b451a8a4ee84a").replace(/-/g, "").trim();
@@ -31,6 +32,21 @@ async function ensureNoteProp() {
   return (noteOk = !!up);
 }
 
+// 🔁 재시험이 여러 번일 때: 「재시험 기록」 칸에 「33@2026-12-08, 40@2026-12-09」 (재시험 점수 칸은 마지막 회차)
+let rtOk = false;
+async function ensureRetestProp() {
+  if (rtOk) return true;
+  const db = await notion("databases/" + EXAM_DB(), "GET");
+  if (!db) return false;
+  if (db.properties && db.properties["재시험 기록"]) return (rtOk = true);
+  const up = await notion("databases/" + EXAM_DB(), "PATCH", { properties: { "재시험 기록": { rich_text: {} } } });
+  return (rtOk = !!up);
+}
+function parseRetests(t, single) {
+  const out = String(t || "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).map((x) => { const m = x.match(/^(-?[\d.]+)\s*(?:@\s*(\d{4}-\d{2}-\d{2}))?/); return m ? { s: Number(m[1]), d: m[2] || "" } : null; }).filter((x) => x && isFinite(x.s));
+  if (!out.length && typeof single === "number") out.push({ s: single, d: "" });
+  return out;
+}
 const fails = new Map();
 function failed(ip) {
   const now = Date.now(), e = fails.get(ip) || { n: 0, t: now };
@@ -174,10 +190,19 @@ async function examList(cls) {
   const g = new Map();
   pages.forEach((p) => {
     const title = R.title(p, "시험명"), date = R.date(p, "시험일"), kind = R.sel(p, "종류"), key = date + "|" + title + "|" + kind;
-    if (!g.has(key)) g.set(key, { title, date, kind, n: 0, maxes: [], ranges: [] });
+    if (!g.has(key)) g.set(key, { title, date, kind, n: 0, maxes: [], ranges: [], st: new Map() });
     const e = g.get(key); e.n++; e.maxes.push(R.num(p, "만점")); e.ranges.push(R.text(p, "시험 범위")); (e.modes = e.modes || []).push(R.sel(p, "응시 방식"));
+    // 🔁 학생마다: 한 번이라도 통과했으면 통과 · 기록이 모두 '재시험 필요'면 재시험 필요 (스스로 단어시험은 학생 한 명이 여러 기록)
+    const st = recStatus(p).st, sid = R.rel(p, "학생")[0] || p.id, was = e.st.get(sid);
+    const RK = { need: 1, repass: 2, pass: 3 }; if (st && (!was || RK[st] > RK[was])) e.st.set(sid, st);
   });
-  return [...g.values()].slice(0, 60).map((e) => ({ title: e.title, date: e.date, kind: e.kind, n: e.n, max: most(e.maxes), range: most(e.ranges) || "", mode: most(e.modes) || "종이", mixed: new Set(e.maxes).size > 1 }));
+  return [...g.values()].slice(0, 60).map((e) => { const need = [...e.st.values()].filter((x) => x === "need").length;
+    return { title: e.title, date: e.date, kind: e.kind, n: e.n, max: most(e.maxes), range: most(e.ranges) || "", mode: most(e.modes) || "종이", mixed: new Set(e.maxes).size > 1, need: need || undefined, judged: e.st.size || undefined }; });
+}
+// ✅ 기록 하나의 통과 상태: 「통과 기준」 칸 + 처음 점수 + 재시험 회차들
+function recStatus(p) {
+  const ps = PASS.parse(R.text(p, "통과 기준"));
+  return PASS.status(ps, R.num(p, "점수"), R.num(p, "만점"), parseRetests(R.text(p, "재시험 기록"), R.num(p, "재시험 점수")), R.chk(p, "재시험") && R.sel(p, "응시 방식") !== "자율");
 }
 // 시험 하나의 학생별 기록
 async function examLoad(cls, title, date, kind) {
@@ -187,15 +212,17 @@ async function examLoad(cls, title, date, kind) {
   if (!pages) return null;
   return pages.map((p) => ({
     pageId: p.id, studentId: R.rel(p, "학생")[0] || "", score: R.num(p, "점수"), max: R.num(p, "만점"), wrong: R.num(p, "오답 수"),
-    retest: R.chk(p, "재시험"), retestScore: R.num(p, "재시험 점수"), grade: R.sel(p, "종합 평가"), comment: R.text(p, "코멘트"),
+    retest: R.chk(p, "재시험"), retestScore: R.num(p, "재시험 점수"), retests: parseRetests(R.text(p, "재시험 기록"), R.num(p, "재시험 점수")), grade: R.sel(p, "종합 평가"), comment: R.text(p, "코멘트"),
     note: R.text(p, "특이사항"), range: R.text(p, "시험 범위"), kind: R.sel(p, "종류"), mode: R.sel(p, "응시 방식"),
+    pass: R.text(p, "통과 기준"), st: recStatus(p),
   }));
 }
 // 학생 한 명의 기록 + 이 반 시험 중 그 학생 기록이 빠진 것
 const recOf = (p) => ({
   pageId: p.id, title: R.title(p, "시험명"), date: R.date(p, "시험일"), kind: R.sel(p, "종류"), cls: R.sel(p, "반"), score: R.num(p, "점수"), max: R.num(p, "만점"),
-  wrong: R.num(p, "오답 수"), retest: R.chk(p, "재시험"), retestScore: R.num(p, "재시험 점수"), grade: R.sel(p, "종합 평가"), comment: R.text(p, "코멘트"),
+  wrong: R.num(p, "오답 수"), retest: R.chk(p, "재시험"), retestScore: R.num(p, "재시험 점수"), retests: parseRetests(R.text(p, "재시험 기록"), R.num(p, "재시험 점수")), grade: R.sel(p, "종합 평가"), comment: R.text(p, "코멘트"),
   note: R.text(p, "특이사항"), range: R.text(p, "시험 범위"), mode: R.sel(p, "응시 방식"),
+  pass: R.text(p, "통과 기준"), st: recStatus(p),
 });
 async function studentHistory(sid, cls) {
   const mine = await queryAll({ property: "학생", relation: { contains: sid } }, [{ property: "시험일", direction: "descending" }], 3);
@@ -312,6 +339,12 @@ module.exports = async function handler(req, res) {
     }
     const mode = b.mode === "온라인" ? "온라인" : "종이";
     const hasNote = edit || rows.some((r) => clip(r.note, 300)) ? await ensureNoteProp() : false;
+    const hasRt = rows.some((r) => Array.isArray(r.retests) && r.retests.length) || edit ? await ensureRetestProp() : false;
+    const kday = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    // ✅ 통과 기준 (점수 입력 화면에서 정함 · null이면 없음 · 안 보냈으면 그대로 둠)
+    const ps = PASS.norm(b.pass), passKey = Object.prototype.hasOwnProperty.call(b, "pass");
+    const hasPass = passKey && (ps || edit) ? await PASS.ensureProp(notion, EXAM_DB()) : false;
+    const psText = PASS.text(ps, b.unit === "score" ? "점" : "개");
     let saved = 0, updated = 0, removed = 0; const failedNames = [], ids = {};
     // 지우기: 불러온 기록 중 이번에 칸을 비우거나 결시로 바꾼 학생
     const remove = edit ? (Array.isArray(b.remove) ? b.remove : []).map((x) => clip(x, 60)).filter(Boolean).slice(0, 120) : [];
@@ -321,14 +354,19 @@ module.exports = async function handler(req, res) {
       const done = await Promise.all(part.map(async (r) => {
         const score = num(r.score, 0, 100000);
         if (!r.studentId || score == null) return false;
+        // 🔁 재시험 회차들: [{ s: 점수, d: 날짜(없으면 오늘) }]
+        const rts = Array.isArray(r.retests) ? r.retests.map((x) => ({ s: num(x && x.s, 0, 100000), d: /^\d{4}-\d{2}-\d{2}$/.test((x && x.d) || "") ? x.d : kday })).filter((x) => x.s != null).slice(0, 8) : null;
         const rowMax = num(r.maxScore, 1, 1000) || maxScore, rowRange = clip(r.range, 100) || b.range; // 같은 반이라도 학생마다 시험지(문항 수·범위)가 다를 수 있어요
+        const failFirst = !!ps && PASS.ok(ps, score, rowMax) === false; // 처음에 통과 못 함 → 「재시험」 체크 (재시험이 필요한 학생)
         const props = {
           "시험명": { title: rt(title) }, "학생": { relation: [{ id: String(r.studentId) }] }, "반": sel(cls), "종류": sel(kind),
           "시험일": { date: { start: date } }, "시험 범위": { rich_text: rt(rowRange) }, "점수": { number: score }, "만점": { number: rowMax },
-          "오답 수": { number: num(r.wrong, 0, 1000) }, "재시험": { checkbox: !!r.retest }, "재시험 점수": { number: num(r.retestScore, 0, 100000) },
+          "오답 수": { number: num(r.wrong, 0, 1000) }, "재시험": { checkbox: !!r.retest || !!(rts && rts.length) || failFirst }, "재시험 점수": { number: rts && rts.length ? rts[rts.length - 1].s : num(r.retestScore, 0, 100000) },
           "종합 평가": GRADES.includes(r.grade) ? sel(r.grade) : { select: null }, "코멘트": { rich_text: rt(r.comment) }, "응시 방식": sel(mode),
         };
         if (hasNote) props["특이사항"] = { rich_text: rt(clip(r.note, 300)) };
+        if (hasRt && rts) props["재시험 기록"] = { rich_text: rt(rts.map((x) => x.s + "@" + x.d).join(", ")) };
+        if (hasPass) props["통과 기준"] = { rich_text: rt(psText) };
         if (edit && r.pageId) { // 기존 기록 고치기
           const pid = clip(r.pageId, 60);
           if (!(await isExamPage(pid))) return false;
