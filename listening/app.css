@@ -442,3 +442,10 @@ a.btn{text-decoration:none}
 .hw-rec.ok{background:#E8F7F0;border-color:#BFE6D3;color:#0F5E3C}.hw-rec.ok svg{color:#10B981}
 .hw-rec.warn{background:#FFF1EE;border-color:#F8C9BE;color:#9A3412}
 @media (max-width:560px){.hw-banner{flex-wrap:wrap}}
+
+/* 쉐도잉 문장 고르기 · 소리 구간 후보 */
+.chip-tag{display:inline-block;font-size:11px;font-weight:700;color:#9A3412;background:#FFF1EE;border:1px solid #F8C9BE;border-radius:999px;padding:1px 7px;margin-right:4px;vertical-align:1px}
+.seg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.seg-chip{display:inline-flex;align-items:center;gap:4px;font:600 12px/1 inherit;padding:7px 10px;border-radius:999px;border:1px solid var(--line,#E2E8F0);background:#fff;color:var(--navy,#1E3A8A);cursor:pointer}
+.seg-chip svg{width:12px;height:12px}
+.seg-chip.on{background:var(--blue-50,#EFF6FF);border-color:var(--blue-500,#3B82F6);color:var(--blue-700,#1D4ED8)}

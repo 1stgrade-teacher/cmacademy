@@ -115,6 +115,31 @@ async function tUpLocalAudio(key, setId) {
   const f = new File([r.blob], r.name || 'audio.mp3', { type: r.type || r.blob.type || 'audio/mpeg' });
   return Store.putAudio(f, setId);
 }
+/* 문항별 MP3 파일 이름 → 문항 번호
+   ① 「3번」·「No.3」·「Q3」처럼 번호 표시가 있으면 그 숫자
+   ② 아니면 회차(11회)·연도(2024)·음질(128k) 같은 숫자는 빼고, 여러 파일에서 서로 달라지는 자리의 숫자
+   ③ 그래도 모르면 남은 숫자 중 마지막 */
+function mp3Numbers(names) {
+  const toks = names.map((nm) => {
+    const b = nm.replace(/\.[^.]+$/, '').normalize('NFC');
+    const m = /(\d{1,3})\s*번/.exec(b) || /(?:no|num|q|문항|문제)\.?\s*[_-]?\s*(\d{1,3})(?!\d)/i.exec(b);
+    if (m) return { pick: +m[1], nums: [] };
+    const nums = []; const re = /\d+/g; let x;
+    while ((x = re.exec(b))) {
+      const after = b.slice(x.index + x[0].length, x.index + x[0].length + 4), before = b.slice(Math.max(0, x.index - 1), x.index);
+      if (/^\s*(회|차|년|학년|월|일|강|과|단원|k|kb|kbps|hz|bit)/i.test(after) || x[0].length >= 4 || /[a-z]$/i.test(before) && /^\s*k/i.test(after)) continue;
+      nums.push(+x[0]);
+    }
+    return { pick: null, nums };
+  });
+  const same = toks.filter((t) => t.pick == null);
+  let col = -1;
+  if (same.length >= 2 && same.every((t) => t.nums.length === same[0].nums.length) && same[0].nums.length) {
+    const vary = same[0].nums.map((_, c) => new Set(same.map((t) => t.nums[c])).size > 1);
+    if (vary.filter(Boolean).length === 1) col = vary.indexOf(true);
+  }
+  return toks.map((t) => (t.pick != null ? t.pick : t.nums.length ? (col >= 0 ? t.nums[col] : t.nums[t.nums.length - 1]) : NaN));
+}
 function newItem(extra = {}) { return Object.assign({ id: uid(), type: 'full', script: '', korean: '', shadowing: false, audio: { src: 'tts' }, shadowLine: -1 }, extra); }
 function tNewDraft() { return { id: 'set-' + uid(), title: '', description: '', classes: [], published: true, master: null, items: [newItem()], _new: true }; }
 function normalizeItem(it) {
@@ -278,17 +303,21 @@ function tItemAudioHTML(it, i) {
   return '<p class="hint">MP3가 없으면 브라우저 음성(TTS)이 대신 읽어 줘요.</p>';
 }
 function tShadowHTML(it, i) {
-  const lines = scriptLines(it.script), a = it.audio || {};
+  const lines = scriptLines(it.script), a = it.audio || {}, rawL = String(it.script || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   let html = '';
   if (lines.length > 1) {
-    html += `<div class="f-label" style="margin-top:12px">따라 읽을 부분</div><div class="line-chips">
+    html += `<div class="f-label" style="margin-top:12px">따라 읽을 부분 <span class="muted small">(한 문장만 녹음하게 하려면 그 문장을 누르세요 → 쉐도잉 필수로 바뀌고 음성 구간도 찾아 줘요)</span></div><div class="line-chips">
       <button class="line-chip ${!(it.shadowLine >= 0) ? 'on' : ''}" data-act="tShLine" data-i="${i}" data-v="-1">대화 전체</button>
-      ${lines.map((l, k) => `<button class="line-chip ${it.shadowLine === k ? 'on' : ''}" data-act="tShLine" data-i="${i}" data-v="${k}">${fmtScript(l)}</button>`).join('')}</div>`;
+      ${lines.map((l, k) => `<button class="line-chip ${it.shadowLine === k ? 'on' : ''}" data-act="tShLine" data-i="${i}" data-v="${k}">${/\[[^\]]+\]/.test(rawL[k] || '') ? '<span class="chip-tag">✏ 받아쓰기 빈칸</span> ' : ''}${fmtScript(l)}</button>`).join('')}</div>`;
   }
   if (it.shadowLine >= 0 && lines[it.shadowLine]) {
     if (a.src === 'file' || a.src === 'master') {
-      html += `<div class="f-label">이 문장의 음성 구간 <span class="muted small">(${a.src === 'master' ? '1회분 파일' : '이 문항 MP3'} 기준 · 비워 두면 TTS가 읽어 줘요)</span></div>${tSegFields(i, 'sh', it.shadowStart, it.shadowEnd)}`;
-    } else html += '<p class="hint">이 문장은 브라우저 음성(TTS)으로 읽어 줘요.</p>';
+      const segs = (T.shSegs || {})[it.id];
+      html += `<div class="f-label">이 문장의 음성 구간 <span class="muted small">(${a.src === 'master' ? '1회분 파일' : '이 문항 MP3'} 기준 · 비워 두면 TTS가 읽어 줘요)</span></div>
+        <div class="up-row" style="margin:0 0 6px"><button class="btn btn-sm btn-soft" data-act="tShFind" data-i="${i}">${ICON.wand} 음성 구간 자동 찾기</button>${segs ? `<span class="muted small">소리 덩어리 ${segs.length}개 — 눌러서 들어 보고 맞는 걸 고르세요</span>` : ''}</div>
+        ${segs ? `<div class="seg-chips">${segs.map((g, k) => `<button class="seg-chip ${Math.abs(g.start - it.shadowStart) < 0.05 && Math.abs(g.end - it.shadowEnd) < 0.05 ? 'on' : ''}" data-act="tShPick" data-i="${i}" data-v="${k}">${ICON.play} ${k + 1} · ${fmtClock(g.start)}–${fmtClock(g.end)}</button>`).join('')}</div>` : ''}
+        ${tSegFields(i, 'sh', it.shadowStart, it.shadowEnd)}`;
+    } else html += '<p class="hint">이 문장은 브라우저 음성(TTS)으로 읽어 줘요. (문항별 MP3나 1회분 구간을 쓰면 원어민 음성으로 들려줄 수 있어요)</p>';
   } else html += `<p class="hint">학생은 ${lines.length > 1 ? '대화 전체' : '문장 전체'}의 음성을 듣고 따라 읽어요.</p>`;
   return html;
 }
@@ -396,6 +425,31 @@ async function autoSegments(url, n) {
   chosen.forEach((g) => { segs.push({ start: r1(s0), end: r1(Math.min(g.e, g.s + 0.35)) }); s0 = Math.max(g.s, g.e - 0.25); });
   segs.push({ start: r1(s0), end: r1(Math.min(total, sp1 + 0.4)) });
   return segs;
+}
+
+/* 문장 단위 소리 덩어리 찾기 (쉬는 틈 0.3초 이상으로 나눠요) — from~to 범위 안에서, 절대 시간(초)으로 돌려줘요 */
+const _decoded = new Map();
+async function decodeMono(url) {
+  const k = url.split('?')[0]; if (_decoded.has(k)) return _decoded.get(k);
+  const buf = await (await fetch(url)).arrayBuffer(); let ab;
+  try { ab = await new OfflineAudioContext(1, 8000, 8000).decodeAudioData(buf.slice(0)); }
+  catch (e) { const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(); ab = await ac.decodeAudioData(buf.slice(0)); ac.close && ac.close(); }
+  const r = { sr: ab.sampleRate, ch: ab.getChannelData(0), dur: ab.duration }; _decoded.set(k, r); return r;
+}
+async function speechChunks(url, from, to) {
+  const { sr, ch, dur } = await decodeMono(url), W = 0.03, win = Math.max(1, Math.round(sr * W));
+  const a0 = Math.max(0, Math.floor((from || 0) * sr)), a1 = Math.min(ch.length, Math.floor(Math.min(to || dur, dur) * sr));
+  const rms = []; for (let i = a0; i + win <= a1; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += ch[j] * ch[j]; rms.push(Math.sqrt(s / win)); }
+  if (!rms.length) return [];
+  const sorted = [...rms].sort((x, y) => x - y), q = (p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
+  const thr = Math.max(q(0.1) * 2.5, q(0.9) * 0.1, 0.002), base = a0 / sr, out = []; let st = -1, quiet = 0;
+  for (let i = 0; i <= rms.length; i++) {
+    const loud = i < rms.length && rms[i] >= thr;
+    if (loud) { if (st < 0) st = i; quiet = 0; }
+    else if (st >= 0) { quiet++; if (quiet * W >= 0.3 || i === rms.length) { out.push([st, i - quiet + 1]); st = -1; quiet = 0; } }
+  }
+  const r1 = (v) => Math.round(v * 10) / 10;
+  return out.filter(([s0, e0]) => (e0 - s0) * W >= 0.35).map(([s0, e0]) => ({ start: r1(Math.max(0, base + s0 * W - 0.15)), end: r1(base + e0 * W + 0.2) }));
 }
 
 /* ---------- 구간 듣기 ---------- */
@@ -713,7 +767,35 @@ Object.assign(ACTIONS, {
     it.audio = m === 'master' ? { src: 'master', start: (it.audio || {}).start ?? null, end: (it.audio || {}).end ?? null } : m === 'file' ? { src: 'file', key: (it.audio || {}).key, name: (it.audio || {}).name } : { src: 'tts' };
     tRenderItem(i); markDirty();
   },
-  tShLine(el) { const i = +el.dataset.i, it = T.draft.items[i]; it.shadowLine = +el.dataset.v; $('#es-' + i).innerHTML = tShadowHTML(it, i); markDirty(); },
+  tShLine(el) {
+    const i = +el.dataset.i, it = T.draft.items[i], k = +el.dataset.v, prev = it.shadowLine; it.shadowLine = k;
+    if (k >= 0 && !it.shadowing) { it.shadowing = true; const cb = $(`input[data-f="item.shadowing"][data-i="${i}"]`); if (cb) cb.checked = true; toast('이 문장을 <b>쉐도잉 필수</b>로 정했어요. 학생은 이 문장을 꼭 녹음해야 제출할 수 있어요.', 3000); }
+    if (k !== prev) { it.shadowStart = null; it.shadowEnd = null; }
+    $('#es-' + i).innerHTML = tShadowHTML(it, i); markDirty();
+    const a = it.audio || {};
+    if (k >= 0 && k !== prev && (a.src === 'file' && a.key || a.src === 'master' && T.draft.master)) ACTIONS.tShFind(el, null, null, true);
+  },
+  async tShFind(el, _id, _e, quiet) {
+    const i = +el.dataset.i, it = T.draft.items[i], a = it.audio || {}, lines = scriptLines(it.script), url = await tItemUrl(it);
+    if (!url) return toast('먼저 이 문항의 MP3(또는 1회분 구간)를 정해 주세요.');
+    if (a.src === 'master' && !(Number.isFinite(a.start) && Number.isFinite(a.end) && a.end > a.start)) return quiet ? null : toast('먼저 이 문항의 1회분 구간(시작·끝)을 정해 주세요.');
+    const done = quiet ? null : busy('음성을 분석하는 중이에요…');
+    let segs = [];
+    try { segs = await speechChunks(url, a.src === 'master' ? a.start : 0, a.src === 'master' ? a.end : Infinity); } catch (e) { console.error(e); }
+    done && done();
+    if (!segs.length) return quiet ? null : toast('소리 구간을 찾지 못했어요. 시작·끝을 직접 정해 주세요.');
+    (T.shSegs = T.shSegs || {})[it.id] = segs;
+    // 첫 추측: 소리 덩어리 수가 대화 줄 수보다 많으면 앞쪽은 문제 안내로 보고 뒤에서부터 맞춰요
+    const n = lines.length, k = it.shadowLine, g = segs.length >= n ? segs[segs.length - n + k] : segs[Math.min(segs.length - 1, Math.round(k * segs.length / Math.max(1, n)))];
+    if (g && !(Number.isFinite(it.shadowStart) && Number.isFinite(it.shadowEnd))) { it.shadowStart = g.start; it.shadowEnd = g.end; markDirty(); }
+    $('#es-' + i).innerHTML = tShadowHTML(it, i);
+    if (!quiet) toast('구간 후보를 찾았어요. 번호를 눌러 들어 보고 맞는 걸 고르세요.', 2600);
+  },
+  async tShPick(el) {
+    const i = +el.dataset.i, it = T.draft.items[i], g = ((T.shSegs || {})[it.id] || [])[+el.dataset.v]; if (!g) return;
+    it.shadowStart = g.start; it.shadowEnd = g.end; markDirty(); $('#es-' + i).innerHTML = tShadowHTML(it, i);
+    tPlaySegment(await tItemUrl(it), g.start, g.end);
+  },
   tNow(el) {
     const i = +el.dataset.i, it = T.draft.items[i], [w, p] = el.dataset.v.split('.'), a = it.audio || {};
     let t;
@@ -786,19 +868,24 @@ Object.assign(ACTIONS, {
     const linked = [], unknown = []; let failMsg = '';
     try {
       files.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
-      for (const f of files) {
-        const nums = f.name.replace(/\.[^.]+$/, '').match(/\d+/g);
-        const n = nums ? +nums[nums.length - 1] : NaN;
-        if (!(n >= 1 && n <= 60)) { unknown.push(f.name); continue; }
+      const nos = mp3Numbers(files.map((f) => f.name)), empty = !d.items.some((it) => it.script.trim());
+      const used = new Map(); // 같은 번호 파일이 둘이면 앞의 것만
+      for (let k = 0; k < files.length; k++) {
+        const f = files[k], n = nos[k];
+        if (!(n >= 1 && n <= 80)) { unknown.push(`${f.name} (번호를 못 찾음)`); continue; }
+        if (n > d.items.length && !empty) { unknown.push(`${f.name} → ${n}번 문항이 없어요`); continue; }
+        if (used.has(n)) { unknown.push(`${f.name} → ${n}번은 「${used.get(n)}」로 이미 연결`); continue; }
         while (d.items.length < n) d.items.push(newItem());
-        done.update(`MP3를 올리는 중이에요… (${linked.length + unknown.length + 1}/${files.length})`);
-        const r = await Store.putAudio(f, d.id);
-        d.items[n - 1].audio = { src: 'file', key: r.key, name: r.name };
-        linked.push(n);
+        done.update(`MP3를 올리는 중이에요… (${k + 1}/${files.length})`);
+        try {
+          const r = await Store.putAudio(f, d.id);
+          d.items[n - 1].audio = { src: 'file', key: r.key, name: r.name }; used.set(n, f.name); linked.push([n, f.name]);
+        } catch (e) { console.error(e); unknown.push(`${f.name} → 올리지 못했어요 (${e.message || '오류'})`); failMsg = '인터넷 연결을 확인하고 빠진 파일만 다시 올려 주세요.'; }
       }
     } catch (e) { console.error(e); failMsg = e.message || '올리지 못한 파일이 있어요.'; }
     done(); markDirty(); tRenderItems();
-    showModal({ title: `${ICON.check} MP3 연결 결과`, html: `<p><b>${linked.length}개</b> 문항에 연결했어요${linked.length ? ` (문항 ${linked.sort((a, b) => a - b).join(', ')})` : ''}.</p>${unknown.length ? `<p class="small" style="color:var(--coral-600)">번호를 찾지 못한 파일: ${unknown.map(esc).join(', ')}<br>이 파일들은 문항 카드의 [MP3 올리기]로 직접 연결해 주세요.</p>` : ''}${failMsg ? `<p class="small" style="color:var(--coral-600)">${esc(failMsg)}</p>` : ''}` });
+    linked.sort((a, b) => a[0] - b[0]);
+    showModal({ title: `${ICON.check} MP3 연결 결과`, html: `<p><b>${linked.length}개</b> 문항에 연결했어요.</p>${linked.length ? `<div class="small" style="max-height:220px;overflow:auto;line-height:1.7">${linked.map(([n, nm]) => `<b>${n}번</b> ← ${esc(nm)}`).join('<br>')}</div>` : ''}${unknown.length ? `<p class="small" style="color:var(--coral-600);margin-top:10px">연결 못 한 파일:<br>${unknown.map(esc).join('<br>')}<br>이 파일들은 문항 카드의 [MP3 올리기]로 직접 연결해 주세요.</p>` : ''}${failMsg ? `<p class="small" style="color:var(--coral-600)">${esc(failMsg)}</p>` : ''}<p class="small muted" style="margin-top:8px">번호가 틀리게 연결됐으면 그 문항 카드에서 [파일 바꾸기]로 고칠 수 있어요.</p>` });
   },
   async tMaster(input) {
     const f = input.files && input.files[0]; input.value = ''; if (!f) return;
