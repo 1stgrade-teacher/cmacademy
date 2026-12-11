@@ -73,7 +73,7 @@ function tSetsHTML() {
     return `<article class="card tset">
       <div class="tset-main">
         <div class="tset-title">${esc(s.title)} ${s.sample ? '<span class="badge badge-gray">샘플</span>' : ''}</div>
-        <div class="set-meta"><span class="badge badge-type">${s.items.length}문항</span><span class="badge badge-req">쉐도잉 필수 ${req}</span>
+        <div class="set-meta"><span class="badge badge-type">${s.items.length}문항</span>${testItemsOf(s).length ? `<span class="badge badge-test">📝 실전 문제 ${testItemsOf(s).length}</span>` : ''}<span class="badge badge-req">쉐도잉 필수 ${req}</span>
           <span class="badge badge-gray">${esc(cls)}</span>${audioN ? `<span class="badge badge-gray">MP3 ${audioN}문항</span>` : '<span class="badge badge-tts">TTS 음성</span>'}
           ${pub ? '<span class="badge badge-done">학생에게 공개</span>' : '<span class="badge badge-opt">숨김</span>'}<span class="badge badge-prog">제출 ${subN}건</span></div>
         ${s.updatedAt ? `<div class="muted small" style="margin-top:6px">마지막 수정 ${fmtDate(s.updatedAt)}</div>` : ''}
@@ -141,7 +141,8 @@ function mp3Numbers(names) {
   return toks.map((t) => (t.pick != null ? t.pick : t.nums.length ? (col >= 0 ? t.nums[col] : t.nums[t.nums.length - 1]) : NaN));
 }
 function newItem(extra = {}) { return Object.assign({ id: uid(), type: 'full', script: '', korean: '', shadowing: false, audio: { src: 'tts' }, shadowLine: -1 }, extra); }
-function tNewDraft() { return { id: 'set-' + uid(), title: '', description: '', classes: [], published: true, master: null, items: [newItem()], _new: true }; }
+function tNewDraft() { return { id: 'set-' + uid(), title: '', description: '', classes: [], published: true, master: null, items: [newItem()], test: { mode: 'exam', gap: 4 }, _new: true }; }
+const newQ = () => ({ text: '', img: null, n: 5, opts: [], ans: -1, pt: 1, ty: '', exp: '' });
 function normalizeItem(it) {
   const x = Object.assign(newItem(), JSON.parse(JSON.stringify(it)));
   if (!x.audio) x.audio = { src: 'tts' };
@@ -165,6 +166,8 @@ function tEditorHTML() {
   </section>
   <section class="card ed-sec" id="edImport">${tImportHTML()}</section>
   <section class="card ed-sec" id="edAudio">${tAudioSecHTML()}</section>
+  <section class="card ed-sec" id="edTest">${tTestSecHTML()}</section>
+  <datalist id="qTypes">${['그림 정보', '목적', '심정', '장소', '관계', '직업', '할 일', '부탁한 일', '이유', '숫자 정보', '언급되지 않은 것', '내용 일치', '주제', '의도', '적절한 응답', '상황에 맞는 말', '어색한 대화', '세부 정보'].map((x) => `<option value="${x}">`).join('')}</datalist>
   ${d.master ? tMasterBarHTML() : ''}
   <div id="edItems">${d.items.map(tItemHTML).join('')}</div>
   <button class="btn btn-outline btn-lg btn-block" data-act="tAddItem">${ICON.plus} 문항 추가</button>
@@ -236,10 +239,143 @@ function tItemHTML(it, i) {
       <div class="seg seg-sm">${modes.map(([m, l]) => `<button data-act="tAMode" data-i="${i}" data-v="${m}" class="${a.src === m ? 'on' : ''}" ${m === 'master' && !T.draft.master ? 'disabled' : ''}>${l}</button>`).join('')}</div>
       <div id="ea-${i}">${tItemAudioHTML(it, i)}</div>
     </div>
+    <div id="eq-${i}">${tQHTML(it, i)}</div>
     <div class="ei-sub"><label class="check-row" style="margin-top:0"><input type="checkbox" data-f="item.shadowing" data-i="${i}" ${it.shadowing ? 'checked' : ''}> <b>쉐도잉 필수 문장</b> <span class="muted small">(체크하면 학생이 꼭 녹음해야 제출할 수 있어요)</span></label>
       <div id="es-${i}">${tShadowHTML(it, i)}</div>
     </div>
   </article>`;
+}
+/* ---------- 📝 실전 문제 (문항마다 발문 · 그림 · 보기 · 정답) ---------- */
+function tQHTML(it, i) {
+  const q = it.q;
+  if (!q) return `<div class="ei-sub ei-q"><div class="ei-q-off"><span class="ei-sub-title" style="margin:0">📝 실전 문제</span><button class="btn btn-sm btn-outline" data-act="tQOn" data-i="${i}">${ICON.plus} 객관식 문제 넣기</button><span class="muted small">받아쓰기 전에 시험지처럼 풀어요 (발문 · 그림 · 보기 · 정답)</span></div></div>`;
+  const n = q.n || 5;
+  return `<div class="ei-sub ei-q"><div class="ei-sub-title">📝 실전 문제 <span class="muted small">(받아쓰기 전에 시험지처럼 풀어요)</span><span class="spacer"></span><button class="btn-text" data-act="tQOff" data-i="${i}">문제 빼기</button></div>
+    <label class="f-label" style="margin-top:4px">발문</label>
+    <textarea class="input ta" data-f="item.q.text" data-i="${i}" rows="2" placeholder="예) 대화를 듣고, 여자가 장래에 되고 싶은 직업으로 가장 적절한 것을 고르시오.">${esc(q.text || '')}</textarea>
+    <div class="q-img-zone" tabindex="0" data-qimg="${i}">${tQImgInner(it, i)}</div>
+    <div class="q-meta"><span class="f-label" style="margin:0">보기 수</span><div class="seg seg-sm">${[4, 5].map((k) => `<button data-act="tQN" data-i="${i}" data-v="${k}" class="${n === k ? 'on' : ''}">${k}개</button>`).join('')}</div>
+      <label class="q-lab">배점 <input class="input sm tnum" data-f="item.q.pt" data-i="${i}" value="${esc(String(q.pt ?? 1))}" inputmode="decimal" style="width:64px"> 점</label>
+      <label class="q-lab">유형 <input class="input sm" data-f="item.q.ty" data-i="${i}" value="${esc(q.ty || '')}" list="qTypes" placeholder="(선택)" style="width:140px"></label></div>
+    <div class="f-label">보기와 정답 <span class="muted small">(그림으로 된 보기면 글은 비워 두세요 · <b>정답은 동그라미</b>를 눌러요)</span></div>
+    <div class="q-opts">${Array.from({ length: n }, (_, k) => `<div class="q-opt"><button class="q-ans ${q.ans === k ? 'on' : ''}" data-act="tQAns" data-i="${i}" data-v="${k}" aria-label="${k + 1}번을 정답으로">${CIRCLED[k]}</button><input class="input sm" data-f="item.q.opt.${k}" data-i="${i}" value="${esc((q.opts || [])[k] || '')}" placeholder="보기 ${k + 1} (비워 두면 번호만)"></div>`).join('')}</div>
+    <p class="hint" style="margin:4px 0 0" id="qah-${i}">${tQAnsHint(q)}</p>
+    <label class="f-label">해설 <span class="muted small">(선택 · 채점 뒤 학생에게 보여요)</span></label>
+    <textarea class="input ta" data-f="item.q.exp" data-i="${i}" rows="2">${esc(q.exp || '')}</textarea>
+  </div>`;
+}
+const tQAnsHint = (q) => (q.ans >= 0 ? `정답 <b>${CIRCLED[q.ans]}</b>` : '<span style="color:var(--coral-600)">아직 정답을 안 골랐어요 — 정답이 없는 문제는 채점에서 빠져요</span>');
+function tQImgInner(it, i) {
+  const q = it.q || {};
+  if (q.img && q.img.key) return `<div class="q-img-has"><img id="qimg-${i}" data-key="${esc(q.img.key)}" alt="문제 그림"><div class="q-img-act"><label class="btn btn-sm btn-outline">${ICON.upload} 바꾸기<input type="file" accept="image/*" hidden data-chg="tQImg" data-i="${i}"></label><button class="btn btn-sm btn-outline" data-act="tQImgDel" data-i="${i}">${ICON.trash} 빼기</button><span class="muted small">여기를 누르고 Ctrl+V로 바꿔도 돼요</span></div></div>`;
+  return `<label class="q-img-empty">🖼 <b>그림 넣기</b> <span class="muted small">(선택) — 눌러서 고르기 · 여기를 누른 뒤 <b>Ctrl+V</b>로 붙여넣기 · 끌어다 놓기</span><input type="file" accept="image/*" hidden data-chg="tQImg" data-i="${i}"></label>`;
+}
+async function tFillQImg(i) { const el = $('#qimg-' + i); if (!el || !el.dataset.key) return; const u = await Store.audioUrl(el.dataset.key); if (u && el.isConnected) el.src = u; }
+function tRenderQ(i) { const e = $('#eq-' + i); if (!e) return; e.innerHTML = tQHTML(T.draft.items[i], i); tFillQImg(i); }
+/* 큰 그림은 1600px · 1.5MB 안으로 줄여서 올려요 */
+async function shrinkImage(file) {
+  if (!/^image\/(png|jpe?g|webp)$/i.test(file.type || '')) return file;
+  try {
+    const bmp = await createImageBitmap(file), m = Math.max(bmp.width, bmp.height), sc = Math.min(1, 1600 / m);
+    if (sc === 1 && file.size < 1.5e6) return file;
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const png = /png/i.test(file.type) && c.width * c.height < 1.2e6, blob = await new Promise((ok) => c.toBlob(ok, png ? 'image/png' : 'image/jpeg', 0.88));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], (file.name || 'image').replace(/\.[^.]+$/, '') + (png ? '.png' : '.jpg'), { type: blob.type });
+  } catch (e) { return file; }
+}
+async function tQUpload(i, file) {
+  const d = T.draft, it = d && d.items[i]; if (!it) return;
+  if (!file || !/^image\//.test(file.type || '')) return toast('그림 파일(PNG · JPG)만 넣을 수 있어요.');
+  if (!it.q) it.q = newQ();
+  const done = busy('그림을 올리는 중이에요…');
+  try { const r = await Store.putImage(await shrinkImage(file), d.id); it.q.img = { key: r.key, name: r.name }; }
+  catch (e) { console.error(e); done(); return toast(esc(e.message || '그림을 올리지 못했어요.')); }
+  done(); markDirty(); tRenderQ(i); tRefreshTestSec();
+}
+/* 붙여넣기(Ctrl+V) · 끌어다 놓기: 마지막으로 누른 그림 칸에 */
+let qImgTarget = -1;
+document.addEventListener('focusin', (e) => { const z = e.target.closest && e.target.closest('[data-qimg]'); if (z) qImgTarget = +z.dataset.qimg; });
+document.addEventListener('paste', (e) => {
+  if (state.view !== 'teacher' || T.mode !== 'edit' || !T.draft) return;
+  const z = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-qimg]');
+  if (!z) return;
+  const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((x) => x.kind === 'file' && /^image\//.test(x.type));
+  if (!f) return toast('복사한 그림이 없어요. 그림을 복사(Ctrl+C)한 뒤 다시 붙여넣어 주세요.');
+  e.preventDefault(); tQUpload(+z.dataset.qimg, f.getAsFile());
+});
+document.addEventListener('dragover', (e) => { if (e.target.closest && e.target.closest('[data-qimg]')) { e.preventDefault(); e.target.closest('[data-qimg]').classList.add('drag'); } });
+document.addEventListener('dragleave', (e) => { const z = e.target.closest && e.target.closest('[data-qimg]'); if (z) z.classList.remove('drag'); });
+document.addEventListener('drop', (e) => { const z = e.target.closest && e.target.closest('[data-qimg]'); if (!z) return; e.preventDefault(); z.classList.remove('drag'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) tQUpload(+z.dataset.qimg, f); });
+
+/* 세트 단위: 듣기 방식 · 문제지 한꺼번에 · 정답 한꺼번에 · OMR 정답표 줄 */
+function tTestSecHTML() {
+  const d = T.draft, L = d.items.filter((it) => it.q), cfg = Object.assign({ mode: 'exam', gap: 4 }, d.test || {}), keyed = L.filter((it) => it.q.ans >= 0).length;
+  return `<h2 class="h3">4. 실전 문제 <span class="muted small">(선택 · 객관식 OMR — 넣으면 학생은 받아쓰기 전에 시험지처럼 먼저 풀어요)</span></h2>
+    <div class="t-q-sum" id="tqSum">${tTestSumHTML()}</div>
+    <div class="f-label">듣기 방식</div>
+    <div class="seg seg-sm">${[['exam', '시험처럼 이어서 듣기'], ['free', '문항마다 다시 듣기']].map(([m, l]) => `<button data-act="tTestMode" data-v="${m}" class="${cfg.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <p class="hint" style="margin:6px 0 0">${cfg.mode === 'exam' ? '학생은 ▶ 시험 시작을 누르면 1번부터 끝까지 이어서 들어요. (일시정지만 되고, 다시 듣기는 답안을 낸 뒤에)' : '학생이 문항마다 ▶ 듣기를 눌러 몇 번이든 들을 수 있어요.'}</p>
+    <label class="check-row">문항 사이 쉬는 시간 <input class="input sm tnum" data-f="test.gap" value="${esc(String(cfg.gap))}" inputmode="numeric" style="width:60px;margin:0 4px"> 초 <span class="muted small">(1회분 MP3 구간이 바로 이어지면 쉬지 않아요)</span></label>
+    <details class="t-q-imp" ${L.length ? '' : 'open'}><summary><b>📄 문제지 한꺼번에 넣기</b> <span class="muted small">— 문제지(한글·PDF) 내용을 붙여넣으면 번호대로 발문·보기·배점을 채워요</span></summary>
+      <textarea class="input ta" id="qImpText" rows="5" placeholder="예)&#10;1. 대화를 듣고, 여자가 장래에 되고 싶은 직업으로 가장 적절한 것을 고르시오.&#10;① 수의사 ② 의사 ③ 간호사 ④ 사육사 ⑤ 조련사&#10;2. 대화를 듣고, 남자가 구입할 물건으로 가장 적절한 것을 고르시오. [3점]">${esc(T.qImpText || '')}</textarea>
+      <div class="up-row"><label class="btn btn-outline">${ICON.file} PDF 불러오기<input type="file" accept="application/pdf,.pdf" hidden data-chg="tQPdf"></label><button class="btn btn-soft" data-act="tQParse">${ICON.wand} 문제로 나눠 보기</button></div>
+      <div id="qImpPrev">${tQImpPrevHTML()}</div>
+    </details>
+    <div class="t-q-row"><label class="f-label" for="qKeys" style="margin:0;white-space:nowrap">✔ 정답 한꺼번에</label><input class="input" id="qKeys" placeholder="예) 3 1 4 2 5 …  ·  1-③ 2-①  ·  31425" value="${esc(T.qKeys || '')}"><button class="btn btn-outline" data-act="tQKeys">정답 넣기</button></div>
+    <div class="t-q-row"><span class="f-label" style="margin:0">배점 한꺼번에</span><input class="input sm tnum" id="qPtAll" value="1" inputmode="decimal" style="width:70px"> 점 <button class="btn btn-sm btn-outline" data-act="tQPtAll">모든 문제에 적용</button></div>
+    <div id="tqOmr">${tQOmrHTML()}</div>`;
+}
+function tTestSumHTML() {
+  const L = T.draft.items.filter((it) => it.q), keyed = L.filter((it) => it.q.ans >= 0).length;
+  if (!L.length) return '아직 문제가 없어요. 아래 <b>문제지 한꺼번에 넣기</b>를 쓰거나, 문항 카드마다 <b>[객관식 문제 넣기]</b>를 누르세요.';
+  const miss = L.filter((it) => !(it.q.ans >= 0)).map((it) => T.draft.items.indexOf(it) + 1);
+  return `지금 <b>${L.length}문제</b> · 정답 넣은 문제 <b>${keyed}</b>${miss.length ? ` <span style="color:var(--coral-600)">· 정답 없음: ${miss.join(', ')}번 (채점에서 빠져요)</span>` : ' ✔'}`;
+}
+function tOmrLine() {
+  const lines = []; let cur = null;
+  T.draft.items.filter((it) => it.q).forEach((it) => { const q = it.q, head = '듣기 ' + (Number.isFinite(+q.pt) && q.pt !== '' ? +q.pt : 1); if (!cur || cur.head !== head) { cur = { head, toks: [] }; lines.push(cur); } cur.toks.push((q.ans >= 0 ? String(q.ans + 1) : '0') + (q.ty ? '{' + q.ty + '}' : '')); });
+  return lines.map((l) => l.head + ': ' + l.toks.join(' ')).join('\n');
+}
+function tQOmrHTML() {
+  const L = T.draft.items.filter((it) => it.q); if (!L.length) return '';
+  return `<div class="t-q-omr"><div class="f-label" style="margin:0">📤 TEST 관리 OMR 정답표용 줄 <span class="muted small">(TEST 관리 → 시험지 → 「📝 종이 시험지 + OMR」 정답표에 붙여넣거나, 거기서 「🎧 듣기 앱 세트에서 불러오기」를 눌러요 · 저장한 세트만)</span></div>
+    <div class="omr-line"><pre id="omrLine">${esc(tOmrLine())}</pre><button class="btn btn-sm btn-outline" data-act="tQCopyOmr">${ICON.copy} 복사</button></div></div>`;
+}
+function tRefreshTestSec() { const a = $('#tqSum'); if (a) a.innerHTML = tTestSumHTML(); const b = $('#tqOmr'); if (b) b.innerHTML = tQOmrHTML(); }
+/* 문제지 글 → 번호마다 { 발문, 보기, 배점 } */
+function parseQuestionSheet(text) {
+  const t = String(text || '').replace(/\r/g, '').replace(/\u00a0/g, ' ');
+  const re = /(^|\n)[ \t]*(\d{1,2})[ \t]*[.．)][ \t]*/g, marks = []; let m;
+  while ((m = re.exec(t))) marks.push({ no: +m[2], at: m.index + m[1].length, body: m.index + m[0].length });
+  const out = new Map();
+  marks.forEach((mk, k) => {
+    let body = t.slice(mk.body, k + 1 < marks.length ? marks[k + 1].at : t.length), pt = null;
+    const pm = body.match(/[\[(［（]\s*(\d+(?:\.\d+)?)\s*점\s*[\])］）]/); if (pm) { pt = +pm[1]; body = body.replace(pm[0], ' '); }
+    const ci = body.search(/[①②③④⑤]/);
+    const text2 = (ci >= 0 ? body.slice(0, ci) : body).replace(/\s+/g, ' ').trim();
+    const opts = ci >= 0 ? body.slice(ci).split(/[①②③④⑤]/).slice(1, 6).map((x) => x.replace(/\s+/g, ' ').trim()) : [];
+    if (!text2 && !opts.length) return;
+    if (mk.no < 1 || mk.no > 80 || out.has(mk.no)) return;
+    out.set(mk.no, { no: mk.no, text: text2, opts, n: opts.length >= 2 ? Math.min(5, opts.length) : 5, pt });
+  });
+  return [...out.values()].sort((a, b) => a.no - b.no);
+}
+/* 정답 → [0~4] (1번 문항부터). 「3 1 4」「31425」「①③」「1-③ 2-①」 */
+function parseAnswerKey(s) {
+  s = String(s || '').trim(); if (!s) return [];
+  const C = '①②③④⑤', val = (x) => (C.indexOf(x) >= 0 ? C.indexOf(x) : +x - 1);
+  const pairs = [...s.matchAll(/(\d{1,2})\s*(?:번)?\s*[-.:)=]\s*([①②③④⑤]|[1-5])/g)];
+  if (pairs.length >= 2) { const out = []; pairs.forEach((x) => { out[+x[1] - 1] = val(x[2]); }); return out; }
+  return (s.match(/[①②③④⑤]|[1-5]/g) || []).map(val);
+}
+function tQImpPrevHTML() {
+  const L = T.qImp; if (!L) return '';
+  if (!L.length) return '<p class="hint" style="color:var(--coral-600)">문제 번호(1. 2. …)를 찾지 못했어요. 문제마다 줄 처음에 번호가 있는지 확인해 주세요.</p>';
+  return `<div class="imp-list">${L.map((x) => `<div class="imp-item"><b>${x.no}번</b><div><div>${esc(x.text) || '<span class="muted">(발문 없음)</span>'}${x.pt != null ? ` <span class="muted">[${x.pt}점]</span>` : ''}</div><div class="kor">${x.opts.length ? x.opts.map((o, k) => CIRCLED[k] + ' ' + esc(o)).join('  ') : '보기 글 없음 (그림 보기 · 번호만)'}</div></div></div>`).join('')}</div>
+    <p class="hint">${L.length}문제를 찾았어요. 같은 번호 문항에 넣어요. (이미 넣은 정답·그림·해설은 그대로)</p>
+    <button class="btn btn-primary" data-act="tQImport">${ICON.check} 이대로 문제 넣기</button>`;
 }
 /* 빈칸 단어 고르기 */
 function scriptWords(script) {
@@ -324,16 +460,16 @@ function tShadowHTML(it, i) {
 function tRenderItem(i) {
   const el = $('#ei-' + i); if (!el) return;
   el.outerHTML = tItemHTML(T.draft.items[i], i);
-  tFillItemAudio(i);
+  tFillItemAudio(i); tFillQImg(i);
 }
-function tRenderItems() { const box = $('#edItems'); if (!box) return; box.innerHTML = T.draft.items.map(tItemHTML).join(''); T.draft.items.forEach((_, i) => tFillItemAudio(i)); }
+function tRenderItems() { const box = $('#edItems'); if (!box) return; box.innerHTML = T.draft.items.map(tItemHTML).join(''); T.draft.items.forEach((_, i) => { tFillItemAudio(i); tFillQImg(i); }); }
 async function tFillItemAudio(i) {
   const el = $('#ia-' + i); if (!el || !el.dataset.key) return;
   const u = await Store.audioUrl(el.dataset.key); if (u && el.isConnected) el.src = u;
 }
 async function tEditorAfter() {
   const d = T.draft;
-  d.items.forEach((_, i) => tFillItemAudio(i));
+  d.items.forEach((_, i) => { tFillItemAudio(i); tFillQImg(i); });
   if (d.master && d.master.key) {
     T.masterUrl = await Store.audioUrl(d.master.key);
     if (T.masterUrl && MasterAudio.src !== T.masterUrl) MasterAudio.src = T.masterUrl;
@@ -478,6 +614,7 @@ function tField(t) {
   if (f.startsWith('filter.')) { T.filter[f.slice(7)] = t.value; tRender(); return; }
   const d = T.draft; if (!d) return;
   if (f === 'title' || f === 'description') d[f] = t.value;
+  else if (f === 'test.gap') { const v = parseInt(t.value, 10); d.test = Object.assign({ mode: 'exam' }, d.test, { gap: Number.isFinite(v) ? Math.max(0, Math.min(30, v)) : 4 }); }
   else if (f === 'published') d.published = t.checked;
   else if (f.startsWith('item.')) {
     const i = +t.dataset.i, it = d.items[i], k = f.slice(5); if (!it) return;
@@ -486,6 +623,13 @@ function tField(t) {
       if (it.type === 'blank') { const b = $('#eb-' + i); if (b) b.innerHTML = tBlankPickHTML(it, i); }
       const ls = scriptLines(it.script); if (it.shadowLine >= ls.length) it.shadowLine = -1;
       const s = $('#es-' + i); if (s) s.innerHTML = tShadowHTML(it, i);
+    } else if (k.startsWith('q.')) { // 📝 실전 문제
+      if (!it.q) it.q = newQ();
+      const g = k.slice(2);
+      if (g === 'text' || g === 'exp' || g === 'ty') it.q[g] = t.value;
+      else if (g === 'pt') { const v = parseFloat(t.value); it.q.pt = Number.isFinite(v) && v >= 0 ? v : 1; tRefreshTestSec(); }
+      else if (g.startsWith('opt.')) { const o = (it.q.opts || []).slice(); o[+g.slice(4)] = t.value; it.q.opts = o; }
+      if (g === 'ty') tRefreshTestSec();
     } else if (k === 'korean') it.korean = t.value;
     else if (k === 'shadowing') it.shadowing = t.checked;
     else if (/^(a|sh)\.(start|end)$/.test(k)) {
@@ -521,8 +665,10 @@ function tCleanSet(d) {
       if (a.src === 'master') Object.assign(audio, { start: a.start ?? null, end: a.end ?? null });
       const x = { id: it.id || uid(), no: i + 1, type: it.type === 'blank' ? 'blank' : 'full', script: it.script.replace(/[ \t]+\n/g, '\n').trim(), korean: (it.korean || '').trim(), shadowing: !!it.shadowing, audio, shadowLine: it.shadowLine >= 0 ? it.shadowLine : -1 };
       if (x.shadowLine >= 0) { x.shadowStart = it.shadowStart ?? null; x.shadowEnd = it.shadowEnd ?? null; }
+      if (it.q) { const q = it.q, n = q.n || 5; x.q = { text: (q.text || '').trim(), img: q.img && q.img.key ? { key: q.img.key, name: q.img.name || '' } : null, n, opts: (q.opts || []).slice(0, n).map((o) => (o || '').trim()), ans: Number.isInteger(q.ans) && q.ans < n ? q.ans : -1, pt: Number.isFinite(+q.pt) ? +q.pt : 1, ty: (q.ty || '').trim(), exp: (q.exp || '').trim() }; }
       return x;
     }),
+    test: Object.assign({ mode: 'exam', gap: 4 }, d.test || {}),
   };
 }
 
@@ -573,6 +719,7 @@ function tSubsHTML() {
       <span class="sub-time">${fmtDate(s.submittedAt)}</span>
       <span class="badge ${recOk ? 'badge-done' : 'badge-req'}">${ICON.mic} 녹음 ${recCountOf(s)}개${s.reqTotal ? ` (필수 ${s.reqDone}/${s.reqTotal})` : ''}</span>
       ${s.feedback ? `<span class="badge badge-prog">${ICON.chat} 피드백</span>` : ''}
+      ${s.test && s.test.t ? `<span class="badge badge-test" title="실전 문제">📝 ${s.test.c}/${s.test.t}</span>` : ''}
       <span class="sub-score ${scoreCls(s.avgScore)}">${s.avgScore}%</span>
     </button>`;
   }).join('');
@@ -583,8 +730,31 @@ function tSubsHTML() {
       <select class="select" data-f="filter.period" aria-label="기간">${opt('all', '전체 기간', f.period)}${opt('today', '오늘', f.period)}${opt('7d', '최근 7일', f.period)}${opt('30d', '최근 30일', f.period)}${opt('date', '날짜 지정', f.period)}</select>
       ${f.period === 'date' ? `<input class="select" type="date" data-f="filter.date" value="${esc(f.date)}" aria-label="날짜">` : ''}
     </div>
-    <p class="sub-sum">${list.length}건${list.length ? ` · 평균 정확도 ${avg}%` : ''}</p>
+    <p class="sub-sum">${list.length}건${list.length ? ` · 평균 정확도 ${avg}%` : ''}${(() => { const tl = list.filter((x) => x.test && x.test.t); return tl.length ? ` · 📝 실전 문제 평균 ${Math.round(tl.reduce((a, x) => a + (x.test.sc || 0), 0) / tl.length)}점` : ''; })()}</p>
+    ${f.set ? tTestStatsHTML(f.set, list) : ''}
     <div class="sub-list">${rows || '<div class="card empty">조건에 맞는 제출 기록이 없어요.</div>'}</div>`;
+}
+/* 📝 세트를 골라 보면: 문항별 정답률 · 고른 답 분포 (지금 정답 기준) */
+function tTestStatsHTML(setId, list) {
+  const set = (T.sets || []).find((x) => x.id === setId); if (!set) return '';
+  const L = testItemsOf(set), subs = list.filter((x) => x.test && x.test.a); if (!L.length || !subs.length) return '';
+  const rows = L.map((it) => {
+    const no = set.items.indexOf(it) + 1, ans = Number.isInteger(it.q.ans) ? it.q.ans : -1, picks = subs.map((x) => x.test.a[it.id]);
+    const cnt = [0, 1, 2, 3, 4].map((k) => picks.filter((p) => p === k).length), none = picks.filter((p) => !(p >= 0)).length;
+    const rate = ans >= 0 ? Math.round((cnt[ans] / subs.length) * 100) : null;
+    return `<tr><td><b>${no}</b></td><td>${ans >= 0 ? CIRCLED[ans] : '<span class="muted">-</span>'}</td><td>${rate == null ? '<span class="muted">정답 없음</span>' : `<div class="rate-cell"><div class="mini-bar"><i style="width:${rate}%;background:${rate >= 80 ? 'var(--emerald-500)' : rate >= 50 ? '#F59E0B' : 'var(--coral)'}"></i></div><b>${rate}%</b></div>`}</td>
+      <td class="pick-cell">${cnt.slice(0, it.q.n || 5).map((c, k) => `<span class="${k === ans ? 'ok' : c ? 'no' : ''}">${CIRCLED[k]} ${c}</span>`).join('')}${none ? `<span>미응답 ${none}</span>` : ''}</td><td class="muted small">${esc(it.q.ty || '')}</td></tr>`;
+  }).join('');
+  return `<div class="card sd-card"><h2 class="h3">📝 실전 문제 문항별 정답률 <span class="muted small">(${subs.length}명 · 지금 정답 기준)</span></h2>
+    <div class="tstat-wrap"><table class="tstat"><thead><tr><th>번호</th><th>정답</th><th>정답률</th><th>고른 답</th><th>유형</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function tSubTestHTML(tt) {
+  if (!tt) return '';
+  const rows = tt.rows || [];
+  return `<div class="card sd-card"><h2 class="h3">📝 실전 문제 <span class="sub-score ${scoreCls(tt.sc)}" style="min-width:auto;font-size:20px;margin-left:6px">${tt.c}/${tt.t} · ${tt.sc}점</span>${tt.max && tt.max !== tt.t ? `<span class="muted small" style="margin-left:6px">${tt.pts}/${tt.max}점</span>` : ''}</h2>
+    ${rows.length ? `<div class="sd-test">${rows.map((r) => `<div class="sd-tq ${r.keyed ? (r.ok ? 'ok' : 'no') : 'na'}" title="${esc(r.text || '')}"><b>${r.no}</b><span>${r.a >= 0 ? CIRCLED[r.a] : '–'}</span>${r.keyed && !r.ok ? `<small>정답 ${CIRCLED[r.ans]}</small>` : !r.keyed ? '<small>채점 제외</small>' : ''}</div>`).join('')}</div>
+      <p class="hint">○ 맞음 · ✕ 틀림 · 칸에 마우스를 올리면 발문이 보여요. 정답을 고치면 여기 점수도 지금 정답으로 다시 매겨져요.</p>` : `<p class="muted">${esc(tt.mk || '')}</p>`}
+  </div>`;
 }
 function tSubDetailHTML() {
   const s = T.cur;
@@ -605,11 +775,12 @@ function tSubDetailHTML() {
   return `<button class="btn-text" data-act="tBackSubs">${ICON.chevL} 제출 목록</button>
     <div class="card sd-card sd-head">
       <div><div class="who">${esc(s.student.name)} <span class="badge badge-gray">${esc(s.student.klass)}</span></div><div class="muted">${esc(s.setTitle)} · ${fmtDate(s.submittedAt)}</div></div>
-      <div style="text-align:right"><div class="sub-score ${scoreCls(s.avgScore)}" style="font-size:30px">${s.avgScore}%</div><div class="muted small">받아쓰기 평균 · 녹음 ${recCountOf(s)}개</div></div>
+      <div style="text-align:right"><div class="sub-score ${scoreCls(s.avgScore)}" style="font-size:30px">${s.avgScore}%</div><div class="muted small">받아쓰기 평균 · 녹음 ${recCountOf(s)}개${s.test && s.test.t ? ` · 📝 ${s.test.c}/${s.test.t}` : ''}</div></div>
     </div>
     <div class="card sd-card"><h2 class="h3">${ICON.chat} 학생에게 한마디</h2>
       <div class="fb-row"><input class="input" id="fbText" maxlength="100" value="${esc(s.feedback || '')}" placeholder="예) 3번 문항 연음 부분을 다시 들어 보세요!"><button class="btn btn-primary" data-act="tFb" data-id="${esc(s.id)}">저장</button></div>
       <p class="hint">${s.feedbackAt ? `저장됨 · ${fmtDate(s.feedbackAt)} · ` : ''}학생의 학습 목록과 제출 확인증에 보여요.</p></div>
+    ${tSubTestHTML(s.test)}
     <div class="card sd-card"><h2 class="h3">${ICON.edit} 받아쓰기 결과</h2>${items || '<p class="muted">받아쓰기 기록이 없어요.</p>'}</div>
     <div class="card sd-card"><h2 class="h3">${ICON.mic} 쉐도잉 녹음</h2>${recs || '<p class="muted">녹음이 없어요.</p>'}</div>`;
 }
@@ -708,17 +879,17 @@ Object.assign(ACTIONS, {
     if (!(await confirmModal('이 기기 목록에서 숨길까요?', '서버로 옮기지 않고 안내만 숨겨요. (이 기기에 저장된 내용은 지우지 않아요)', '숨기기'))) return;
     LS.set(MIGRATED, [...LS.get(MIGRATED, []), ...tPending().map((s) => s.id)]); tRender();
   },
-  tNew() { T.draft = tNewDraft(); T.dirty = false; T.impText = ''; T.impItems = null; T.mode = 'edit'; tRender(false); },
+  tNew() { T.draft = tNewDraft(); T.dirty = false; T.impText = ''; T.impItems = null; T.qImp = null; T.qImpText = ''; T.qKeys = ''; T.mode = 'edit'; tRender(false); },
   tEdit(el, id) {
     const s = T.sets.find((x) => x.id === id); if (!s) return;
     T.draft = Object.assign(JSON.parse(JSON.stringify(s)), { items: s.items.map(normalizeItem) });
-    T.dirty = false; T.impText = ''; T.impItems = null; T.mode = 'edit'; tRender(false);
+    T.dirty = false; T.impText = ''; T.impItems = null; T.qImp = null; T.qImpText = ''; T.qKeys = ''; T.mode = 'edit'; tRender(false);
   },
   tCopy(el, id) {
     const s = T.sets.find((x) => x.id === id); if (!s) return;
     const d = Object.assign(JSON.parse(JSON.stringify(s)), { id: 'set-' + uid(), title: s.title.replace(/\s*\(샘플\)$/, '') + ' (복사본)', sample: false, createdAt: null, updatedAt: null, _new: true });
     d.items = s.items.map((it) => normalizeItem(Object.assign({}, it, { id: uid() })));
-    T.draft = d; T.dirty = true; T.impText = ''; T.impItems = null; T.mode = 'edit'; tRender(false);
+    T.draft = d; T.dirty = true; T.impText = ''; T.impItems = null; T.qImp = null; T.qImpText = ''; T.qKeys = ''; T.mode = 'edit'; tRender(false);
     toast('복사본을 만들었어요. 고친 뒤 [저장]을 누르세요.');
   },
   async tPub(el, id) {
@@ -767,6 +938,50 @@ Object.assign(ACTIONS, {
     it.audio = m === 'master' ? { src: 'master', start: (it.audio || {}).start ?? null, end: (it.audio || {}).end ?? null } : m === 'file' ? { src: 'file', key: (it.audio || {}).key, name: (it.audio || {}).name } : { src: 'tts' };
     tRenderItem(i); markDirty();
   },
+  /* 📝 실전 문제 */
+  tQOn(el) { const i = +el.dataset.i, it = T.draft.items[i]; it.q = newQ(); tRenderQ(i); markDirty(); tRefreshTestSec(); const ta = $(`[data-f="item.q.text"][data-i="${i}"]`); if (ta) ta.focus(); },
+  async tQOff(el) { const i = +el.dataset.i; if (!(await confirmModal('이 문항의 실전 문제를 뺄까요?', '발문·보기·정답·그림이 지워져요. (저장해야 반영돼요)', '빼기', 'danger'))) return; delete T.draft.items[i].q; tRenderQ(i); markDirty(); tRefreshTestSec(); },
+  tQAns(el) { const i = +el.dataset.i, q = T.draft.items[i].q, v = +el.dataset.v; q.ans = q.ans === v ? -1 : v; $$(`#eq-${i} .q-ans`).forEach((b) => b.classList.toggle('on', +b.dataset.v === q.ans)); const h = $('#qah-' + i); if (h) h.innerHTML = tQAnsHint(q); markDirty(); tRefreshTestSec(); },
+  tQN(el) { const i = +el.dataset.i, q = T.draft.items[i].q, n = +el.dataset.v; q.n = n; if (q.ans >= n) q.ans = -1; q.opts = (q.opts || []).slice(0, n); tRenderQ(i); markDirty(); tRefreshTestSec(); },
+  tQImgDel(el) { const i = +el.dataset.i, q = T.draft.items[i].q; if (q) q.img = null; tRenderQ(i); markDirty(); },
+  tTestMode(el) { T.draft.test = Object.assign({ gap: 4 }, T.draft.test, { mode: el.dataset.v }); $('#edTest').innerHTML = tTestSecHTML(); markDirty(); },
+  tQParse() {
+    T.qImpText = ($('#qImpText') || {}).value || '';
+    if (!T.qImpText.trim()) return toast('먼저 문제지 내용을 붙여넣거나 PDF를 불러와 주세요.');
+    T.qImp = parseQuestionSheet(T.qImpText); $('#qImpPrev').innerHTML = tQImpPrevHTML();
+  },
+  async tQPdf(input) {
+    const f = input.files && input.files[0]; input.value = ''; if (!f) return;
+    const done = busy('PDF에서 글자를 읽는 중이에요…');
+    try { T.qImpText = await pdfToText(f); } catch (e) { console.error(e); done(); return toast('PDF를 읽지 못했어요. 글자를 복사해서 붙여넣어 주세요.'); }
+    done(); const ta = $('#qImpText'); if (ta) ta.value = T.qImpText; ACTIONS.tQParse();
+  },
+  tQImport() {
+    const d = T.draft, L = T.qImp || [], empty = !d.items.some((it) => it.script.trim()), skip = [];
+    let n = 0;
+    L.forEach((x) => {
+      if (x.no > d.items.length) { if (!empty) { skip.push(x.no); return; } while (d.items.length < x.no) d.items.push(newItem()); }
+      const it = d.items[x.no - 1], q = Object.assign(newQ(), it.q || {});
+      q.text = x.text; q.opts = x.opts; q.n = x.n; if (x.pt != null) q.pt = x.pt; if (q.ans >= q.n) q.ans = -1;
+      it.q = q; n++;
+    });
+    T.qImp = null; markDirty(); tRenderItems(); $('#edTest').innerHTML = tTestSecHTML();
+    toast(`${n}문제를 넣었어요.${skip.length ? `<br>문항이 없어 건너뜀: ${skip.join(', ')}번` : ''} 이제 정답을 넣어 주세요.`, 3600);
+  },
+  tQKeys() {
+    const d = T.draft, raw = ($('#qKeys') || {}).value || ''; T.qKeys = raw;
+    const keys = parseAnswerKey(raw); if (!keys.some((x) => x != null)) return toast('정답을 찾지 못했어요. 예) 3 1 4 2 5 또는 1-③ 2-①');
+    let n = 0, over = 0;
+    keys.forEach((a, k) => { if (a == null || a < 0 || a > 4) return; const it = d.items[k]; if (!it) { over++; return; } if (!it.q) it.q = newQ(); if (a >= (it.q.n || 5)) it.q.n = 5; it.q.ans = a; n++; });
+    markDirty(); tRenderItems(); $('#edTest').innerHTML = tTestSecHTML();
+    toast(`정답 ${n}개를 넣었어요.${over ? ` (문항이 없어 ${over}개는 건너뜀)` : ''}`, 2800);
+  },
+  tQPtAll() {
+    const v = parseFloat((($('#qPtAll') || {}).value || '').trim()); if (!(Number.isFinite(v) && v >= 0)) return toast('배점을 숫자로 넣어 주세요.');
+    const L = T.draft.items.filter((it) => it.q); if (!L.length) return toast('아직 문제가 없어요.');
+    L.forEach((it) => { it.q.pt = v; }); markDirty(); tRenderItems(); tRefreshTestSec(); toast(`${L.length}문제의 배점을 ${v}점으로 바꿨어요.`);
+  },
+  async tQCopyOmr() { const t = tOmrLine(); try { await navigator.clipboard.writeText(t); toast('복사했어요. TEST 관리 OMR 정답표에 붙여넣으세요.'); } catch (e) { showModal({ title: 'OMR 정답표 줄', html: `<textarea class="input ta" rows="4" readonly>${esc(t)}</textarea><p class="hint">위 글을 길게 눌러 복사해 주세요.</p>` }); } },
   tShLine(el) {
     const i = +el.dataset.i, it = T.draft.items[i], k = +el.dataset.v, prev = it.shadowLine; it.shadowLine = k;
     if (k >= 0 && !it.shadowing) { it.shadowing = true; const cb = $(`input[data-f="item.shadowing"][data-i="${i}"]`); if (cb) cb.checked = true; toast('이 문장을 <b>쉐도잉 필수</b>로 정했어요. 학생은 이 문장을 꼭 녹음해야 제출할 수 있어요.', 3000); }
@@ -898,6 +1113,7 @@ Object.assign(ACTIONS, {
     done(); markDirty(); tRender();
     toast('1회분 파일을 올렸어요. [쉬는 구간으로 자동 나누기]를 눌러 보세요.', 3200);
   },
+  async tQImg(input) { const i = +input.dataset.i, f = input.files && input.files[0]; input.value = ''; if (f) tQUpload(i, f); },
   async tItemFile(input) {
     const f = input.files && input.files[0], i = +input.dataset.i; input.value = ''; if (!f) return;
     const done = busy('MP3를 올리는 중이에요…');
@@ -918,12 +1134,13 @@ Object.assign(ACTIONS, {
     }
     const done = busy('저장하는 중이에요…');
     try {
-      const saved = await Store.saveSet(tCleanSet(d));
+      const saved = await Store.saveSet(tCleanSet(d)), regraded = !!saved._regraded; delete saved._regraded;
       T.draft = Object.assign(JSON.parse(JSON.stringify(saved)), { items: saved.items.map(normalizeItem) });
       T.dirty = false; await tLoad();
+      done(); tRender();
+      toast((T.draft.published !== false ? '저장했어요. 학생 화면에 공개됐어요.' : '저장했어요. (학생에게는 아직 숨김)') + (regraded ? '<br>📝 정답이 바뀌어서 이미 낸 학생들의 실전 문제 점수를 다시 매겼어요.' : ''), regraded ? 4200 : 3000);
+      return;
     } catch (e) { console.error(e); done(); return toast(esc(e.message || '저장하지 못했어요.'), 3600); }
-    done(); tRender();
-    toast(T.draft.published !== false ? '저장했어요. 학생 화면에 공개됐어요.' : '저장했어요. (학생에게는 아직 숨김)', 3000);
   },
   tPreview() { startPreview(); },
   async tWipe() {

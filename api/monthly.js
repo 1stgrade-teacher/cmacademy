@@ -1399,6 +1399,12 @@ module.exports = async function handler(req, res) {
     const url = await audioUrl(d.pid, "그림 " + n); if (!url) return send(404, { error: "nf" });
     res.statusCode = 302; res.setHeader("Location", url); res.setHeader("Cache-Control", "private, max-age=600"); return res.end();
   }
+  if (req.method === "GET" && /[?&]lsf=/.test(req.url || "")) { // 🎧 듣기 앱(/listening/) 파일(MP3·문제 그림): TEST 시험지에서 쓸 때 저장소의 새 임시 주소로 보내 줘요
+    if (!siteOk(req)) return send(401, { error: "site" });
+    const url = require("./_listening.js").fileUrl(new URL(req.url, "http://x").searchParams.get("lsf"));
+    if (!url) return send(404, { error: "nf" });
+    res.statusCode = 302; res.setHeader("Location", url); res.setHeader("Cache-Control", "private, max-age=600"); return res.end();
+  }
   if (req.method === "GET" && /[?&]au=/.test(req.url || "")) { // 🎧 듣기 음원: 들을 때마다 노션의 새 주소로 보내 줘요 (노션 주소는 1시간이면 바뀌어요)
     if (!siteOk(req)) return send(401, { error: "site" });
     const sp = new URL(req.url, "http://x").searchParams, uid = clip(sp.get("au"), 20), n = num(sp.get("n"), 1, 300, 0);

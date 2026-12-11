@@ -80,7 +80,7 @@ const RemoteStore = {
     const own = j.sets.map((s) => { const x = Object.assign({}, s); delete x.urls; return x; });
     return [...own, ...SAMPLE_SETS.map((s) => ({ ...s, sample: true, published: !this.hidden.includes(s.id) }))];
   },
-  async saveSet(set) { const j = await api('ls_t_save', { code: Auth.code(), set }); this._absorb([j.set]); const s = Object.assign({}, j.set); delete s.urls; return s; },
+  async saveSet(set) { const j = await api('ls_t_save', { code: Auth.code(), set }); this._absorb([j.set]); const s = Object.assign({}, j.set); delete s.urls; if (j.regraded) s._regraded = true; return s; },
   async deleteSet(id) { await api('ls_t_del', { code: Auth.code(), id }); },
   async setPublished(set, on) { await api('ls_t_pub', { code: Auth.code(), id: set.id, on, sample: !!set.sample }); },
 
@@ -93,6 +93,19 @@ const RemoteStore = {
     return { key: j.key, name: file.name, size: file.size, persisted: true };
   },
   async audioUrl(key) { return this._local.get(key) || this._rurls.get(key) || ''; },
+  /* --- 📝 문제 그림: 브라우저가 R2로 바로 올림 --- */
+  async putImage(file, setId) {
+    const type = file.type || (/\.png$/i.test(file.name) ? 'image/png' : /\.gif$/i.test(file.name) ? 'image/gif' : /\.webp$/i.test(file.name) ? 'image/webp' : 'image/jpeg');
+    const j = await api('ls_t_img', { code: Auth.code(), setId, name: file.name, mime: type, size: file.size });
+    await putFile(j.url, file, type);
+    this._local.set(j.key, URL.createObjectURL(file)); this._rurls.set(j.key, j.get);
+    return { key: j.key, name: file.name || 'image', size: file.size, persisted: true };
+  },
+  /* --- 📝 실전 문제: 서버에서 채점 (처음 낸 답안만 기록) --- */
+  async testSubmit(setId, answers) { return (await api('ls_test', { token: Auth.token(), setId, answers })).result; },
+  async testPeek(setId) { return (await api('ls_test', { token: Auth.token(), setId, peek: 1 })).result || null; },
+  /* --- 📤 TEST 관리용 내보내기 (OMR 정답표 줄 + 문제은행 모양) --- */
+  async exportSet(id) { return api('ls_t_export', { code: Auth.code(), id }); },
 
   /* --- 녹음: 제출할 때까지는 이 기기에 보관, 제출할 때 R2로 올림 --- */
   async recordingUrl(key) { return String(key).startsWith('rec/') ? this._rurls.get(key) || '' : LocalStore.recordingUrl.call(Store, key); },
@@ -117,9 +130,12 @@ const RemoteStore = {
       answers: payload.items.map((it) => ({ itemId: it.itemId, text: it.result ? it.result.text : '', inputs: it.result ? it.result.inputs : [], at: it.result ? it.result.at : 0 })),
       recordings: recs.filter((r) => r.serverKey).map((r) => ({ itemId: r.itemId, key: r.serverKey, duration: r.duration, mime: r.mime, size: r.size })),
     };
-    if (String(payload.setId).startsWith('sample-')) body.sample = { title: payload.setTitle, items: state.set.items.map((it) => ({ id: it.id, type: it.type, script: it.script, shadowing: it.shadowing, shadowLine: it.shadowLine })) };
+    if (String(payload.setId).startsWith('sample-')) {
+      body.sample = { title: payload.setTitle, items: state.set.items.map((it) => ({ id: it.id, type: it.type, script: it.script, shadowing: it.shadowing, shadowLine: it.shadowLine, q: it.q })) };
+      if (payload.test) body.test = { answers: payload.test.answers };
+    }
     const j = await api('ls_submit', body);
-    return { ok: true, id: j.id, no: j.id, avgScore: j.avgScore, submittedAt: j.submittedAt, recCount: j.recCount, reqDone: j.reqDone, reqTotal: j.reqTotal, hw: j.hw || null };
+    return { ok: true, id: j.id, no: j.id, avgScore: j.avgScore, submittedAt: j.submittedAt, recCount: j.recCount, reqDone: j.reqDone, reqTotal: j.reqTotal, hw: j.hw || null, test: j.test || null };
   },
   /* 📸 이미 낸 세트를 과제로 다시 받았을 때: 그 제출로 과제 기록 남기기 */
   async hwLink(subId) { return (await api('ls_hw_link', { token: Auth.token(), subId })).hw || null; },

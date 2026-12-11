@@ -40,6 +40,8 @@ function onInput(e) {
   if (['inPin', 'inName', 'rlPin', 'rlPin2'].includes(t.id) && $('#loginErr')) $('#loginErr').textContent = '';
   if (state.view === 'teacher') {
     if (t.id === 'impText') { T.impText = t.value; return; }
+    if (t.id === 'qImpText') { T.qImpText = t.value; return; }
+    if (t.id === 'qKeys') { T.qKeys = t.value; return; }
     if (t.id === 'mpRange') { const du = MasterAudio.duration; if (isFinite(du) && du) MasterAudio.currentTime = (t.value / 1000) * du; return; }
     if (t.dataset.f && !t.dataset.time && t.type !== 'checkbox' && t.tagName !== 'SELECT' && t.type !== 'date') tField(t);
     return;

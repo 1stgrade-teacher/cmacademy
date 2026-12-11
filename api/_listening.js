@@ -169,6 +169,11 @@ const one = (s, n) => txt(s, n).replace(/\s+/g, " ").trim();
 const num = (v) => (typeof v === "number" && isFinite(v) && v >= 0 && v < 36000 ? Math.round(v * 10) / 10 : null);
 const rnd = (n) => crypto.randomBytes(16).toString("hex").slice(0, n || 10);
 const AUDIO_KEY = /^audio\/set-[a-z0-9-]{4,60}\/[a-z0-9]{8,40}\.(mp3|m4a|wav|ogg|aac|webm|mp4)$/i;
+const IMG_KEY = /^img\/set-[a-z0-9-]{4,60}\/[a-z0-9]{8,40}\.(png|jpe?g|gif|webp)$/i; // 📝 실전 문제 그림
+const FILE_KEY = (k) => AUDIO_KEY.test(k || "") || IMG_KEY.test(k || "");
+const IMG_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg", "image/gif": "gif", "image/webp": "webp" };
+const int = (v, lo, hi, d) => { if (v === "" || v == null) return d; const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
+const r2d = (v) => Math.round(v * 100) / 100;
 const extOf = (name, mime) => {
   const m = String(name || "").toLowerCase().match(/\.(mp3|m4a|wav|ogg|aac|webm|mp4)$/); if (m) return m[1];
   mime = String(mime || ""); return /mpeg|mp3/.test(mime) ? "mp3" : /mp4|aac|m4a/.test(mime) ? "m4a" : /ogg/.test(mime) ? "ogg" : /wav/.test(mime) ? "wav" : "webm";
@@ -176,8 +181,67 @@ const extOf = (name, mime) => {
 function kst() { const d = new Date(Date.now() + 9 * 3600e3); return { ym: d.toISOString().slice(0, 7).replace("-", ""), stamp: d.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-") }; }
 const subIdOk = (id) => /^\d{8}-\d{4}-[A-Z0-9]{6}$/.test(String(id || ""));
 const SETS = "data/sets.json", newSets = () => ({ sets: [], hidden: [] });
-const audioKeys = (s) => { const k = []; if (s.master && s.master.key) k.push(s.master.key); arr(s.items).forEach((it) => { if (it.audio && it.audio.key) k.push(it.audio.key); }); return k; };
+const audioKeys = (s) => { const k = []; if (s.master && s.master.key) k.push(s.master.key); arr(s.items).forEach((it) => { if (it.audio && it.audio.key) k.push(it.audio.key); if (it.q && it.q.img && it.q.img.key) k.push(it.q.img.key); }); return k; };
 function withUrls(s) { const urls = {}; audioKeys(s).forEach((k) => { urls[k] = getUrl(k); }); return Object.assign({}, s, { urls }); }
+
+/* ---------- 📝 실전 문제 (받아쓰기 전에 시험지처럼 푸는 객관식) ----------
+   문항.q = { text: 발문, img: { key, name } | null, n: 보기 수(2~5), opts: [보기 글] (비우면 ①~⑤ 번호만 = OMR), ans: 정답(0부터, -1 = 아직 없음), pt: 배점, ty: 유형, exp: 해설 }
+   세트.test = { mode: 'exam'(시험처럼 이어서 듣기) | 'free'(문항마다 다시 듣기), gap: 문항 사이 쉬는 초 }
+   TEST 관리 문제은행과 같은 모양(q·opts·ans·pt·ty·exp)이라 나중에 문법·독해 시험지와 합칠 수 있어요 → ls_t_export */
+function cleanQ(q) {
+  if (!q || typeof q !== "object") return null;
+  const n = int(q.n, 2, 5, 5), opts = arr(q.opts).slice(0, n).map((o) => one(o, 200));
+  while (opts.length && !opts[opts.length - 1]) opts.pop();
+  const pt = q.pt === "" || q.pt == null ? 1 : Number(q.pt);
+  const o = { text: txt(q.text, 600).trim(), img: q.img && IMG_KEY.test(q.img.key || "") ? { key: q.img.key, name: one(q.img.name, 120) } : null, n, opts, ans: int(q.ans, 0, n - 1, -1), pt: Number.isFinite(pt) && pt >= 0 ? r2d(Math.min(100, pt)) : 1, ty: one(q.ty, 30), exp: txt(q.exp, 1000).trim() };
+  if (!o.text && !o.img && !o.opts.length && o.ans < 0) return null;
+  return o;
+}
+const hasTest = (s) => arr(s && s.items).some((it) => it.q);
+const testCfg = (t) => ({ mode: t && t.mode === "free" ? "free" : "exam", gap: int(t && t.gap, 0, 30, 4) });
+function cleanAns(set, a) { const o = {}; set.items.forEach((it) => { if (!it.q) return; const v = a && a[it.id]; o[it.id] = int(v, 0, it.q.n - 1, -1); }); return o; }
+function testGrade(set, answers) {
+  const rows = []; let c = 0, pts = 0, max = 0;
+  set.items.forEach((it, i) => {
+    if (!it.q) return;
+    const q = it.q, a = int(answers && answers[it.id], 0, q.n - 1, -1), keyed = q.ans >= 0, ok = keyed && a === q.ans;
+    if (keyed) { max += q.pt; if (ok) { c++; pts += q.pt; } }
+    rows.push({ itemId: it.id, no: i + 1, a, ans: q.ans, ok, keyed, pt: q.pt, ty: q.ty || "", exp: q.exp || "" });
+  });
+  const t = rows.filter((r) => r.keyed).length;
+  return { c, t, n: rows.length, pts: r2d(pts), max: r2d(max), sc: max ? Math.round((pts / max) * 100) : 0, mk: rows.map((r) => (!r.keyed ? "-" : r.ok ? "o" : "x")).join(""), rows };
+}
+const testShort = (a, g) => ({ a, c: g.c, t: g.t, n: g.n, pts: g.pts, max: g.max, sc: g.sc, mk: g.mk });
+function forStudent(s) { // 학생에게는 정답·해설을 빼고 보내요 (채점은 서버에서)
+  const x = withUrls(s);
+  x.items = x.items.map((it) => { if (!it.q) return it; const q = Object.assign({}, it.q); delete q.ans; delete q.exp; return Object.assign({}, it, { q }); });
+  return x;
+}
+const testKey = (setId, sid) => "test/" + setId + "/" + String(sid).replace(/[^a-z0-9-]/gi, "").slice(0, 64) + ".json";
+const keySig = (s) => arr(s && s.items).map((it) => (it.q ? it.id + ":" + it.q.n + ":" + it.q.ans + ":" + it.q.pt : "")).join("|");
+// 정답·배점을 고치면 이미 낸 제출의 시험 점수도 다시 매겨요 (달마다 요약 파일만 — 상세는 열 때마다 다시 채점)
+async function regradeIndexes(set) {
+  const keys = (await list("data/subs-")).filter((k) => /^data\/subs-\d{6}\.json$/.test(k));
+  for (const k of keys) {
+    const d = (await getJSON(k)).data;
+    if (!d || !arr(d.list).some((x) => x.setId === set.id && x.test && x.test.a)) continue;
+    await update(k, () => ({ list: [] }), (dd) => { let ch = false; arr(dd.list).forEach((x) => { if (x.setId === set.id && x.test && x.test.a) { x.test = testShort(x.test.a, testGrade(set, x.test.a)); ch = true; } }); return ch ? undefined : false; });
+  }
+}
+/* TEST 관리용: 문제은행(exam-bank) 문항 모양 + OMR 정답표 줄. 파일은 /api/monthly?lsf=키 (열 때마다 새 임시 주소로 보내 줘요) */
+const CIRC = ["①", "②", "③", "④", "⑤"];
+function exportSet(s) {
+  const base = "/api/monthly?lsf=";
+  const qs = s.items.map((it, i) => ({ it, i })).filter((x) => x.it.q).map(({ it, i }) => {
+    const q = it.q, a = it.audio || {}, opts = CIRC.slice(0, q.n).map((c, k) => q.opts[k] || c);
+    const audio = a.src === "file" && a.key ? base + encodeURIComponent(a.key) : a.src === "master" && s.master && s.master.key ? base + encodeURIComponent(s.master.key) + (a.start != null && a.end != null ? "#t=" + a.start + "," + a.end : "") : "";
+    return { id: "ls" + it.id, no: i + 1, area: "듣기", type: "mc", kind: "객관식", q: q.text || (i + 1) + "번", sub: "", opts, ans: q.ans, answer: q.ans >= 0 ? opts[q.ans] : "", exp: q.exp, pt: q.pt, ty: q.ty, lv: 2, img: q.img ? base + encodeURIComponent(q.img.key) : "", audio, start: a.src === "master" ? a.start : null, end: a.src === "master" ? a.end : null, script: it.script, tts: !audio };
+  });
+  const lines = []; let cur = null;
+  qs.forEach((q) => { const head = "듣기 " + q.pt; if (!cur || cur.head !== head) { cur = { head, toks: [] }; lines.push(cur); } cur.toks.push((q.ans >= 0 ? String(q.ans + 1) : "0") + (q.ty ? "{" + q.ty + "}" : "")); });
+  return { set: { id: s.id, title: s.title }, area: "듣기", omr: lines.map((l) => l.head + ": " + l.toks.join(" ")).join("\n"), missing: qs.filter((q) => q.ans < 0).map((q) => q.no), qs };
+}
+const fileUrl = (k) => (ready() && FILE_KEY(String(k || "")) ? getUrl(String(k)) : "");
 function cleanSet(x, old, me) {
   const id = /^set-[a-z0-9-]{4,60}$/i.test(x.id || "") ? x.id : "set-" + rnd(12);
   const s = {
@@ -192,15 +256,17 @@ function cleanSet(x, old, me) {
       if (src === "master") Object.assign(audio, { start: num(a.start), end: num(a.end) });
       const o = { id: /^[a-z0-9]{1,40}$/i.test(it.id || "") ? it.id : rnd(10), no: i + 1, type: it.type === "blank" ? "blank" : "full", script: txt(it.script, 5000).trim(), korean: txt(it.korean, 4000).trim(), shadowing: !!it.shadowing, audio, shadowLine: Number.isInteger(it.shadowLine) && it.shadowLine >= 0 ? it.shadowLine : -1 };
       if (o.shadowLine >= 0) { o.shadowStart = num(it.shadowStart); o.shadowEnd = num(it.shadowEnd); }
+      const q = cleanQ(it.q); if (q) o.q = q;
       return o;
     }).filter((it) => it.script),
   };
+  s.test = testCfg(x.test);
   return s;
 }
 // 세트를 지우거나 MP3를 바꿨을 때, 다른 세트(복사본)가 쓰지 않는 파일만 지워요
 async function dropAudio(keys, remaining) {
   const used = new Set(); remaining.forEach((s) => audioKeys(s).forEach((k) => used.add(k)));
-  for (const k of keys) if (!used.has(k) && AUDIO_KEY.test(k)) await del(k).catch(() => {});
+  for (const k of keys) if (!used.has(k) && FILE_KEY(k)) await del(k).catch(() => {});
 }
 async function monthIndexes(months) {
   let keys = (await list("data/subs-")).filter((k) => /^data\/subs-\d{6}\.json$/.test(k)).sort().reverse();
@@ -214,12 +280,23 @@ async function studentAct(act, b, who, H) {
   if (act === "ls_sets") {
     const D = (await getJSON(SETS)).data || newSets();
     const want = one(b.want, 80); // 📸 과제로 받은 세트는 반·공개 설정과 상관없이 보여 줘요 (과제 페이지에서 바로 열기)
-    const sets = D.sets.filter((s) => (s.published !== false && (!arr(s.classes).length || s.classes.includes(who.cls))) || (want && s.id === want)).map(withUrls);
+    const sets = D.sets.filter((s) => (s.published !== false && (!arr(s.classes).length || s.classes.includes(who.cls))) || (want && s.id === want)).map(forStudent);
     return [200, { ok: true, sets, hidden: D.hidden || [] }];
   }
   if (act === "ls_my") {
     const l = (await monthIndexes(6)).filter((s) => s.student && s.student.sid === who.sid);
     return [200, { ok: true, list: l }];
+  }
+  if (act === "ls_test") { // 📝 실전 문제 답안 제출 → 서버에서 채점. 처음 낸 답안만 기록 (다시 내도 처음 답 그대로) · peek = 낸 기록만 보기
+    const setId = one(b.setId, 80), D = (await getJSON(SETS)).data || newSets(), set = D.sets.find((s) => s.id === setId);
+    if (!set || !hasTest(set)) return [404, { ok: false, msg: "시험 문제를 찾지 못했어요. 선생님께 알려 주세요." }];
+    const key = testKey(set.id, who.sid), old = (await getJSON(key)).data;
+    const out = (rec) => Object.assign({ at: rec.at, answers: rec.answers }, testGrade(set, rec.answers));
+    if (b.peek) return [200, { ok: true, result: old ? out(old) : null }];
+    if (old) return [200, { ok: true, kept: true, result: out(old) }];
+    const rec = { sid: who.sid, name: who.name, cls: who.cls, setId: set.id, at: Date.now(), answers: cleanAns(set, b.answers) };
+    if (!(await putJSON(key, rec, { ifNoneMatch: true }))) { const again = (await getJSON(key)).data; return [200, { ok: true, kept: true, result: again ? out(again) : out(rec) }]; }
+    return [200, { ok: true, result: out(rec) }];
   }
   if (act === "ls_up") { // 녹음 올릴 임시 주소
     const items = arr(b.items).slice(0, 80), { ym, stamp } = kst();
@@ -234,7 +311,7 @@ async function studentAct(act, b, who, H) {
     const id = String(b.subId || ""); if (!subIdOk(id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요. 다시 제출해 주세요." }];
     const setId = one(b.setId, 80);
     let set = null;
-    if (/^sample-/.test(setId) && b.sample && Array.isArray(b.sample.items)) set = { id: setId, title: one(b.sample.title, 80), items: b.sample.items.slice(0, 80).map((it) => ({ id: one(it.id, 40), type: it.type, script: txt(it.script, 5000), shadowing: !!it.shadowing, shadowLine: it.shadowLine })) };
+    if (/^sample-/.test(setId) && b.sample && Array.isArray(b.sample.items)) set = { id: setId, title: one(b.sample.title, 80), items: b.sample.items.slice(0, 80).map((it) => Object.assign({ id: one(it.id, 40), type: it.type, script: txt(it.script, 5000), shadowing: !!it.shadowing, shadowLine: it.shadowLine }, cleanQ(it.q) ? { q: cleanQ(it.q) } : {})) };
     else { const D = (await getJSON(SETS)).data || newSets(); set = D.sets.find((s) => s.id === setId); }
     if (!set) return [404, { ok: false, msg: "학습 세트를 찾지 못했어요. 선생님께 알려 주세요." }];
     const ans = new Map(arr(b.answers).map((a) => [a.itemId, a]));
@@ -257,13 +334,20 @@ async function studentAct(act, b, who, H) {
     const req = set.items.filter((it) => it.shadowing), reqDone = req.filter((it) => recs.some((r) => r.itemId === it.id)).length;
     const avg = items.length ? Math.round(items.reduce((s, x) => s + x.result.score, 0) / items.length) : 0;
     const now = Date.now(), ym = id.slice(0, 6);
-    const sub = { id, no: id, student: { klass: who.cls, name: who.name, sid: who.sid }, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, dictDone, dictTotal: set.items.length, reqTotal: req.length, reqDone, items, recordings: recs };
+    let test = null; // 📝 실전 문제: 서버에 남은 첫 답안으로 채점 (샘플 세트는 학생 기기가 보낸 답안)
+    if (hasTest(set)) {
+      let answers = null;
+      if (/^sample-/.test(set.id)) answers = b.test && b.test.answers ? cleanAns(set, b.test.answers) : null;
+      else { const rec = (await getJSON(testKey(set.id, who.sid))).data; answers = rec ? rec.answers : null; }
+      if (answers) test = testShort(answers, testGrade(set, answers));
+    }
+    const sub = { id, no: id, student: { klass: who.cls, name: who.name, sid: who.sid }, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, dictDone, dictTotal: set.items.length, reqTotal: req.length, reqDone, items, recordings: recs, test };
     if (!(await putJSON("subs/" + ym + "/" + id + ".json", sub, { ifNoneMatch: true }))) return [409, { ok: false, msg: "이미 제출된 과제예요." }];
-    const sum = { id, student: sub.student, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, dictDone, dictTotal: set.items.length, reqTotal: req.length, reqDone, recCount: recs.length };
+    const sum = { id, student: sub.student, setId: set.id, setTitle: set.title, submittedAt: now, avgScore: avg, dictDone, dictTotal: set.items.length, reqTotal: req.length, reqDone, recCount: recs.length, test };
     await update("data/subs-" + ym + ".json", () => ({ list: [] }), (d) => { d.list = arr(d.list).filter((x) => x.id !== id); d.list.push(sum); });
     let hw = null; // 📸 이 세트로 낸 과제가 있으면 과제 제출 기록(노션)에도 남겨요 — 실패해도 제출은 그대로 돼요
     if (H && H.hwDone) { try { hw = await H.hwDone(who, sum); } catch (e) { console.error("[listening] hw", e); hw = { linked: 0, error: true }; } }
-    return [200, { ok: true, id, avgScore: avg, submittedAt: now, recCount: recs.length, reqDone, reqTotal: req.length, hw }];
+    return [200, { ok: true, id, avgScore: avg, submittedAt: now, recCount: recs.length, reqDone, reqTotal: req.length, hw, test: test ? { c: test.c, t: test.t, sc: test.sc, pts: test.pts, max: test.max } : null }];
   }
   if (act === "ls_hw_link") { // 📸 과제가 나오기 전에 이미 낸 세트: 그 제출로 과제 기록 남기기 (여러 번 불러도 처음 기록만 남아요)
     const id = String(b.subId || ""); if (!subIdOk(id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요." }];
@@ -300,14 +384,29 @@ async function teacherAct(act, b, me) {
   if (!ready()) return [503, { ok: false, error: "unset", msg: "Cloudflare R2 연결 설정(Vercel 환경변수)이 아직 없어요." }];
   if (act === "ls_t_sets") { const D = (await getJSON(SETS)).data || newSets(); return [200, { ok: true, sets: D.sets.map(withUrls), hidden: D.hidden || [] }]; }
   if (act === "ls_t_save") {
-    let saved = null, dropped = [];
+    let saved = null, dropped = [], prev = null;
     const D = await update(SETS, newSets, (d) => {
       const i = d.sets.findIndex((s) => s.id === (b.set || {}).id), old = i >= 0 ? d.sets[i] : null;
-      saved = cleanSet(b.set || {}, old, me);
+      saved = cleanSet(b.set || {}, old, me); prev = old;
       if (old) { const keep = new Set(audioKeys(saved)); dropped = audioKeys(old).filter((k) => !keep.has(k)); d.sets[i] = saved; } else d.sets.unshift(saved);
     });
     if (dropped.length) await dropAudio(dropped, D.sets);
-    return [200, { ok: true, set: withUrls(saved) }];
+    let regraded = false;
+    if (prev && hasTest(prev) && keySig(prev) !== keySig(saved)) { try { await regradeIndexes(saved); regraded = true; } catch (e) { console.error("[listening] regrade", e); } }
+    return [200, { ok: true, set: withUrls(saved), regraded }];
+  }
+  if (act === "ls_t_img") { // 📝 문제 그림 올릴 임시 주소
+    const setId = /^set-[a-z0-9-]{4,60}$/i.test(b.setId || "") ? b.setId : null; if (!setId) return [400, { ok: false, msg: "세트 정보가 올바르지 않아요." }];
+    const ext = IMG_TYPES[String(b.mime || "").toLowerCase()]; if (!ext) return [400, { ok: false, msg: "그림은 PNG · JPG · GIF · WEBP 파일만 올릴 수 있어요." }];
+    if (Number(b.size) > 8 * 1024 * 1024) return [400, { ok: false, msg: "그림이 너무 커요. (8MB까지)" }];
+    const key = "img/" + setId + "/" + rnd(16) + "." + ext;
+    return [200, { ok: true, key, url: putUrl(key, 1800), get: getUrl(key) }];
+  }
+  if (act === "ls_t_export") { // 📤 TEST 관리에서 불러가기: OMR 정답표 줄 + 문제은행 모양 문항
+    const D = (await getJSON(SETS)).data || newSets(), s = D.sets.find((x) => x.id === b.id);
+    if (!s) return [404, { ok: false, msg: "듣기 세트를 찾지 못했어요." }];
+    if (!hasTest(s)) return [400, { ok: false, msg: "이 세트에는 실전 문제(객관식)가 없어요. 듣기 앱에서 문제와 정답을 먼저 넣어 주세요." }];
+    return [200, Object.assign({ ok: true }, exportSet(s))];
   }
   if (act === "ls_t_del") {
     let gone = null;
@@ -333,6 +432,13 @@ async function teacherAct(act, b, me) {
     if (!subIdOk(b.id)) return [400, { ok: false, msg: "제출 번호가 올바르지 않아요." }];
     const s = (await getJSON("subs/" + b.id.slice(0, 6) + "/" + b.id + ".json")).data;
     if (!s) return [404, { ok: false, msg: "제출 기록을 찾지 못했어요." }];
+    if (s.test && s.test.a) { // 지금 정답으로 다시 채점해서 문항별로 보여 줘요
+      const D = (await getJSON(SETS)).data || newSets(), set = D.sets.find((x) => x.id === s.setId);
+      if (set && hasTest(set)) {
+        const g = testGrade(set, s.test.a), qOf = new Map(set.items.filter((it) => it.q).map((it) => [it.id, it.q]));
+        s.test = Object.assign(testShort(s.test.a, g), { rows: g.rows.map((r) => Object.assign(r, { text: qOf.get(r.itemId).text, opts: qOf.get(r.itemId).opts, n: qOf.get(r.itemId).n })) });
+      }
+    }
     const urls = {}, dls = {};
     arr(s.recordings).forEach((r) => {
       const ext = (r.key.match(/\.([a-z0-9]+)$/i) || [])[1] || "webm";
@@ -386,6 +492,6 @@ async function subsFor(setIds, since) {
   const lists = await Promise.all(months.map((ym) => getJSON("data/subs-" + ym + ".json").then((r) => arr((r.data || {}).list)).catch(() => [])));
   const nid = (x) => String(x || "").replace(/-/g, "").toLowerCase();
   return [].concat(...lists).filter((x) => x && x.student && want.has(x.setId)).map((x) => ({ id: x.id, sid: nid(x.student.sid), setId: x.setId, at: Number(x.submittedAt) || 0, avg: Number(x.avgScore) || 0,
-    dictDone: x.dictDone == null ? null : Number(x.dictDone), dictTotal: x.dictTotal == null ? null : Number(x.dictTotal), reqDone: Number(x.reqDone) || 0, reqTotal: Number(x.reqTotal) || 0, recCount: Number(x.recCount) || 0 }));
+    dictDone: x.dictDone == null ? null : Number(x.dictDone), dictTotal: x.dictTotal == null ? null : Number(x.dictTotal), reqDone: Number(x.reqDone) || 0, reqTotal: Number(x.reqTotal) || 0, recCount: Number(x.recCount) || 0, test: x.test ? { c: x.test.c, t: x.test.t, sc: x.test.sc } : null }));
 }
-module.exports = { handle, subsFor, _test: { G, presign, cleanSet, kst } };
+module.exports = { handle, subsFor, fileUrl, _test: { G, presign, cleanSet, kst, cleanQ, testGrade, exportSet, forStudent } };

@@ -362,9 +362,9 @@
     if (!h.ls || !h.ls.p) return "";
     var x = h.lsPart, dOk = x && (x.dd == null ? x.avg > 0 : x.dd >= (x.dt || 1)), rOk = x && (!x.rt || x.rd >= x.rt);
     return '<div class="lecb" style="background:#F1F6FF;border-color:#CFE0F7"><div class="lech" style="color:#1F4E8C">🎧 듣기 앱 과제 · ' + esc(h.ls.t || "학습 세트") + "</div>" +
-      (x ? '<p style="margin:8px 0 0">' + (dOk ? "✅" : "⚠️") + " 받아쓰기 " + (x.dd != null ? x.dd + "/" + x.dt + " · " : "") + "<b>" + x.avg + "%</b><br>" + (rOk ? "✅" : "⚠️") + " 쉐도잉 녹음 " + (x.rt ? x.rd + "/" + x.rt : x.rc + "개") +
+      (x ? '<p style="margin:8px 0 0">' + (x.ts && x.ts.t ? "📝 실전 문제 <b>" + x.ts.c + "/" + x.ts.t + "</b> (" + x.ts.sc + "점)<br>" : "") + (dOk ? "✅" : "⚠️") + " 받아쓰기 " + (x.dd != null ? x.dd + "/" + x.dt + " · " : "") + "<b>" + x.avg + "%</b><br>" + (rOk ? "✅" : "⚠️") + " 쉐도잉 녹음 " + (x.rt ? x.rd + "/" + x.rt : x.rc + "개") +
           ' <span class="sub">(' + esc(String(x.at).slice(5, 16).replace("T", " ").replace("-", "/")) + (x.late ? " · 늦게" : "") + ")</span></p>" + (dOk && rOk ? "" : '<p class="sub" style="margin:6px 0 0">빠진 부분을 마저 하고 다시 제출하면 바뀌어요.</p>')
-        : '<p class="sub" style="margin:8px 0 0">아직 안 했어요. 듣기 앱에서 ① 받아쓰기 → ② 쉐도잉 녹음 → ③ <b>[제출]</b>까지 하면 여기에 저절로 체크돼요. 🎙</p>') +
+        : '<p class="sub" style="margin:8px 0 0">아직 안 했어요. 듣기 앱에서 (실전 문제가 있으면 먼저 풀고) 받아쓰기 → 쉐도잉 녹음 → <b>[제출]</b>까지 하면 여기에 저절로 체크돼요. 🎙</p>') +
       '<div class="row" style="margin-top:8px"><button class="btn" id="lsgo" type="button" style="background:#2563EB">' + (x ? "🎧 듣기 앱 다시 열기" : "🎧 듣기 앱에서 하기") + "</button></div></div>";
   }
   function lsPartOk(x) { return !!x && (x.dd == null ? x.avg > 0 : x.dd >= (x.dt || 1)) && (!x.rt || x.rd >= x.rt); }
