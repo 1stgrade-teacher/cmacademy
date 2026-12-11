@@ -200,11 +200,11 @@ const GRADE_OF = (area, segs, name) => {
   if (area === "교과서") return segs[1];
   const s = name + " " + segs[1];
   if (/초등|starters|초6|elementary/i.test(s)) return "초등";
-  if (/high|고등|수능|solid-advanced|marblered|룩|look/i.test(s)) return "고등";
+  if (/high|고등|수능|solid-advanced|marblered|룩|look|syntax 1\.0/i.test(s)) return "고등";
   return "중등";
 };
 
-function bookKey(segs) { return segs[0] === "교과서" ? segs.slice(0, 3) : segs.slice(0, 2); }
+function bookKey(segs) { return segs[0] === "교과서" || (segs[0] === "구문" && segs[1] === "syntax 1.0") ? segs.slice(0, 3) : segs.slice(0, 2); } // 구문/syntax 1.0 아래는 난이도별 강좌 폴더(중3 수준 등)가 한 교재
 
 const books = new Map();
 let fileCount = 0, qCount = 0, aiUnits = 0;
