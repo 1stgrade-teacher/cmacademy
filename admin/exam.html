@@ -22,6 +22,9 @@ td input,td select{padding:8px 6px;font-size:15px}td input[type=checkbox]{width:
 .bar .info{font-size:13.5px;color:#5F6E7C}.hint{font-size:12.5px;color:#7A8896;margin-top:6px;line-height:1.5}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .past{margin-top:12px;border-top:1px solid #E3EEEE;padding-top:10px}.past h3{font-size:14.5px;margin:0 0 6px;color:#0A5F61}
+.bdt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.bdt th,.bdt td{border-bottom:1px solid #E3EAEF;padding:6px 6px;text-align:left;vertical-align:top}.bdt th{background:#F4FAFA;font-size:12.5px;color:#4A5A66;white-space:nowrap}.bdt td.n{text-align:right;white-space:nowrap}.bdt tr.no td{color:#8A96A0}.bdt .bk{color:#5F6E7C;font-size:12.5px}
+.bdsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;padding:9px 12px;border-radius:10px;background:#F4FAFA;font-size:14px}.bdsum b{color:#0A5F61}
+.bdw{overflow-x:auto}.pl.bd .t b:before{content:"🧩 "}
 .pl{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;font-size:14.5px}.pl:hover{background:#F4FAFA}.pl.cur{background:#FFF7E6}
 .pl .d{min-width:44px;color:#5F6E7C;font-weight:700}.pl .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .m{color:#7A8896;font-size:12.5px;white-space:nowrap}
 .pl button{padding:6px 10px;font-size:13px}.pl .del{background:#FDECEA;color:#A2342A}.pl .dupb{background:#FDECEA;color:#A2342A;border-radius:99px;padding:1px 7px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -68,6 +71,9 @@ details.more summary{cursor:pointer;color:#0A5F61;font-weight:700;font-size:13.5
       </div>
     </details>
     <div class="past" id="pastRow" style="display:none"><h3>📂 이 반에 저장한 기록 <span class="hint" style="font-weight:400">— 눌러서 고치기 · 🗑 잘못 만든 기록 지우기</span></h3><div id="pastList"></div></div>
+    <div class="past" id="bdRow" style="display:none"><h3>🧩 같은 날 단어시험 모으기 <span class="hint" style="font-weight:400">— 단어장이 달라도 그날 이 반이 본 단어시험(온라인·종이·스스로)을 한 표로</span></h3>
+      <div class="row" style="gap:8px;align-items:center;margin:0"><input type="date" id="bdDate" style="width:auto;padding:7px 10px"><button type="button" class="sub" id="bdGo" style="padding:7px 14px;font-size:13.5px">모아 보기</button></div>
+      <div id="bdOut"></div></div>
   </div>
   <div class="editbar" id="editBar" style="display:none"></div>
 
@@ -271,7 +277,7 @@ function restoreRows(m){clearTable();render();$("tb").querySelectorAll("tr").for
 function offTag(s){return isOff(s)?' <span style="font-size:11px;font-weight:700;color:#8A5A00;background:#FFF1D6;border-radius:6px;padding:0 5px">'+esc(s.status)+"</span>":""}
 function loadRoster(){
   var cls=$("cls").value;if(!cls)return Promise.resolve(false);ls("cm-teacher-cls",cls);
-  curCls=cls;setEdit(null);passLoadKind();clearTable();dirty=false;paintTabs();
+  curCls=cls;setEdit(null);passLoadKind();$("bdOut").innerHTML="";BD=null;$("bdDate").value="";clearTable();dirty=false;paintTabs();
   $("rcount").textContent="불러오는 중…";$("pastRow").style.display="none";
   return api({action:"roster",cls:cls}).then(function(j){
     if(cls!==$("cls").value)return false;
@@ -293,22 +299,83 @@ function loadPast(){
   var cls=$("cls").value;
   return api({action:"list",cls:cls}).then(function(j){
     if(cls!==$("cls").value)return;
-    PAST=((j.ok&&j.exams)||[]).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});drawPast();
+    PAST=((j.ok&&j.exams)||[]).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});BDS=(j.ok&&j.bundles)||[];drawPast();
+    $("bdRow").style.display="";if(!$("bdDate").value)$("bdDate").value=(PAST.filter(function(e){return e.kind==="단어시험"})[0]||{}).date||new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
   });
 }
+var BDS=[];
 function drawPast(){
-  if(!PAST.length){$("pastRow").style.display="none";return}
+  if(!PAST.length&&!BDS.length){$("pastRow").style.display="none";return}
   var grp={};PAST.forEach(function(e){var k=e.date+"|"+e.kind+"|"+(e.range||shortT(e));grp[k]=(grp[k]||0)+1});
   var show=PAST_ALL?PAST:PAST.slice(0,8);
   $("pastList").innerHTML=show.map(function(e){var i=PAST.indexOf(e),cur=EDIT&&e.title===EDIT.title&&e.date===EDIT.date&&e.kind===EDIT.kind,dup=grp[e.date+"|"+e.kind+"|"+(e.range||shortT(e))]>1;
     return'<div class="pl'+(cur?" cur":"")+'"><span class="d">'+esc(md(e.date))+'</span><span class="t"><b>'+esc(shortT(e))+"</b>"+(e.kind!=="단어시험"&&shortT(e).indexOf(e.kind)<0?' <span class="m">'+esc(e.kind)+"</span>":"")+(dup?' <span class="dupb" title="같은 날 같은 범위 기록이 여러 개예요. 잘못 만든 것을 지워 주세요">⚠️ 겹침</span>':"")+(e.need?' <span class="needb" title="통과 기준을 아직 넘지 못한 학생 수">🔁 재시험 '+e.need+"명</span>":e.judged?' <span class="passb">✅ 모두 통과</span>':"")+'</span><span class="m">'+e.n+"명"+(e.max?" · "+(e.mixed?"문항 수 여러 개":e.max+"문항"):"")+" · "+esc(e.mode||"종이")+'</span>'+
       (cur?'<span class="m" style="color:#7A4B00;font-weight:700">고치는 중</span>':'<button type="button" class="sub" data-pl="'+i+'">고치기</button>')+'<button type="button" class="del" data-pd="'+i+'" title="이 기록 통째로 지우기">🗑</button></div>'}).join("")+
     (PAST.length>8?'<button type="button" class="sub" id="pastMore" style="margin-top:6px;padding:6px 12px;font-size:13px">'+(PAST_ALL?"접기":"더 보기 ("+(PAST.length-8)+"개)")+"</button>":"");
+  // 🧩 모음 기록은 맨 위에
+  $("pastList").insertAdjacentHTML("afterbegin",BDS.map(function(e,i){return'<div class="pl bd"><span class="d">'+esc(md(e.date))+'</span><span class="t"><b>'+esc(e.bundle)+'</b> <span class="m">모음 기록 · '+e.n+'명</span></span><button type="button" class="sub" data-pb="'+i+'">열기</button></div>'}).join(""));
+  $("pastList").querySelectorAll("[data-pb]").forEach(function(b){b.onclick=function(){var e=BDS[+b.dataset.pb];$("bdDate").value=e.date;bdLoad(e.date,e.bundle);$("bdRow").scrollIntoView({behavior:"smooth",block:"start"})}});
   $("pastRow").style.display="";
   $("pastList").querySelectorAll("[data-pl]").forEach(function(b){b.onclick=function(){openPast(PAST[+b.dataset.pl],b)}});
   $("pastList").querySelectorAll("[data-pd]").forEach(function(b){b.onclick=function(){delPast(PAST[+b.dataset.pd],b)}});
   if($("pastMore"))$("pastMore").onclick=function(){PAST_ALL=!PAST_ALL;drawPast()};
 }
+// ---------- 🧩 같은 날 단어시험 모으기 ----------
+var BD=null; // {date,label,rows}
+function bdStudent(x){ // 학생 한 명: 같은 시험(제목+범위)은 처음 → 재시험 순서로 묶고, 다른 단어장 시험은 줄을 나눠요
+  var g={},order=[];x.recs.forEach(function(r){var k=r.title+"|"+(r.range||"");if(!g[k]){g[k]=[];order.push(k)}g[k].push(r)});
+  return order.map(function(k){var T=g[k].sort(function(a,b){return a.at<b.at?-1:1}),m=T[0],rounds=T.slice(1).map(function(t){return{s:t.score}}).concat(m.retests||[]);
+    var fi=-1;T.forEach(function(t,i){if(fi<0&&t.st&&t.st.st==="pass")fi=i});
+    var st=fi===0?"pass":fi>0?"repass":(m.st&&m.st.st==="repass")?"repass":T.some(function(t){return t.st&&t.st.st})?"need":"",n=fi>0?fi:(m.st&&m.st.n)||0;
+    return{m:m,rounds:rounds,st:st,n:n,ids:T.map(function(t){return t.id})}});
+}
+function bdStTag(t){return t.st==="pass"?'<span class="passb">✅ 통과</span>':t.st==="repass"?'<span class="passb">✅ '+rtName(t.n||1)+" 통과</span>":t.st==="need"?'<span class="needb">🔁 재시험 필요</span>':""}
+function bdTable(){
+  var rows=BD.rows,no=0,took=0,pcts=[],cnt={pass:0,repass:0,need:0},absent=[],ids=[],h="";
+  rows.forEach(function(x){var G=bdStudent(x);no++;
+    if(!G.length){absent.push(x.name);h+='<tr class="no"><td class="n">'+no+"</td><td>"+esc(x.name)+'</td><td colspan="5">미응시</td></tr>';return}
+    took++;G.forEach(function(t,gi){var m=t.m,pct=m.max?Math.round(m.score/m.max*1000)/10:null;ids=ids.concat(t.ids);
+      if(gi===0){if(pct!=null)pcts.push(pct);if(t.st)cnt[t.st]++}
+      h+="<tr><td class=\"n\">"+(gi?"":no)+"</td><td>"+(gi?"":"<b>"+esc(x.name)+"</b>")+"</td><td>"+esc(m.title)+(m.range&&m.title.indexOf(m.range)<0?' <span class="bk">'+esc(m.range)+"</span>":"")+' <span class="bk">· '+esc(m.mode)+"</span></td>"+
+        '<td class="n">'+esc(m.score==null?"—":m.score)+(m.max?" / "+m.max:"")+'</td><td class="n">'+(pct==null?"—":pct+"점")+"</td>"+
+        "<td>"+(t.rounds.length?t.rounds.map(function(r){return esc(r.s)}).join(" → "):"")+"</td><td>"+bdStTag(t)+"</td></tr>"});
+  });
+  var avg=pcts.length?Math.round(pcts.reduce(function(a,b){return a+b},0)/pcts.length*10)/10:null;
+  BD.ids=ids;
+  return'<div class="bdsum"><span>응시 <b>'+took+"</b> / "+rows.length+"명</span>"+(avg!=null?"<span>평균 <b>"+avg+"점</b> <span class=\"hint\" style=\"margin:0\">(100점 환산)</span></span>":"")+(cnt.pass?"<span>✅ 통과 <b>"+cnt.pass+"</b></span>":"")+(cnt.repass?"<span>✅ 재시험 통과 <b>"+cnt.repass+"</b></span>":"")+(cnt.need?'<span style="color:#A2342A">🔁 재시험 필요 <b style="color:#A2342A">'+cnt.need+"</b></span>":"")+(absent.length?"<span>미응시 "+esc(absent.join(", "))+"</span>":"")+"</div>"+
+    '<div class="bdw"><table class="bdt"><thead><tr><th>#</th><th>이름</th><th>본 시험 (단어장 · 범위 · 방식)</th><th>점수</th><th>환산</th><th>재시험</th><th>결과</th></tr></thead><tbody>'+h+"</tbody></table></div>";
+}
+function bdDraw(){
+  var saved=!!BD.label,def=md(BD.date)+" 단어시험 모음";
+  $("bdOut").innerHTML=(BD.rows.some(function(x){return x.recs.length})?bdTable():'<p class="hint" style="margin-top:10px">'+esc(md(BD.date))+"에 이 반 학생이 본 단어시험 기록이 없어요.</p>")+
+    '<div class="row" style="gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">'+(saved?'<span class="ok" style="font-weight:700">🧩 모음 기록 「'+esc(BD.label)+"」</span>":'<input id="bdLabel" value="'+esc(def)+'" style="width:220px;padding:7px 10px" aria-label="모음 이름"><button type="button" class="sub" id="bdSave" style="padding:7px 14px;font-size:13.5px"'+(BD.ids&&BD.ids.length?"":" disabled")+">📌 모음 기록으로 남기기</button>")+
+    '<button type="button" class="sub" id="bdPrint" style="padding:7px 14px;font-size:13.5px">🖨 출력</button>'+(saved?'<button type="button" class="sub" id="bdAll" style="padding:7px 14px;font-size:13.5px">그날 전체 다시 모으기</button><button type="button" class="del" id="bdUn" style="padding:7px 12px;font-size:13px;border-radius:10px">묶음 풀기</button>':"")+'<span id="bdMsg" class="hint" style="margin:0"></span></div>';
+  var g=function(id){return document.getElementById(id)};
+  if(g("bdSave"))g("bdSave").onclick=function(){var lb=g("bdLabel").value.trim(),b=this;if(!lb){g("bdLabel").focus();return}b.disabled=true;b.textContent="남기는 중…";
+    api({action:"bundle",cls:$("cls").value,date:BD.date,label:lb,ids:BD.ids}).then(function(j){if(!j.ok){b.disabled=false;b.textContent="📌 모음 기록으로 남기기";g("bdMsg").innerHTML='<span class="er">'+esc(j.msg||"남기지 못했어요.")+"</span>";return}
+      BD.label=lb;bdDraw();g("bdMsg").innerHTML='<span class="ok">✅ '+j.n+"개 기록을 묶었어요 · 위 📂 저장한 기록 맨 위에서 다시 열 수 있어요</span>";loadPast()})};
+  if(g("bdUn"))g("bdUn").onclick=function(){if(!confirm("「"+BD.label+"」 묶음을 풀까요?\n원래 시험 기록은 그대로 남아요."))return;var b=this;b.disabled=true;
+    api({action:"unbundle",cls:$("cls").value,date:BD.date,label:BD.label}).then(function(j){if(!j.ok){b.disabled=false;g("bdMsg").innerHTML='<span class="er">'+esc(j.msg||"풀지 못했어요.")+"</span>";return}BD.label="";bdLoad(BD.date,"");loadPast()})};
+  if(g("bdAll"))g("bdAll").onclick=function(){bdLoad(BD.date,"")};
+  if(g("bdPrint"))g("bdPrint").onclick=bdPrint;
+}
+function bdLoad(date,label){
+  if(!date){$("bdDate").focus();return}
+  $("bdOut").innerHTML='<p class="hint" style="margin-top:10px">모으는 중…</p>';
+  return api({action:"gather",cls:$("cls").value,date:date,label:label||""}).then(function(j){
+    if(!j.ok){$("bdOut").innerHTML='<p class="er" style="margin-top:10px">'+esc(j.msg||"불러오지 못했어요.")+"</p>";return}
+    var rows=j.rows||[],lb=label||"";
+    if(!lb){var L={};rows.forEach(function(x){x.recs.forEach(function(r){if(r.bundle)L[r.bundle]=1})});var ks=Object.keys(L);if(ks.length===1)lb=ks[0]} // 이미 묶어 둔 날이면 그 이름으로
+    BD={date:date,label:lb,rows:rows};bdDraw();
+  });
+}
+function bdPrint(){
+  var w=window.open("","_blank");if(!w){alert("팝업이 막혀 있어요. 팝업을 허용해 주세요.");return}
+  w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc(BD.label||md(BD.date)+" 단어시험 모음")+'</title><style>body{font-family:"Noto Sans KR",sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}.s{color:#555;margin-bottom:10px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:5px 6px;text-align:left}th{background:#eee}td.n{text-align:right}.bk{color:#555;font-size:12px}.bdsum{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:13px}.passb,.needb{font-weight:700}.needb{color:#A2342A}tr.no td{color:#777}</style>'+
+    "<h1>"+esc(BD.label||md(BD.date)+" 단어시험 모음")+'</h1><div class="s">'+esc($("cls").value)+" · "+esc(BD.date)+"</div>"+bdTable()+"<script>setTimeout(function(){print()},300)<\/script>");
+  w.document.close();
+}
+$("bdGo").onclick=function(){bdLoad($("bdDate").value,"")};
 function openPast(e,b){
   if(!e)return;if(dirty&&!confirm("저장하지 않은 입력이 있어요. 지우고 이 기록을 불러올까요?"))return;
   if(b){b.disabled=true;b.textContent="불러오는 중…"}
