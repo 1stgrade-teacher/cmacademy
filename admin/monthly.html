@@ -2282,7 +2282,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
           '<br>응시 <b>' + (p.takers || 0) + "명</b>" + (p.avg != null ? " · 평균 <b>" + round1(p.avg) + "점</b>" : "") + "</div>" +
           '<div class="copy">학생 링크: ' + esc(studentLink(p)) + "</div></div>" +
           '<div class="row">' + (p.status !== "응시중" ? '<button class="sm" data-st="응시중" data-id="' + p.id + '">▶ 응시 열기</button>' : '<button class="sm warn" data-st="마감" data-id="' + p.id + '">■ 마감</button>') +
-          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button><button class="sm sub" data-res="' + p.id + '">결과</button>' + (p.omr ? '<button class="sm sub" data-omrcard="' + p.id + '" title="학생이 칠할 종이 OMR 답안 카드 인쇄 (번호·영역·서술형 칸)">🖨 OMR 카드</button>' : '<button class="sm sub" data-print="' + p.id + '" title="종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button>') + '<button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
+          (mayEdit(p) ? '<button class="sm sub" data-edit="' + p.id + '">수정</button>' : "") + '' + (p.auto && (p.target ? p.target.type === "all" : p.cls === COMMON_CLS) ? '<button class="sm" data-dup="' + p.id + '" title="공통 스스로 단어시험을 바탕으로 내 반 학생에게만 보이는 스스로 단어시험을 만들어요 (단어장·유형·통과 기준을 따로)">🧑‍🏫 내 반용 만들기</button>' : '<button class="sm sub" data-dup="' + p.id + '" title="원본은 그대로 두고 똑같은 시험지를 하나 더 만들어요">📄 복제</button>') + '<button class="sm sub" data-res="' + p.id + '">결과</button>' + (p.omr ? '<button class="sm sub" data-omrcard="' + p.id + '" title="학생이 칠할 종이 OMR 답안 카드 인쇄 (번호·영역·서술형 칸)">🖨 OMR 카드</button>' : '<button class="sm sub" data-print="' + p.id + '" title="종이 시험지로 인쇄하거나 PDF로 저장 (머리말·1단/2단·정답지)">🖨 출력</button>') + '<button class="sm sub" data-copy="' + p.id + '">링크 복사</button>' +
           (mayEdit(p) ? '<button class="sm warn" data-pdel="' + p.id + '" title="시험지 지우기">🗑</button>' : "") +
           (p.url ? '<a class="sm" href="' + esc(p.url) + '" target="_blank" style="font-size:13px;color:#0A5F61">노션</a>' : "") + "</div></div>";
       }).join("") + "</div>";
@@ -2355,7 +2355,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     $("aiOptBox").style.display = /단어시험|듣기시험/.test($("eKind").value) ? "none" : ""; $("listenHint").style.display = $("eKind").value === "듣기시험" ? "" : "none"; if ($("eKind").value === "듣기시험" && F.area !== "듣기" && DATA.catalog.some(function (b) { return b.area === "듣기"; })) { F.area = "듣기"; buildBookFilters(); renderBooks(); }
     var show = $("eKind").value === "단어시험" || vocabSelected(); $("vtBox").style.display = show ? "" : "none"; if (!show) return;
     if (VT_FRESH && !EDIT && $("eKind").value === "단어시험") { VT = []; VT_FRESH = false; } // 새 단어시험은 빈 칸에서 시작: 원하는 유형만 체크
-    var allV = !!(EDIT && EDIT.auto && !Object.keys(SEL).length && !Object.keys(SELB).length); // 🤖 자동: 고른 교재가 없으면 모든 단어장 기준
+    var allV = !!(autoNow() && !Object.keys(SEL).length && !Object.keys(SELB).length); // 🤖 자동: 고른 교재가 없으면 모든 단어장 기준
     var cnt = {}; DATA.catalog.forEach(function (b) { b.chapters.forEach(function (c) { c.units.forEach(function (u) { if (u.v && (allV || SEL[u.id] || SELB[b.id])) Object.keys(u.v).forEach(function (t) { cnt[t] = (cnt[t] || 0) + u.v[t]; }); }); }); });
     var any = Object.keys(cnt).length;
     $("vtList").innerHTML = (DATA.vtypes || []).map(function (t) {
@@ -2749,12 +2749,12 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var ch = mode() === "choice";
     $("modeHint").innerHTML = ch ? "📚 <b>학생 선택형</b>: 선생님이 고른 교재(또는 과) 안에서 학생이 <b>자기가 배운 과</b>를 직접 골라요. 같은 반이라도 진도가 다른 학생에게 알맞은 시험지가 나와요. 학생마다 문제가 달라요."
       : "🎯 <b>선생님 지정</b>: 고른 과에서 반 전체가 <b>같은 문제</b>를 봐요 (문제·보기 순서만 학생마다 섞여요). 미리보기에서 문제를 빼거나 다시 뽑을 수 있어요.";
-    var au = !!(EDIT && EDIT.auto), fx = document.querySelector('input[name=mode][value="fixed"]');
+    var au = autoNow(), fx = document.querySelector('input[name=mode][value="fixed"]');
     fx.disabled = au; fx.parentNode.title = au ? "스스로 단어시험(자동)은 학생이 단어장·Day를 고르는 「학생 선택」으로만 써요" : "";
     $("eCountL").textContent = au ? "최대 문항 수 (고른 단어 수만큼, 이 수까지)" : "문항 수";
     if (au) $("modeHint").innerHTML = "🤖 <b>스스로 단어시험(자동)</b>은 늘 <b>학생 선택</b>이에요: 학생이 자기 단어장·Day를 골라 보고, 볼 때마다 새 문제가 나와요. 교재를 안 고르면 저장된 📒 단어장이 모두 나와요.";
     lvHint();
-    $("rangeTitle").textContent = ch ? (EDIT && EDIT.auto ? "🤖 고르지 않으면 모든 📒 단어장이 자동으로 들어가요 (일부만 열고 싶을 때만 고르세요)" : "학생이 고를 수 있는 교재 (교재 전체 체크 또는 일부 과만)") : "출제 범위 (교재 → 챕터 → 과)";
+    $("rangeTitle").textContent = ch ? (autoNow() ? "🤖 고르지 않으면 모든 📒 단어장이 자동으로 들어가요 (일부만 열고 싶을 때만 고르세요)" : "학생이 고를 수 있는 교재 (교재 전체 체크 또는 일부 과만)") : "출제 범위 (교재 → 챕터 → 과)";
     $("reseed").style.display = ch ? "none" : "";
     $("selfBox").style.display = ch ? "" : "none";
   }
@@ -2823,9 +2823,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   // 다른 탭을 보고 돌아와도 만들던 시험지가 그대로 있어요. 저장을 마쳤거나 [🆕 처음부터]를 누르면 비워요.
   var EDIT_DONE = true;
   function editBusy() { return !!(EDIT || LIB_USE || Object.keys(SEL).length || Object.keys(SELB).length); }
+  var DUP_AUTO = false; // 🤖 공통 스스로 단어시험을 복제해 「내 반 스스로 단어시험」을 만드는 중
+  function autoNow() { return !!((EDIT && EDIT.auto) || DUP_AUTO); }
   function newPaper() {
     EDIT_DONE = false;
-    EDIT = null; SEL = {}; SELB = {}; EXCL = []; RESEED = false; titleTouched = false; VT = null; VT_FRESH = true; PV_SEED = ""; LIB_USE = null;
+    EDIT = null; DUP_AUTO = false; SEL = {}; SELB = {}; EXCL = []; RESEED = false; titleTouched = false; VT = null; VT_FRESH = true; PV_SEED = ""; LIB_USE = null;
     $("editTitle").textContent = "새 시험지"; $("tabEdit").textContent = "➕ 새 시험지";
     setRadio("mode", "fixed"); setRadio("lv", "2"); $("eCount").value = 20; $("eMin").value = 30; $("eStatus").value = "준비중"; $("eShow").checked = true;
     $("eKind").value = "월간평가"; $("eStart").value = kst(); $("eEnd").value = kst(Date.now() + 6 * 864e5);
@@ -2864,8 +2866,13 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     PV_SEED = String(c.seed || p.id).replace(/[^\w-]/g, ""); // 원본과 같은 문제
     $("eTitle").value = p.title + " (복제)"; titleTouched = true;
     $("editTitle").textContent = "새 시험지 · 📄 " + p.title + " 복제";
+    if (p.auto) { // 🤖 내 반 스스로 단어시험: 받는 반만 내 반으로 바꾸면 그 반 학생에게는 공통 대신 이것이 보여요
+      DUP_AUTO = true; tgtLoad(null); $("eTitle").value = "📝 스스로 단어시험 · " + (DATA.me.name || "내 반"); $("eStatus").value = "응시중";
+      $("editTitle").textContent = "🤖 내 반 스스로 단어시험 만들기";
+    }
     modeUi(); renderBooks(); vtUi(); placeUi(); tab("edit");
-    $("saveMsg").innerHTML = '<span class="ok">📄 복제했어요. 원본은 그대로예요. <b>시험명</b>을 바꾸고 반·날짜를 정한 뒤 저장하세요.</span>';
+    $("saveMsg").innerHTML = p.auto ? '<span class="ok">🤖 <b>내 반 스스로 단어시험</b>을 만들어요. ① 위 <b>대상·반</b>에서 내 반을 고르고(여러 반이면 「여러 반」) ② 학생이 고를 <b>단어장</b>을 고르고(안 고르면 모든 📒 단어장) ③ 문제 유형·통과 기준·하루 횟수를 정해 저장하세요. 저장하면 그 반 학생에게는 공통 대신 이 시험이 보여요.</span>'
+      : '<span class="ok">📄 복제했어요. 원본은 그대로예요. <b>시험명</b>을 바꾸고 반·날짜를 정한 뒤 저장하세요.</span>';
     $("eTitle").focus(); $("eTitle").select();
   }
   $("cancelEdit").onclick = function () { tab("list"); };
@@ -3147,11 +3154,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var OM = omrOn() ? omrParse($("eOmr").value) : null;
     if (OM && (!OM.items.length || OM.errs.length)) { $("saveMsg").innerHTML = '<span class="er">📝 OMR 정답표를 확인해 주세요. ' + esc(OM.errs.slice(0, 2).join(" / ")) + "</span>"; $("eOmr").focus(); return; }
     if (!OM && m === "fixed" && !units.length) { $("saveMsg").innerHTML = '<span class="er">출제할 과를 골라 주세요.</span>'; return; }
-    if (!OM && m === "choice" && !units.length && !books.length && !(EDIT && EDIT.auto)) { $("saveMsg").innerHTML = '<span class="er">학생이 고를 교재를 골라 주세요.</span>'; return; }
+    if (!OM && m === "choice" && !units.length && !books.length && !autoNow()) { $("saveMsg").innerHTML = '<span class="er">학생이 고를 교재를 골라 주세요.</span>'; return; }
     if (!OM && vtNeed()) { $("saveMsg").innerHTML = '<span class="er">📒 단어 문제 유형을 하나 이상 체크해 주세요.</span>'; $("vtBox").scrollIntoView({ block: "center" }); return; }
     if (!OM && !countOk()) { $("saveMsg").innerHTML = '<span class="er">문항 수는 5~100 사이로 넣어 주세요.</span>'; $("eCount").focus(); return; }
     if ($("eStart").value && $("eEnd").value && $("eEnd").value < $("eStart").value) { $("saveMsg").innerHTML = '<span class="er">응시 마감일이 시작일보다 빨라요. 날짜를 확인해 주세요.</span>'; $("eEnd").focus(); return; }
-    var paper = { id: EDIT && EDIT.id, title: $("eTitle").value.trim(), cls: tgtSend() ? COMMON_CLS : $("eCls").value, target: tgtSend(), kind: $("eKind").value, period: $("ePeriod").value, status: $("eStatus").value, mode: m, level: level(),
+    var paper = { id: EDIT && EDIT.id, auto: !EDIT && DUP_AUTO ? true : undefined, title: $("eTitle").value.trim(), cls: tgtSend() ? COMMON_CLS : $("eCls").value, target: tgtSend(), kind: $("eKind").value, period: $("ePeriod").value, status: $("eStatus").value, mode: m, level: level(),
       count: +$("eCount").value, minutes: +$("eMin").value, start: $("eStart").value, end: $("eEnd").value, show: $("eShow").checked, units: units, books: books, exclude: EXCL, reseed: RESEED, vtypes: vtSend(), ai: aiSend(), place: $("ePlace").value.trim(), sections: $("eKind").value === "반배정시험" ? secGet() : [], listen: $("eListen").value, audioDir: $("eAudio").value.trim(), grades: $("eKind").value === "반배정시험" ? PG.slice() : [], pass: passSend() };
     if (!paper.title) { autoTitle(); paper.title = $("eTitle").value; }
     paper.self = mode() === "choice" && $("eSelf").checked ? { perDay: +$("ePerDay").value || 0 } : null;
