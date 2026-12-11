@@ -1,5 +1,5 @@
 {
- "built": "2026-12-08T03:11:57.946Z",
+ "built": "2026-12-11T05:50:40.548Z",
  "books": [
   {
    "id": "b8c9cb758",
@@ -4760,324 +4760,6 @@
    ]
   },
   {
-   "id": "b242e3f8d",
-   "area": "구문",
-   "grade": "고등",
-   "name": "중3 수준 syntax 1.0",
-   "path": "구문/syntax 1.0/중3 수준 syntax 1.0",
-   "n": 0,
-   "chapters": [
-    {
-     "key": "part01",
-     "name": "Part 01",
-     "units": [
-      {
-       "id": "u4b1cfaf5",
-       "name": "01 구 vs. 절 형태의 주어",
-       "n": 0,
-       "lv": null,
-       "sec": 575
-      },
-      {
-       "id": "u2e7226c2",
-       "name": "02 구의 수식을 받아 길어진 주어",
-       "n": 0,
-       "lv": null,
-       "sec": 447
-      },
-      {
-       "id": "u3ba830e2",
-       "name": "03 절의 수식을 받아 길어진 주어",
-       "n": 0,
-       "lv": null,
-       "sec": 494
-      },
-      {
-       "id": "uf16039fa",
-       "name": "04 가주어와 진주어",
-       "n": 0,
-       "lv": null,
-       "sec": 403
-      },
-      {
-       "id": "u68239803",
-       "name": "04 가주어와 진주어 (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 383
-      }
-     ]
-    },
-    {
-     "key": "part02",
-     "name": "Part 02",
-     "units": [
-      {
-       "id": "ua2a3af48",
-       "name": "연습 Read & Practice",
-       "n": 0,
-       "lv": null,
-       "sec": 363
-      },
-      {
-       "id": "uaa293773",
-       "name": "연습 Read & Practice (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 345
-      },
-      {
-       "id": "u568716db",
-       "name": "05 감각동사, 수여동사",
-       "n": 0,
-       "lv": null,
-       "sec": 432
-      },
-      {
-       "id": "u1143804e",
-       "name": "05 감각동사, 수여동사 (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 444
-      },
-      {
-       "id": "u9b68dfd2",
-       "name": "06 지각동사, 사역동사",
-       "n": 0,
-       "lv": null,
-       "sec": 646
-      },
-      {
-       "id": "u6dd1ac04",
-       "name": "07 조동사가 쓰인 여러 가지 구문",
-       "n": 0,
-       "lv": null,
-       "sec": 535
-      },
-      {
-       "id": "ue2af0460",
-       "name": "08 조동사 have p.p.",
-       "n": 0,
-       "lv": null,
-       "sec": 374
-      },
-      {
-       "id": "u6861b707",
-       "name": "08 조동사 have p.p. (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 355
-      }
-     ]
-    },
-    {
-     "key": "part03",
-     "name": "Part 03",
-     "units": [
-      {
-       "id": "u8ebccf9f",
-       "name": "연습 Read & Practice",
-       "n": 0,
-       "lv": null,
-       "sec": 375
-      },
-      {
-       "id": "ud5251e3d",
-       "name": "연습 Read & Practice (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 439
-      },
-      {
-       "id": "u090166de",
-       "name": "09 현재완료",
-       "n": 0,
-       "lv": null,
-       "sec": 507
-      },
-      {
-       "id": "ufaa20a35",
-       "name": "09 현재완료 (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 489
-      },
-      {
-       "id": "u2fb0602c",
-       "name": "10 과거완료와 미래완료",
-       "n": 0,
-       "lv": null,
-       "sec": 381
-      },
-      {
-       "id": "u0daf9562",
-       "name": "11 다양한 형태의 수동태",
-       "n": 0,
-       "lv": null,
-       "sec": 400
-      },
-      {
-       "id": "uba1bbb49",
-       "name": "11 다양한 형태의 수동태 (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 347
-      },
-      {
-       "id": "u5b3d2ef7",
-       "name": "12 4형식 · 5형식 문장의 수동태",
-       "n": 0,
-       "lv": null,
-       "sec": 399
-      }
-     ]
-    },
-    {
-     "key": "part04",
-     "name": "Part 04",
-     "units": [
-      {
-       "id": "u222b280b",
-       "name": "연습 Read & Practice",
-       "n": 0,
-       "lv": null,
-       "sec": 302
-      },
-      {
-       "id": "u2c4a3492",
-       "name": "13 구 vs. 절 형태의 목적어",
-       "n": 0,
-       "lv": null,
-       "sec": 433
-      },
-      {
-       "id": "ubb3ee8b8",
-       "name": "13 구 vs. 절 형태의 목적어 (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 562
-      },
-      {
-       "id": "u34c4272f",
-       "name": "15 절의 수식을 받아 길어진 목적어",
-       "n": 0,
-       "lv": null,
-       "sec": 359
-      },
-      {
-       "id": "u2de8e178",
-       "name": "15 절의 수식을 받아 길어진 목적어 (2)",
-       "n": 0,
-       "lv": null,
-       "sec": 461
-      },
-      {
-       "id": "u6099ddc5",
-       "name": "16 가목적어와 진목적어",
-       "n": 0,
-       "lv": null,
-       "sec": 456
-      }
-     ]
-    },
-    {
-     "key": "part05",
-     "name": "Part 05",
-     "units": [
-      {
-       "id": "ue4710a83",
-       "name": "연습 Read & Practice",
-       "n": 0,
-       "lv": null,
-       "sec": 368
-      },
-      {
-       "id": "u0ccf7a6d",
-       "name": "17 구 vs. 절 형태의 주격보어",
-       "n": 0,
-       "lv": null,
-       "sec": 506
-      },
-      {
-       "id": "ubccdc57f",
-       "name": "18 형용사, 명사 형태의 목적격보어",
-       "n": 0,
-       "lv": null,
-       "sec": 319
-      },
-      {
-       "id": "u5ab50024",
-       "name": "19 분사, to부정사 형태의 목적격보어",
-       "n": 0,
-       "lv": null,
-       "sec": 470
-      }
-     ]
-    },
-    {
-     "key": "part06",
-     "name": "Part 06",
-     "units": [
-      {
-       "id": "u95803b5a",
-       "name": "연습 Read & Practice",
-       "n": 0,
-       "lv": null,
-       "sec": 272
-      },
-      {
-       "id": "u4152c26e",
-       "name": "21 부사적 수식어",
-       "n": 0,
-       "lv": null,
-       "sec": 413
-      },
-      {
-       "id": "u343d3e76",
-       "name": "22 관계대명사절의 수식",
-       "n": 0,
-       "lv": null,
-       "sec": 350
-      },
-      {
-       "id": "ubc2c2382",
-       "name": "23 관계부사절의 수식",
-       "n": 0,
-       "lv": null,
-       "sec": 292
-      }
-     ]
-    },
-    {
-     "key": "part07",
-     "name": "Part 07",
-     "units": [
-      {
-       "id": "u9eb1a962",
-       "name": "24 가정법 과거 · 과거완료",
-       "n": 0,
-       "lv": null,
-       "sec": 410
-      },
-      {
-       "id": "u47dad880",
-       "name": "25 I wish/as if 가정법",
-       "n": 0,
-       "lv": null,
-       "sec": 276
-      },
-      {
-       "id": "u774b40dd",
-       "name": "26 주의해야 할 가정법",
-       "n": 0,
-       "lv": null,
-       "sec": 419
-      }
-     ]
-    }
-   ]
-  },
-  {
    "id": "b0a86175a",
    "area": "구문",
    "grade": "고등",
@@ -8407,6 +8089,324 @@
        "n": 5,
        "lv": 1.6,
        "sec": 422
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b21da3238",
+   "area": "구문",
+   "grade": "고등",
+   "name": "중3 수준 syntax 1.0",
+   "path": "구문/syntax 1.0/중3 수준 syntax 1.0",
+   "n": 0,
+   "chapters": [
+    {
+     "key": "part01",
+     "name": "Part 01",
+     "units": [
+      {
+       "id": "u63914e70",
+       "name": "01 구 vs. 절 형태의 주어",
+       "n": 0,
+       "lv": null,
+       "sec": 575
+      },
+      {
+       "id": "u839ceaf7",
+       "name": "02 구의 수식을 받아 길어진 주어",
+       "n": 0,
+       "lv": null,
+       "sec": 447
+      },
+      {
+       "id": "u13c4ef1f",
+       "name": "03 절의 수식을 받아 길어진 주어",
+       "n": 0,
+       "lv": null,
+       "sec": 494
+      },
+      {
+       "id": "u4dbc0ec9",
+       "name": "04 가주어와 진주어",
+       "n": 0,
+       "lv": null,
+       "sec": 403
+      },
+      {
+       "id": "u68131175",
+       "name": "04 가주어와 진주어 (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 383
+      }
+     ]
+    },
+    {
+     "key": "part02",
+     "name": "Part 02",
+     "units": [
+      {
+       "id": "uac93919a",
+       "name": "연습 Read & Practice",
+       "n": 0,
+       "lv": null,
+       "sec": 363
+      },
+      {
+       "id": "ud46e27a9",
+       "name": "연습 Read & Practice (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 345
+      },
+      {
+       "id": "ud1382831",
+       "name": "05 감각동사, 수여동사",
+       "n": 0,
+       "lv": null,
+       "sec": 432
+      },
+      {
+       "id": "u661db85f",
+       "name": "05 감각동사, 수여동사 (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 444
+      },
+      {
+       "id": "ub92e0d92",
+       "name": "06 지각동사, 사역동사",
+       "n": 0,
+       "lv": null,
+       "sec": 646
+      },
+      {
+       "id": "u0c98ac0d",
+       "name": "07 조동사가 쓰인 여러 가지 구문",
+       "n": 0,
+       "lv": null,
+       "sec": 535
+      },
+      {
+       "id": "ucb0913cd",
+       "name": "08 조동사 have p.p.",
+       "n": 0,
+       "lv": null,
+       "sec": 374
+      },
+      {
+       "id": "uc2dd856a",
+       "name": "08 조동사 have p.p. (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 355
+      }
+     ]
+    },
+    {
+     "key": "part03",
+     "name": "Part 03",
+     "units": [
+      {
+       "id": "u682c5e04",
+       "name": "연습 Read & Practice",
+       "n": 0,
+       "lv": null,
+       "sec": 375
+      },
+      {
+       "id": "ud4bcae0c",
+       "name": "연습 Read & Practice (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 439
+      },
+      {
+       "id": "u890f813c",
+       "name": "09 현재완료",
+       "n": 0,
+       "lv": null,
+       "sec": 507
+      },
+      {
+       "id": "ua87412aa",
+       "name": "09 현재완료 (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 489
+      },
+      {
+       "id": "u7926e49e",
+       "name": "10 과거완료와 미래완료",
+       "n": 0,
+       "lv": null,
+       "sec": 381
+      },
+      {
+       "id": "uc4131070",
+       "name": "11 다양한 형태의 수동태",
+       "n": 0,
+       "lv": null,
+       "sec": 400
+      },
+      {
+       "id": "u83791dc2",
+       "name": "11 다양한 형태의 수동태 (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 347
+      },
+      {
+       "id": "uc6bc5c9c",
+       "name": "12 4형식 · 5형식 문장의 수동태",
+       "n": 0,
+       "lv": null,
+       "sec": 399
+      }
+     ]
+    },
+    {
+     "key": "part04",
+     "name": "Part 04",
+     "units": [
+      {
+       "id": "u1a2d6952",
+       "name": "연습 Read & Practice",
+       "n": 0,
+       "lv": null,
+       "sec": 302
+      },
+      {
+       "id": "ud1e9e9e0",
+       "name": "13 구 vs. 절 형태의 목적어",
+       "n": 0,
+       "lv": null,
+       "sec": 433
+      },
+      {
+       "id": "u4decb18e",
+       "name": "13 구 vs. 절 형태의 목적어 (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 562
+      },
+      {
+       "id": "ufc9d772e",
+       "name": "15 절의 수식을 받아 길어진 목적어",
+       "n": 0,
+       "lv": null,
+       "sec": 359
+      },
+      {
+       "id": "u8130199c",
+       "name": "15 절의 수식을 받아 길어진 목적어 (2)",
+       "n": 0,
+       "lv": null,
+       "sec": 461
+      },
+      {
+       "id": "u82b6f08d",
+       "name": "16 가목적어와 진목적어",
+       "n": 0,
+       "lv": null,
+       "sec": 456
+      }
+     ]
+    },
+    {
+     "key": "part05",
+     "name": "Part 05",
+     "units": [
+      {
+       "id": "u12f40d18",
+       "name": "연습 Read & Practice",
+       "n": 0,
+       "lv": null,
+       "sec": 368
+      },
+      {
+       "id": "u943e0a4c",
+       "name": "17 구 vs. 절 형태의 주격보어",
+       "n": 0,
+       "lv": null,
+       "sec": 506
+      },
+      {
+       "id": "u37d87b29",
+       "name": "18 형용사, 명사 형태의 목적격보어",
+       "n": 0,
+       "lv": null,
+       "sec": 319
+      },
+      {
+       "id": "u5c380bd2",
+       "name": "19 분사, to부정사 형태의 목적격보어",
+       "n": 0,
+       "lv": null,
+       "sec": 470
+      }
+     ]
+    },
+    {
+     "key": "part06",
+     "name": "Part 06",
+     "units": [
+      {
+       "id": "ua3dcc953",
+       "name": "연습 Read & Practice",
+       "n": 0,
+       "lv": null,
+       "sec": 272
+      },
+      {
+       "id": "uf42f0826",
+       "name": "21 부사적 수식어",
+       "n": 0,
+       "lv": null,
+       "sec": 413
+      },
+      {
+       "id": "u1efad41b",
+       "name": "22 관계대명사절의 수식",
+       "n": 0,
+       "lv": null,
+       "sec": 350
+      },
+      {
+       "id": "u9c200a0c",
+       "name": "23 관계부사절의 수식",
+       "n": 0,
+       "lv": null,
+       "sec": 292
+      }
+     ]
+    },
+    {
+     "key": "part07",
+     "name": "Part 07",
+     "units": [
+      {
+       "id": "u79f282ed",
+       "name": "24 가정법 과거 · 과거완료",
+       "n": 0,
+       "lv": null,
+       "sec": 410
+      },
+      {
+       "id": "ucb28a891",
+       "name": "25 I wish/as if 가정법",
+       "n": 0,
+       "lv": null,
+       "sec": 276
+      },
+      {
+       "id": "ufeaa4b85",
+       "name": "26 주의해야 할 가정법",
+       "n": 0,
+       "lv": null,
+       "sec": 419
       }
      ]
     }
