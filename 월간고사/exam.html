@@ -308,6 +308,8 @@
     var total = Q.length, OMR = !!(run.paper && run.paper.omr), SECS = (run.paper && run.paper.sections) || [], LM = (run.paper && run.paper.listen) || (run.paper && run.paper.speaker ? "speaker" : "device"), SPK = LM === "speaker" || (LM === "both" && run.lmode === "speaker");
     function save() { ls.set("cm-monthly-run:" + PID, run); }
     app.innerHTML = '<div class="bar"><span class="ttl">' + esc(run.paper.title) + '</span><span class="prog"><i id="pg"></i></span><span class="timer" id="tm">' + (run.deadline ? "" : "0/" + total) + "</span></div>" +
+      // 📝 스스로 단어시험: 범위를 잘못 골랐으면 제출 전에 그만두고 다시 고를 수 있어요 (제출 전이라 기록이 안 남아요)
+      (run.paper && run.paper.self ? '<div class="spk" style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="flex:1;min-width:200px">📝 고른 범위: <b>' + esc(run.range || "") + '</b></span><button class="btn ghost" id="rechoose" type="button" style="padding:8px 14px">↩ 범위 다시 고르기</button></div>' : "") +
       Q.map(function (q, i) {
         var pre = OMR && i === 0 ? '<div class="spk" style="margin-top:12px">📝 <b>종이 시험지</b>를 보고 풀어요. 여기에서는 번호마다 <b>답만</b> 누르세요. 서술형은 칸에 답을 쓰세요. 답은 제출 전까지 바꿀 수 있어요.</div>' : "";
         if (SECS.length && (i === 0 || Q[i - 1].area !== q.area)) {
@@ -400,6 +402,12 @@
       tick(); timerId = setInterval(tick, 1000);
     }
     var sending = false;
+    var rc = document.getElementById("rechoose");
+    if (rc) rc.onclick = function () {
+      if (!confirm("이 시험을 그만두고 범위를 다시 고를까요?\n\n지금까지 푼 답은 지워지고, 제출 전이라 기록은 남지 않아요.")) return;
+      if (timerId) clearInterval(timerId); timerId = null; document.onvisibilitychange = null; // 시간이 다 돼도 그만둔 시험은 제출되지 않게
+      ls.del("cm-monthly-run:" + PID); if (run.units && run.units.length) ls.del("cm-self-last:" + PID); openPaper(); window.scrollTo(0, 0);
+    };
     document.getElementById("submit").onclick = function () {
       var n = status(), miss = total - n;
       if (!confirm(miss ? "아직 " + miss + "문항을 안 풀었어요. 그래도 제출할까요?" : "제출할까요? 제출하면 다시 풀 수 없어요.")) return;
