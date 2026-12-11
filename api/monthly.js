@@ -1242,7 +1242,8 @@ async function schedRemind() {
     const when = Number(e.date.slice(5, 7)) + "/" + Number(e.date.slice(8, 10)) + "(" + DOW[dowOfDay(e.date)] + ")" + (e.time ? " " + e.time + (e.end ? "~" + e.end : "") : "");
     const body = "내일 " + when + "\n" + e.title + (e.range && e.title.indexOf(e.range) < 0 ? "\n범위: " + e.range : "") + (e.memo ? "\n" + e.memo : "") + (e.pid ? "\n📝 시험은 학생 과제 화면 🗓 일정에서 「시험 보기」로 봐요." : "");
     let qi = 0, pushed = 0;
-    const one = async () => { while (qi < ros.length) { const st = ros[qi++]; const r = await ALERT().deliver(st.id, { kind: "시험", title: "📅 내일 " + (e.kind || "일정") + " 안내", body, by: "자동 알림", tag: "sched-" + e.id }).catch(() => null); if (r && r.ok) pushed++; } };
+    const one = async () => { while (qi < ros.length) { const st = ros[qi++]; const m = { kind: "시험", title: "📅 내일 " + (e.kind || "일정") + " 안내", body, by: "자동 알림", tag: "sched-" + e.id };
+      const [r] = await Promise.all([ALERT().deliver(st.id, m).catch(() => null), ALERT().deliverStudent(st.id, m).catch(() => null)]); if (r && r.ok) pushed++; } }; // 🧑‍🎓 학생에게도
     await Promise.all([one(), one(), one(), one()]);
     await SC().markSent(e.id);
     out.push({ title: e.title, cls: e.cls, students: ros.length, pushed });
@@ -1435,7 +1436,7 @@ module.exports = async function handler(req, res) {
   if (act === "hw_cron") { // ⏰ 과제 마감 확인 (GitHub Actions가 30분마다). 몇 번을 불러도 과제마다 한 번만 처리돼요.
     const sec = String(process.env.HW_CRON_SECRET || "").trim();
     if (sec && String(b.secret || "") !== sec) return send(401, { error: "secret" });
-    try { const out = await HW().cron(); try { out.sched = await schedRemind(); } catch (e) { out.sched = { error: clip(e && e.message, 120) }; } return send(200, out); } catch (e) { return send(500, { ok: false, msg: clip(e && e.message, 200) }); }
+    try { const out = await HW().cron(); try { out.sched = await schedRemind(); } catch (e) { out.sched = { error: clip(e && e.message, 120) }; } try { out.students = await HW().studentCron(); } catch (e) { out.students = { error: clip(e && e.message, 120) }; } return send(200, out); } catch (e) { return send(500, { ok: false, msg: clip(e && e.message, 200) }); }
   }
   // =================== 🏫 플러스 수업 출결 ===================
   if (act === "plus_cron") { // GitHub Actions(예비, 5분마다)
@@ -2006,10 +2007,15 @@ module.exports = async function handler(req, res) {
       const title = clip(String(b.title || "").trim(), 60), body = clip(String(b.body || "").trim(), 1200), sids = (Array.isArray(b.sids) ? b.sids : []).map((x) => normId(clip(x, 60))).filter(Boolean).slice(0, 200);
       if (!title || !body) return send(400, { ok: false, msg: "제목과 내용을 써 주세요." });
       if (!sids.length) return send(400, { ok: false, msg: "보낼 학생을 골라 주세요." });
+      // to: parent(학부모) · student(학생) · both(둘 다)
+      const to = ["parent", "student", "both"].includes(b.to) ? b.to : "parent";
       const out = []; let i = 0; const t0 = Date.now();
-      const one = async () => { while (i < sids.length) { const sid = sids[i++]; if (Date.now() - t0 > 50000) { out.push({ sid, ok: false, note: "시간 초과" }); continue; } const r = await ALERT().deliver(sid, { kind: "공지", title: "📢 " + title, body, by: me.name + " 선생님" }); out.push({ sid, ok: r.ok, logged: r.logged, note: r.note }); } };
+      const one = async () => { while (i < sids.length) { const sid = sids[i++]; if (Date.now() - t0 > 50000) { out.push({ sid, ok: false, note: "시간 초과" }); continue; }
+        const m = { kind: "공지", title: "📢 " + title, body, by: me.name + " 선생님" };
+        const [r, s2] = await Promise.all([to !== "student" ? ALERT().deliver(sid, m) : null, to !== "parent" ? ALERT().deliverStudent(sid, m).catch(() => null) : null]);
+        out.push({ sid, ok: !!(r && r.ok), logged: !!(r ? r.logged : s2 && s2.logged), sok: !!(s2 && s2.ok), note: [r && r.note, s2 && s2.note].filter(Boolean).join(" · ") }); } };
       await Promise.all([one(), one(), one(), one()]);
-      return send(200, { ok: true, sent: out.filter((x) => x.ok).length, logged: out.filter((x) => x.logged).length, total: sids.length, results: out });
+      return send(200, { ok: true, to, sent: out.filter((x) => x.ok).length, ssent: out.filter((x) => x.sok).length, logged: out.filter((x) => x.logged).length, total: sids.length, results: out });
     }
     if (act === "t_parent_links") { const r = await HW().parentLinks(clip(b.cls, 40)); return r.status === 200 ? send(200, { ok: true, list: r.list }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
     if (act === "t_parent_reset") { const r = await HW().parentReset(clip(b.sid, 60)); return r.status === 200 ? send(200, { ok: true, k: r.k }) : send(r.status, { ok: false, msg: r.msg }); }
@@ -2517,10 +2523,20 @@ module.exports = async function handler(req, res) {
   const who = readToken(b.token);
   if (!who) return send(401, { error: "login", relogin: true, msg: "본인 확인이 끝났어요. 이름과 번호를 다시 확인해 주세요." });
 
+  // 🔔 학생 앱 알림 (무료 푸시) · 🔔 선생님 알림
+  if (/^s_(push_sub|push_unsub|push_test|inbox)$/.test(act)) {
+    if (act === "s_inbox") { const l = await ALERT().studentInbox(who.sid, 30); return l ? send(200, { ok: true, list: l, pushKey: ALERT().publicKey() }) : send(502, { ok: false, msg: "알림을 불러오지 못했어요.", debug: lastErr }); }
+    const page = await notion("pages/" + id32(who.sid), "GET", null, 2);
+    if (!page) return send(502, { ok: false, msg: "학생 정보를 읽지 못했어요. 잠시 뒤 다시 해 주세요." });
+    if (act === "s_push_sub") { const r = await ALERT().subscribe(page, b.sub, clip(b.label, 40), true); return r.status === 200 ? send(200, { ok: true, n: r.n }) : send(r.status, { ok: false, msg: r.msg, debug: r.debug }); }
+    if (act === "s_push_unsub") { const r = await ALERT().unsubscribe(page, clip(b.endpoint, 900), true); return send(r.status, { ok: r.status === 200, msg: r.msg }); }
+    const r = await ALERT().deliverStudent(page, { kind: "기타", title: "🔔 알림이 잘 와요!", body: who.name + " 학생, 이제 새 과제 · 마감 알림 · 선생님 공지를 이 휴대폰으로 받아요.", by: "과제 화면", tag: "s-test" });
+    return send(200, { ok: true, pushed: r.pushed, subs: r.subs, note: r.note });
+  }
   // 🙋 플러스 수업 시간 직접 고르기 (학생)
   if (act === "s_plus_get" || act === "s_plus_save") { const r = await PLUS().studentPick(act, b, who); return send(r.status, Object.assign({ ok: r.status === 200 }, r, { status: undefined })); }
   // 📸 사진 과제 (학생)
-  if (act === "s_hw_list") { const [l, up] = await Promise.all([HW().studentList(who), SC().upcoming(who.cls, 21).catch(() => [])]); return l ? send(200, { ok: true, list: l, name: who.name, cls: who.cls, sched: (up || []).map(SC().pub) }) : send(502, { error: "notion", msg: "과제 목록을 불러오지 못했어요." }); }
+  if (act === "s_hw_list") { const [l, up, notes] = await Promise.all([HW().studentList(who), SC().upcoming(who.cls, 21).catch(() => []), ALERT().studentInbox(who.sid, 5).catch(() => null)]); return l ? send(200, { ok: true, list: l, name: who.name, cls: who.cls, notes: notes || [], pushKey: ALERT().publicKey(), sched: (up || []).map(SC().pub) }) : send(502, { error: "notion", msg: "과제 목록을 불러오지 못했어요." }); }
   if (act === "s_dict") { const r = await HW().studentDict(who, clip(b.id, 60)); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
   if (act === "s_dict_submit") { const r = await HW().studentDictSubmit(who, { id: clip(b.id, 60), answers: (Array.isArray(b.answers) ? b.answers : []).slice(0, 600).map((x) => clip(x, 60)) }); return r.status === 200 ? send(200, Object.assign({ ok: true }, r, { status: undefined })) : send(r.status, { ok: false, msg: r.msg }); }
   if (act === "s_hw_cal") { const [r, ev] = await Promise.all([HW().studentMonth(who, String(b.ym || "")), SC().month(who.cls, String(b.ym || ""), true).catch(() => ({}))]); return r.status === 200 ? send(200, { ok: true, list: r.list, sched: ((ev && ev.list) || []).map(SC().pub) }) : send(r.status, { ok: false, msg: r.msg || "달력을 불러오지 못했어요." }); }

@@ -6,7 +6,8 @@
 <title>과제 제출 - 청명 classcare</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="/student-manifest.json">
+<meta name="apple-mobile-web-app-title" content="청명 과제">
 <link rel="stylesheet" href="../style.css">
 <style>
   .box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-top:14px}
@@ -66,6 +67,13 @@
 .rp1{margin-top:4px;font-size:13px;color:#1F4E9C;background:#EEF4FF;border-radius:8px;padding:3px 8px;line-height:1.45}
 .rpbox{margin:12px 0 0;display:flex;flex-direction:column;gap:6px}.rpbox>div{border-radius:10px;padding:8px 10px;font-size:14.5px;line-height:1.5}.rpbox span{display:block;font-size:12.5px;font-weight:800;margin-bottom:2px}
 .rpbox .me{background:#F3F5F7;color:#3D4A55}.rpbox .tc{background:#EEF4FF;color:#1B2733;border-left:4px solid #2F6FD6}.rpbox .tc span{color:#1F4E9C}
+.pushbox{background:#FFF8E6;border:1.5px solid #F2D58A;border-radius:var(--radius);padding:14px 16px;margin-top:12px;font-size:14.5px;line-height:1.65}.pushbox .t{display:block;font-size:16px;margin-bottom:4px}
+.pushok{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#E9F7EF;border-radius:10px;padding:9px 12px;margin-top:10px;font-size:14px;color:#1E6B3F}
+.lnk{border:0;background:none;color:var(--accent-ink);font:600 13.5px var(--font);text-decoration:underline;cursor:pointer;padding:0}
+.nts{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-top:12px}.nts h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px}
+.nt{padding:8px 0;border-top:1px dashed var(--border)}.nt:first-of-type{border-top:0}.nt .tt{font-weight:700;font-size:15px}.nt .bd{font-size:14px;color:#3D4A55;white-space:pre-wrap;line-height:1.55;margin-top:2px}.nt .at{font-size:12px;color:var(--muted);margin-top:2px}
+.nt.new .tt:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5483E;margin-right:6px;vertical-align:2px}
+.nts.short .bd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -128,11 +136,102 @@
         go.disabled = false;
         if (j.needSet) { stu.hasPin = false; stepPin(stu); return; }
         if (!j.token) { er.textContent = j.msg || "확인하지 못했어요."; return; }
-        ME = { token: j.token, name: j.name, cls: j.cls, exp: Date.now() + 3.8 * 3600 * 1000 }; ss.set("cm-monthly-me", ME); showMain();
+        ME = { token: j.token, name: j.name, cls: j.cls, exp: Date.now() + 3.8 * 3600 * 1000 }; ss.set("cm-monthly-me", ME); swPeek().then(showMain);
       });
     };
     p1.onkeydown = function (e) { if (e.key === "Enter") go.click(); };
   }
+
+  // ================= 🔔 학생 알림 (무료 웹 푸시) · 선생님 알림 =================
+  var PUSH = { sub: null, key: "" }, NOTES = [];
+  var lsx = { get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  var HOME = location.pathname;
+  function meKey() { return ME ? ME.cls + "|" + ME.name : ""; }
+  function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function b64ToU8(s) { s = (s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"); var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function swReg() { return navigator.serviceWorker.register("/student-sw.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; }); }
+  function swPeek() { // 이미 켠 알림이 있는지 (새로 등록하지 않고 확인만)
+    if (!pushSupported()) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration("/").then(function (r) { return r && /student-sw/.test((r.active || r.installing || r.waiting || {}).scriptURL || "") ? r.pushManager.getSubscription() : null; }).then(function (sub) { PUSH.sub = sub || null; }).catch(function () {});
+  }
+  function devLabel() { var u = navigator.userAgent; return (/iPhone/.test(u) ? "아이폰" : /iPad/.test(u) ? "아이패드" : /Android/.test(u) ? "안드로이드" : /Mac/.test(u) ? "맥" : /Windows/.test(u) ? "PC" : "기기") + (/SamsungBrowser/.test(u) ? " 삼성인터넷" : /CriOS|Chrome/.test(u) ? " 크롬" : /Safari/.test(u) ? " 사파리" : ""); }
+  function pushState() { // on · off · ios · kakao · denied · no
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua), standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+    if (/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua)) return "kakao";
+    if (ios && !standalone) return "ios";
+    if (!pushSupported()) return "no";
+    if (Notification.permission === "denied") return "denied";
+    return PUSH.sub && lsx.get("cm-spush-" + meKey(), "") === PUSH.sub.endpoint ? "on" : "off";
+  }
+  function pushBox(full) {
+    var st = pushState();
+    if (st === "on") return full ? '<div class="pushok">✅ <b>이 휴대폰으로 알림을 받고 있어요</b><span style="flex:1"></span><button class="lnk" id="pTest">테스트 알림</button> · <button class="lnk" id="pOff">알림 끄기</button></div>' : "";
+    if (!full && lsx.get("cm-spush-later", 0) > Date.now()) return "";
+    var head = '<div class="pushbox" id="pbox"><b class="t">🔔 과제 알림을 휴대폰으로 받아요</b><b>새 과제</b>가 나오면, <b>마감 3시간 전</b>까지 안 냈으면, 선생님 <b>답글·공지</b>가 오면 휴대폰 알림으로 알려 줘요.<br>';
+    var tail = (full ? "" : ' <button class="lnk" id="pLater" style="float:right;margin-top:8px">나중에</button>') + '<div class="err" id="pErr"></div></div>';
+    if (st === "kakao") return head + '<span style="color:#8A5A00">지금은 카카오톡 같은 앱 안의 창이라 알림을 켤 수 없어요.</span> 오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b>를 누른 뒤 다시 켜 주세요.' + tail;
+    if (st === "ios") return head + '아이폰은 먼저 <b>홈 화면에 추가</b>해야 알림을 받을 수 있어요.<br>① Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b><br>② 홈 화면에 생긴 <b>청명 과제</b> 아이콘으로 열기<br>③ 다시 로그인하고 이 상자의 <b>🔔 알림 받기</b> 누르기' + tail;
+    if (st === "no") return head + '<span style="color:#8A5A00">이 브라우저는 알림을 지원하지 않아요.</span> 안드로이드는 <b>크롬</b>·<b>삼성 인터넷</b>, 아이폰은 <b>Safari → 홈 화면에 추가</b>로 열어 주세요.' + tail;
+    if (st === "denied") return head + '<span style="color:#A2342A">알림이 <b>차단</b>되어 있어요.</span> 휴대폰 <b>설정 → 앱/사이트 알림</b>에서 이 사이트를 <b>허용</b>으로 바꾼 뒤 다시 눌러 주세요.<br><button class="btn" id="pOn" style="margin-top:8px">🔔 알림 받기</button>' + tail;
+    return head + '<button class="btn" id="pOn" style="margin-top:8px">🔔 알림 받기</button> <span class="sub" style="display:inline">「허용」을 눌러 주세요</span>' + tail;
+  }
+  function pushOn() {
+    if (!PUSH.key) return Promise.reject(new Error("잠시 뒤 다시 눌러 주세요."));
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== "granted") throw new Error("알림을 「허용」해야 받을 수 있어요. 다시 눌러 「허용」을 골라 주세요.");
+      return swReg();
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (old) { return old ? old.unsubscribe().then(function () { return reg; }, function () { return reg; }) : reg; })
+        .then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(PUSH.key) }); });
+    }).then(function (sub) {
+      PUSH.sub = sub;
+      return post({ action: "s_push_sub", token: ME.token, sub: sub.toJSON(), label: devLabel() }).then(function (j) {
+        if (j.relogin) throw new Error("다시 로그인한 뒤 눌러 주세요.");
+        if (!j.ok) throw new Error(j.msg || "알림 등록을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+        lsx.set("cm-spush-" + meKey(), sub.endpoint);
+        return post({ action: "s_push_test", token: ME.token });
+      });
+    });
+  }
+  function bindPush(redraw) {
+    var g = function (id) { return document.getElementById(id); };
+    if (g("pLater")) g("pLater").onclick = function () { lsx.set("cm-spush-later", Date.now() + 3 * 864e5); var b = g("pbox"); if (b) b.remove(); };
+    if (g("pOn")) g("pOn").onclick = function () {
+      var b = this; b.disabled = true; b.textContent = "켜는 중…";
+      pushOn().then(function () { showInbox(); }, function (e) { b.disabled = false; b.textContent = "🔔 알림 받기"; var er = g("pErr"); if (er) er.textContent = (e && e.message) || "알림을 켜지 못했어요."; });
+    };
+    if (g("pTest")) g("pTest").onclick = function () { var b = this; b.textContent = "보내는 중…"; post({ action: "s_push_test", token: ME.token }).then(function (j) { b.textContent = j.pushed ? "보냈어요 ✓ 휴대폰 맨 위를 보세요" : "알림이 가지 않았어요 — 끄고 다시 켜 보세요"; }); };
+    if (g("pOff")) g("pOff").onclick = function () {
+      if (!confirm("이 휴대폰에서 과제 알림을 끌까요?")) return;
+      var ep = PUSH.sub && PUSH.sub.endpoint;
+      post({ action: "s_push_unsub", token: ME.token, endpoint: ep }).then(function () { lsx.set("cm-spush-" + meKey(), ""); return PUSH.sub ? PUSH.sub.unsubscribe() : null; }).then(function () { PUSH.sub = null; redraw(); });
+    };
+  }
+  function seenAt() { return lsx.get("cm-snote-seen-" + meKey(), ""); }
+  function noteRow(n, seen) { return '<div class="nt' + (n.at > seen ? " new" : "") + '"><div class="tt">' + esc(n.title) + '</div><div class="bd">' + esc(n.body) + '</div><div class="at">' + esc(n.at.slice(5).replace("T", " ").replace("-", "/")) + (n.by ? " · " + esc(n.by) : "") + "</div></div>"; }
+  function notesBox(L) { // 최근 1주 알림만 목록 위에 짧게
+    var lim = new Date(Date.now() + 9 * 3600e3 - 7 * 864e5).toISOString().slice(0, 16), seen = seenAt(), R = (L || []).filter(function (n) { return n.at >= lim; }).slice(0, 3);
+    if (!R.length) return "";
+    var nNew = R.filter(function (n) { return n.at > seen; }).length;
+    return '<div class="nts short"><h3>🔔 선생님 알림' + (nNew ? ' <span class="tag miss" style="padding:2px 8px">새 알림 ' + nNew + "</span>" : "") + '<span style="flex:1"></span><button class="lnk" id="ntAll">모두 보기</button></h3>' + R.map(function (n) { return noteRow(n, seen); }).join("") + "</div>";
+  }
+  function showInbox() {
+    if (location.hash) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    var draw = function () {
+      var seen = seenAt();
+      app.innerHTML = whoBar() + '<div class="row" style="margin-top:8px"><button class="btn ghost" id="ntBack">← 과제로</button></div>' + pushBox(true) +
+        '<div class="nts"><h3>🔔 선생님 알림</h3>' + (NOTES.length ? NOTES.map(function (n) { return noteRow(n, seen); }).join("") : '<p class="sub">아직 받은 알림이 없어요.</p>') + "</div>";
+      bindWho(); bindPush(draw); document.getElementById("ntBack").onclick = function () { showMain(); };
+      if (NOTES.length) lsx.set("cm-snote-seen-" + meKey(), NOTES[0].at);
+      try { if (navigator.clearAppBadge) navigator.clearAppBadge(); if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ cm: "seen" }); } catch (e) {}
+    };
+    app.innerHTML = whoBar() + '<div class="box"><p class="sub">알림을 불러오는 중…</p></div>'; bindWho();
+    swPeek().then(function () { return post({ action: "s_inbox", token: ME.token }); }).then(function (j) {
+      if (j.relogin) { logout(); stepCls(j.msg); return; }
+      if (j.pushKey) PUSH.key = j.pushKey; NOTES = j.list || []; draw();
+    });
+  }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.cm === "inbox" && ME) showInbox(); });
 
   // ================= 과제 목록 =================
   var LIST = [];
@@ -153,7 +252,7 @@
   var VIEW = (function () { try { return localStorage.getItem("cm-hw-view") === "cal" ? "cal" : "list"; } catch (e) { return "list"; } })();
   function viewBar() { return '<div class="seg"><button data-v="list"' + (VIEW === "list" ? ' class="on"' : "") + '>📋 목록</button><button data-v="cal"' + (VIEW === "cal" ? ' class="on"' : "") + ">🗓 달력</button></div>"; }
   function bindView() { Array.prototype.forEach.call(app.querySelectorAll(".seg button"), function (b) { b.onclick = function () { VIEW = b.getAttribute("data-v"); try { localStorage.setItem("cm-hw-view", VIEW); } catch (e) {} showMain(); }; }); }
-  function showMain() { if (VIEW === "cal") showCal(); else showList(); }
+  function showMain() { if (location.hash === "#inbox") { showInbox(); return; } if (VIEW === "cal") showCal(); else showList(); }
   // 📅 반 일정 (선생님이 미리 넣어 둔 단어시험·평가·휴원 …)
   var EVI = { "단어시험": "📝", "단어 외우기": "📖", "듣기시험": "🎧", "주간평가": "🧪", "월간평가": "📊", "분기평가": "🏆", "행사": "🎉", "휴원": "🏖️", "기타": "📌" };
   function evName(e) { return (EVI[e.kind] || "📌") + " " + e.title; }
@@ -182,9 +281,9 @@
       if (VIEW !== "list") return;
       if (j.relogin) { logout(); stepCls(j.msg); return; }
       if (!j.ok) { app.innerHTML = whoBar() + viewBar() + '<div class="box"><p class="err">' + esc(j.msg || "과제 목록을 불러오지 못했어요.") + "</p></div>"; bindWho(); bindView(); return; }
-      LIST = j.list;
-      app.innerHTML = whoBar() + viewBar() + upcomingBox(j.sched) + (LIST.length ? LIST.map(function (h, i) { return hwRow(h, i, "i"); }).join("") : '<div class="box"><p class="sub">지금 낼 과제가 없어요. 선생님이 과제를 내면 여기에 나와요. 앞으로 나올 과제는 🗓 달력에서 볼 수 있어요.</p></div>');
-      bindWho(); bindView();
+      LIST = j.list; if (j.pushKey) PUSH.key = j.pushKey; NOTES = j.notes || NOTES;
+      app.innerHTML = whoBar() + pushBox(false) + notesBox(NOTES) + viewBar() + upcomingBox(j.sched) + (LIST.length ? LIST.map(function (h, i) { return hwRow(h, i, "i"); }).join("") : '<div class="box"><p class="sub">지금 낼 과제가 없어요. 선생님이 과제를 내면 여기에 나와요. 앞으로 나올 과제는 🗓 달력에서 볼 수 있어요.</p></div>');
+      bindWho(); bindView(); bindPush(showList); var na = document.getElementById("ntAll"); if (na) na.onclick = showInbox;
       Array.prototype.forEach.call(app.querySelectorAll(".hw[data-i]"), function (el) { el.onclick = function () { openHw(LIST[+el.getAttribute("data-i")]); }; });
     });
   }
@@ -409,7 +508,7 @@
     };
   }
 
-  if (ME && (!CLS || ME.cls === CLS)) showMain(); else { if (ME) logout(); if (CLS) stepName(); else stepCls(); }
+  if (ME && (!CLS || ME.cls === CLS)) swPeek().then(showMain); else { if (ME) logout(); if (CLS) stepName(); else stepCls(); }
 })();
 </script>
 </body>

@@ -261,13 +261,66 @@ module.exports = function (ctx) {
     if (b.id) {
       const old = await notion("pages/" + id32(b.id), "GET");
       if (!old || normId(old.parent && old.parent.database_id) !== normId(HW_DB())) return { status: 404, msg: "과제를 찾지 못했어요." };
-      if (Date.parse(due) > Date.now()) props["알림 처리"] = { checkbox: false }; // 마감을 뒤로 미루면 다시 확인
+      if (Date.parse(due) > Date.now()) { props["알림 처리"] = { checkbox: false }; // 마감을 뒤로 미루면 다시 확인
+        const f = P.text(old, SNKEY); if (/due/.test(f)) props[SNKEY] = { rich_text: rt(f.replace(/,?due/g, "")) }; } // 🧑‍🎓 마감 전 알림도 다시
       pg = await notion("pages/" + id32(b.id), "PATCH", { properties: props });
     } else {
       props["만든 선생님"] = { rich_text: rt(me.name) }; props["알림 처리"] = { checkbox: false };
       pg = await notion("pages", "POST", { parent: { database_id: HW_DB() }, properties: props });
     }
-    return pg ? { status: 200, hw: readHw(pg), warn } : { status: 502, msg: "저장하지 못했어요.", debug: getLastErr() };
+    if (!pg) return { status: 502, msg: "저장하지 못했어요.", debug: getLastErr() };
+    const hw = readHw(pg);
+    if (!b.id && hw.active && !hw.hidden && !hw.past) { // 🧑‍🎓 새 과제 → 학생 휴대폰 알림 (알림 켠 학생만 울려요)
+      try { const n = await pushNew([hw]); if (n >= 0) await markS(hw.id, "", "new"); } catch (e) {}
+    }
+    return { status: 200, hw, warn };
+  }
+
+  // ---------- 🧑‍🎓 학생 알림: 새 과제 · 마감 3시간 전 ----------
+  //   과제 DB 「학생 알림」 칸에 보낸 것을 적어 둬요: new(새 과제 알림) · due(마감 전 알림) → 같은 알림을 두 번 보내지 않아요
+  const SNKEY = "학생 알림", DUE_BEFORE = 3 * 3600e3;
+  async function markS(id, cur, add) { if (!(await ensureProp(HW_DB(), SNKEY, { rich_text: {} }))) return; const v = [...new Set(String(cur || "").split(",").concat(add).filter(Boolean))].join(","); await notion("pages/" + id32(id), "PATCH", { properties: { [SNKEY]: { rich_text: rt(v) } } }); }
+  const short = (t, n) => (String(t || "").length > n ? String(t).slice(0, n - 1) + "…" : String(t || ""));
+  // 새 과제 여러 개 → 학생마다 한 번에 모아서
+  async function pushNew(hws) {
+    const rosOf = new Map(), per = new Map();
+    for (const h of hws) {
+      if (!rosOf.has(h.cls)) rosOf.set(h.cls, await roster(h.cls));
+      (onlyTargets(h, rosOf.get(h.cls)) || []).forEach((st) => { if (!per.has(st.id)) per.set(st.id, { st, list: [] }); per.get(st.id).list.push(h); });
+    }
+    const L = [...per.values()];
+    return ALERT().toStudents(L.map((x) => x.st), (st) => { const list = per.get(st.id).list; const one = list.length === 1 && list[0];
+      return one ? { kind: "과제", title: "📸 새 과제 · " + short(one.title, 40), body: "마감 " + one.dueLabel + (one.desc ? "\n" + short(one.desc, 150) : ""), by: "자동 알림", tag: "hw-new-" + one.id }
+        : { kind: "과제", title: "📸 새 과제 " + list.length + "개", body: list.map((h) => "· " + short(h.title, 34) + " (마감 " + h.dueLabel + ")").join("\n"), by: "자동 알림", tag: "hw-new-" + Date.now() }; });
+  }
+  async function studentCron() {
+    if (!(await ensureProp(HW_DB(), SNKEY, { rich_text: {} }))) return { error: "과제 DB에 「학생 알림」 칸을 만들지 못했어요." };
+    const y = new Date(Date.now() + 9 * 3600e3 - 864e5).toISOString().slice(0, 10);
+    const rows = await queryAll(HW_DB(), { filter: { and: [{ property: "사용", checkbox: { equals: true } }, { property: "마감", date: { on_or_after: y } }] } }, 3);
+    if (!rows) return { error: "과제 목록을 읽지 못했어요." };
+    const now = Date.now(), recent = (t) => t && now - t < 3 * 864e5;
+    const items = rows.map((p) => Object.assign(readHw(p), { sflag: P.text(p, SNKEY) })).filter((h) => h.due && !h.past);
+    // 1) 새 과제 (공개일이 된 과제 · 최근에 만든 과제)
+    const fresh = items.filter((h) => !/new/.test(h.sflag) && !h.hidden && (h.show ? recent(shownAt(h.show)) : recent(Date.parse(h.created))));
+    let nNew = 0; if (fresh.length) { nNew = await pushNew(fresh); for (const h of fresh) await markS(h.id, h.sflag, "new"); }
+    // 2) 마감 3시간 전: 아직 안 낸 학생만
+    const soon = items.filter((h) => !/due/.test(h.sflag) && !h.hidden && Date.parse(h.due) - now <= DUE_BEFORE);
+    const rep = [];
+    for (const hw of soon) {
+      const [ros0, subs] = await Promise.all([roster(hw.cls), subsOf(hw.id)]);
+      if (!ros0 || !subs) continue;
+      const ros = onlyTargets(hw, ros0), have = new Set(subs.map(readSub).filter((x) => x.status !== "미제출").map((x) => x.sid));
+      const lecR = new Map();
+      if (hw.lec) { const certs = await certsSince(sinceOf(hw)).catch(() => []); const cBy = new Map(); certs.forEach((c) => { if (!cBy.has(c.sid)) cBy.set(c.sid, []); cBy.get(c.sid).push(c); }); ros.forEach((st) => lecR.set(st.id, lecEval(hw, cBy.get(normId(st.id)) || []))); }
+      const lecShort = (st) => { const r = lecR.get(st.id); return r && r.done < r.total ? r : null; };
+      const miss = ros.filter((st) => (hw.lec && hw.lec.np ? !!lecShort(st) : !have.has(st.id) || !!lecShort(st)));
+      const mins = Math.max(1, Math.round((Date.parse(hw.due) - now) / 60000)), leftTxt = mins >= 60 ? Math.floor(mins / 60) + "시간" + (mins % 60 >= 10 ? " " + (mins % 60) + "분" : "") : mins + "분";
+      const n = await ALERT().toStudents(miss, (st) => { const ls = lecShort(st), photo = !(hw.lec && hw.lec.np) && !have.has(st.id);
+        return { kind: "과제", title: "⏰ 마감 " + leftTxt + " 전 · " + short(hw.title, 36), body: "마감 " + hw.dueLabel + "\n" + (photo ? "아직 과제를 내지 않았어요. 지금 과제 화면에서 내 주세요." : "인강 인증이 덜 됐어요.") + (ls ? "\n" + lecLine(ls) : ""), by: "자동 알림", tag: "hw-due-" + hw.id }; });
+      await markS(hw.id, hw.sflag, "due");
+      rep.push({ title: hw.title, cls: hw.cls, missing: miss.length, pushed: n });
+    }
+    return { newHw: fresh.length, newPushed: nNew, due: rep };
   }
 
   // ---------- 🎧 받아쓰기 숙제 ----------
@@ -552,11 +605,12 @@ module.exports = function (ctx) {
       if (!up) return { status: 502, msg: "답글을 저장하지 못했어요.", debug: getLastErr() };
     }
     let note = "";
+    if (text) { try { await ALERT().deliverStudent(sid, { kind: "과제", by: (me.name || "") + " 선생님", tag: "s-hw-reply-" + hw, title: "💬 선생님 답글 · " + clip(h.title, 30), body: text }); } catch (e) {} } // 🧑‍🎓 학생 본인에게
     if (text && b.notify) { // 📱 학부모 앱으로도 (무료 앱 알림)
       try { const d = await ALERT().deliver(sid, { kind: "과제", by: (me.name || "") + " 선생님", tag: "hw-reply-" + hw + "-" + sid, title: "💬 과제 답글 · " + clip(h.title, 30), body: text }); note = d && d.note; } catch (e) { note = "알림 실패"; }
     }
     return { status: 200, reply: readReply(val), note };
   }
 
-  return { teacherReply, studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherTitles, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, lsDone, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw, lsLabel } };
+  return { studentCron, teacherReply, studentList, studentMonth, studentSubmit, uploadPhoto, teacherList, teacherTitles, teacherSave, teacherDelete, teacherDetail, teacherMonth, teacherBulk, studentDict, studentDictSubmit, dictPreview, lsDone, parentLinks, parentReset, parentView, hwForStudent, cron, HW_DB, SUB_DB, _t: { toNotionDue, dueLabel, readHw, lsLabel } };
 };

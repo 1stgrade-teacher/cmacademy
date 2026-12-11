@@ -580,13 +580,14 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
 
   <section id="v-pm" style="display:none">
     <div class="card" id="alCard">
-      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🔔 학부모 앱 알림 (무료)</h2><div class="row" style="margin:0"><select id="alCls" style="width:auto"></select><button class="sub sm" id="alLoad">불러오기</button></div></div>
-      <div class="hint">문자·알림톡 대신 <b>학부모 앱 알림(무료 푸시)</b>으로 알려요: <b>📸 과제 미제출 · 🏫 플러스 수업 출석/미참여/🏁마침 · 📝 시험 결과(켠 시험지) · 💬 상담 답장 · 📢 공지</b>. 보낸 알림은 모두 부모님 앱 <b>🔔 알림</b> 탭과 노션 「🔔 학부모 알림함」에 쌓여요.<br>
+      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🔔 앱 알림 (학부모 · 학생 · 무료)</h2><div class="row" style="margin:0"><select id="alCls" style="width:auto"></select><button class="sub sm" id="alLoad">불러오기</button></div></div>
+      <div class="hint" style="margin-bottom:6px">🧑‍🎓 <b>학생 알림(무료)</b>: 학생이 <b>📸 과제 화면</b>에서 <b>🔔 알림 받기</b>를 한 번 누르면 <b>새 과제 · 마감 3시간 전(안 낸 학생만) · 선생님 답글 · 내일 시험 안내 · 공지</b>가 학생 휴대폰으로 가요. 보낸 알림은 노션 「🔔 학생 알림함」에 쌓여요.</div><div class="hint">문자·알림톡 대신 <b>학부모 앱 알림(무료 푸시)</b>으로 알려요: <b>📸 과제 미제출 · 🏫 플러스 수업 출석/미참여/🏁마침 · 📝 시험 결과(켠 시험지) · 💬 상담 답장 · 📢 공지</b>. 보낸 알림은 모두 부모님 앱 <b>🔔 알림</b> 탭과 노션 「🔔 학부모 알림함」에 쌓여요.<br>
         부모님이 할 일: 아래 <b>👪 학부모 앱 링크</b>를 열고 <b>🔔 알림 받기 → 허용</b> 한 번. (아이폰은 먼저 Safari에서 <b>홈 화면에 추가</b>한 아이콘으로 열어야 해요)</div>
       <div class="row" style="align-items:center;gap:8px;margin-top:8px"><b>문자·알림톡(유료)</b><select id="alSms" style="width:auto"><option value="nopush">앱 알림을 못 받는 부모님께만 보내기</option><option value="off">보내지 않기 (앱 알림만 · 무료)</option><option value="all">앱 알림과 함께 모두 보내기</option></select><span id="alSmsMsg" class="hint" style="margin:0"></span></div>
       <div id="alOut"></div>
-      <details style="margin-top:10px" id="alSendBox"><summary style="cursor:pointer;font-weight:800">📢 학부모 공지 보내기 (앱 알림 · 무료)</summary>
-        <div class="hint" style="margin:6px 0">위 표에서 <b>체크한 학생</b>의 부모님께 보내요. 알림을 안 켠 부모님도 앱 <b>🔔 알림</b> 탭에서 볼 수 있어요. (문자는 보내지 않아요)</div>
+      <details style="margin-top:10px" id="alSendBox"><summary style="cursor:pointer;font-weight:800">📢 공지 보내기 (학부모 · 학생 앱 알림 · 무료)</summary>
+        <div class="hint" style="margin:6px 0">위 표에서 <b>체크한 학생</b>에게(또는 그 부모님께) 보내요. 알림을 안 켠 사람도 앱 안의 <b>🔔 알림</b>에서 볼 수 있어요. (문자는 보내지 않아요)</div>
+        <div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><b>받는 사람</b><select id="alTo" style="width:auto"><option value="parent">👪 학부모님께</option><option value="student">🧑‍🎓 학생에게</option><option value="both">👪+🧑‍🎓 둘 다</option></select></div>
         <input id="alTitle" maxlength="60" placeholder="제목 (예: 12월 휴원 안내)">
         <textarea id="alBody" rows="4" maxlength="1200" placeholder="내용" style="margin-top:6px"></textarea>
         <div class="row" style="margin-top:6px;gap:8px;align-items:center"><button id="alSend">📢 보내기</button><span id="alMsg" class="hint" style="margin:0"></span></div>
@@ -1123,8 +1124,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   }
   function alDraw() {
     var on = AL.filter(function (x) { return x.subs; }).length;
-    $("alOut").innerHTML = !AL.length ? '<p class="hint">학생이 없어요.</p>' : '<p style="margin:10px 0 4px"><b>' + AL.length + "명 중 " + on + '명</b>의 부모님이 앱 알림을 켰어요' + (AL.length ? " (" + Math.round(on / AL.length * 100) + "%)" : "") + '.</p><div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th><input type="checkbox" id="alAll" checked></th><th>이름</th><th>반</th><th>🔔 앱 알림</th><th>문자 연락처</th></tr></thead><tbody>' +
-      AL.map(function (x, i) { return '<tr><td><input type="checkbox" class="alck" data-i="' + i + '" checked></td><td><b>' + esc(x.name) + "</b></td><td>" + esc(x.cls) + "</td><td>" + (x.subs ? '<span class="ok">✅ 켬 · ' + x.subs + "대</span>" + (x.devices.length ? ' <span class="hint" style="margin:0">' + esc(x.devices.join(", ")) + "</span>" : "") : '<span class="hint" style="margin:0">아직 안 켬</span>') + "</td><td>" + (x.phone ? (x.mute ? "있음 (알림 끄기)" : "있음") : '<span class="hint" style="margin:0">없음</span>') + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    $("alOut").innerHTML = !AL.length ? '<p class="hint">학생이 없어요.</p>' : '<p style="margin:10px 0 4px"><b>' + AL.length + "명 중 " + on + '명</b>의 부모님이 앱 알림을 켰어요' + (AL.length ? " (" + Math.round(on / AL.length * 100) + "%)" : "") + '.</p><div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th><input type="checkbox" id="alAll" checked></th><th>이름</th><th>반</th><th>🔔 학부모 앱 알림</th><th>🧑‍🎓 학생 알림</th><th>문자 연락처</th></tr></thead><tbody>' +
+      AL.map(function (x, i) { return '<tr><td><input type="checkbox" class="alck" data-i="' + i + '" checked></td><td><b>' + esc(x.name) + "</b></td><td>" + esc(x.cls) + "</td><td>" + (x.subs ? '<span class="ok">✅ 켬 · ' + x.subs + "대</span>" + (x.devices.length ? ' <span class="hint" style="margin:0">' + esc(x.devices.join(", ")) + "</span>" : "") : '<span class="hint" style="margin:0">아직 안 켬</span>') + "</td><td>" + (x.ssubs ? '<span class="ok">✅ 켬</span>' : '<span class="hint" style="margin:0">아직 안 켬</span>') + "</td><td>" + (x.phone ? (x.mute ? "있음 (알림 끄기)" : "있음") : '<span class="hint" style="margin:0">없음</span>') + "</td></tr>"; }).join("") + "</tbody></table></div>";
     $("alAll").onchange = function () { var c = this.checked; Array.prototype.forEach.call($("alOut").querySelectorAll(".alck"), function (x) { x.checked = c; }); };
   }
   function alLoad() {
@@ -1141,12 +1142,14 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var t = $("alTitle").value.trim(), body = $("alBody").value.trim();
     if (!sids.length) { $("alMsg").innerHTML = '<span class="er">먼저 위에서 반을 불러와 받을 학생을 체크해 주세요.</span>'; return; }
     if (!t || !body) { $("alMsg").innerHTML = '<span class="er">제목과 내용을 써 주세요.</span>'; return; }
-    if (!confirm(sids.length + "명의 부모님께 공지를 보낼까요?\n\n📢 " + t)) return;
+    var to = $("alTo").value, whoTxt = { parent: "명의 부모님께", student: "명의 학생에게", both: "명의 학생과 부모님께" }[to];
+    if (!confirm(sids.length + whoTxt + " 공지를 보낼까요?\n\n📢 " + t)) return;
     var b = this; b.disabled = true; $("alMsg").textContent = "보내는 중… (" + sids.length + "명)";
-    post({ action: "t_alert_send", sids: sids, title: t, body: body }).then(function (j) {
+    post({ action: "t_alert_send", sids: sids, title: t, body: body, to: to }).then(function (j) {
       b.disabled = false;
       if (!j.ok) { $("alMsg").innerHTML = '<span class="er">' + esc(j.msg || "보내지 못했어요.") + "</span>"; return; }
-      $("alMsg").innerHTML = '<span class="ok">📢 ' + j.total + "명 중 <b>" + j.sent + "명</b> 휴대폰에 알림이 갔어요 · 알림함 기록 " + j.logged + "명 ✓</span>" + (j.total - j.sent ? ' <span class="hint" style="margin:0">(알림을 안 켠 ' + (j.total - j.sent) + "명은 앱 🔔 알림 탭에서 볼 수 있어요)</span>" : "");
+      var parts = []; if (to !== "student") parts.push("부모님 <b>" + j.sent + "명</b>"); if (to !== "parent") parts.push("학생 <b>" + (j.ssent || 0) + "명</b>");
+      $("alMsg").innerHTML = '<span class="ok">📢 ' + j.total + "명 중 " + parts.join(" · ") + " 휴대폰에 알림이 갔어요 ✓</span>" + ' <span class="hint" style="margin:0">(알림을 안 켠 사람은 앱 안의 🔔 알림에서 볼 수 있어요)</span>';
       $("alTitle").value = ""; $("alBody").value = "";
     });
   };
