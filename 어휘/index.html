@@ -121,6 +121,8 @@
   .rkbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#FFF3C9,#FFE3B3);border:0}
   @media (max-width:420px){.ch2{grid-template-columns:1fr}}
 </style>
+<script src="/word-pub.js"></script>
+<style>.bk.pub{background:#F4F9FC;border-color:#BFD6E6}.bk.pub b{font-size:17px}.pubbar{display:flex;align-items:center;gap:8px;margin-top:10px}</style>
 </head>
 <body>
 <div class="topbar">
@@ -181,6 +183,16 @@
       showBooks();
     });
   }
+  // 📚 단어장이 많으면: 출판사(해커스 · 이투스 · 쎄듀 · 교과서 …) → 단어장 → Day
+  var PUB = "";
+  function bookTile(b, i) { var nu = b.chapters.reduce(function (a, c) { return a + c.units.length; }, 0); return '<button class="bk" data-b="' + i + '">' + (b.grade ? '<span class="gr">' + esc(b.grade) + "</span><br>" : "") + esc(b.name) + "<small>" + nu + "개 Day/Unit</small></button>"; }
+  function bookPick() {
+    var G = window.WordPub && BOOKS.length > 6 ? WordPub.group(BOOKS) : null;
+    if (!G || G.length < 2) return '<div class="box"><h2>1. 내 단어장 고르기</h2><div class="books">' + BOOKS.map(bookTile).join("") + "</div></div>";
+    var g = PUB && G.filter(function (x) { return x.pub === PUB; })[0];
+    if (!g) return '<div class="box"><h2>1. 출판사 고르기</h2><p class="sub">내 단어장을 만든 출판사를 눌러요.</p><div class="books">' + G.map(function (x) { return '<button class="bk pub" data-pub="' + esc(x.pub) + '"><b>' + x.icon + " " + esc(x.pub) + "</b><small>단어장 " + x.items.length + "권</small></button>"; }).join("") + "</div></div>";
+    return '<div class="box"><div class="pubbar"><button class="btn ghost" id="pubBack" style="padding:6px 12px">← 출판사</button><h2 style="margin:0">' + g.icon + " " + esc(g.pub) + " 단어장</h2></div><div class=\"books\">" + g.items.map(function (x) { return bookTile(x.b, x.i); }).join("") + "</div></div>";
+  }
   function showBooks() {
     BOOK = null; SEL = {};
     var last = lsGet("cm-vg-last", null);
@@ -189,11 +201,10 @@
     app.innerHTML = (last && last.ids && last.ids.length ? '<div class="box" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>최근 공부한 단어장</b><p class="sub">' + esc(last.title) + '</p></div><button class="btn" id="resume">이어서 하기 ▶</button></div>' : "") +
       '<div class="box rkbox"><div style="flex:1;min-width:180px"><b>🏆 단어 랭킹</b><p class="sub" style="color:#6B4A00">' + (ME ? "👤 " + esc(ME.name) + " · " + esc(ME.cls) + " · 게임을 끝내면 점수가 쌓여요" : "로그인하면 게임 점수가 반 랭킹에 쌓여요") + '</p></div>' + (ME ? "" : '<button class="btn ghost" id="rkIn">로그인</button>') + '<button class="btn" id="rkSee">랭킹 보기</button></div>' +
       (wn ? '<div class="box" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>❌ 틀린 단어 노트</b><p class="sub">' + wn + '개 · 맞힐 때마다 줄어들어요</p></div><button class="btn ghost" id="wrongGo">틀린 단어만 공부</button></div>' : "") +
-      '<div class="box"><h2>1. 내 단어장 고르기</h2><div class="books">' + BOOKS.map(function (b, i) {
-        var nu = b.chapters.reduce(function (a, c) { return a + c.units.length; }, 0);
-        return '<button class="bk" data-b="' + i + '">' + (b.grade ? '<span class="gr">' + esc(b.grade) + "</span><br>" : "") + esc(b.name) + "<small>" + nu + "개 Day/Unit</small></button>";
-      }).join("") + "</div></div>";
+      bookPick();
     Array.prototype.forEach.call(app.querySelectorAll("[data-b]"), function (el) { el.onclick = function () { showDays(BOOKS[+el.getAttribute("data-b")]); }; });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-pub]"), function (el) { el.onclick = function () { PUB = el.getAttribute("data-pub"); showBooks(); }; });
+    var pb = document.getElementById("pubBack"); if (pb) pb.onclick = function () { PUB = ""; showBooks(); };
     document.getElementById("rkSee").onclick = function () { ranking(); };
     var ri = document.getElementById("rkIn"); if (ri) ri.onclick = function () { login(showBooks); };
     var r = document.getElementById("resume"); if (r) r.onclick = function () { loadWords(last.ids); };

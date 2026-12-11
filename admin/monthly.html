@@ -147,6 +147,8 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
 <meta name="theme-color" content="#14305A">
 <meta name="apple-mobile-web-app-title" content="청명 CHECK">
 <meta name="application-name" content="청명 CHECK">
+<script src="/word-pub.js"></script>
+<style>details.pubg{border-bottom:2px solid #DCE7EE;background:#F7FBFD}details.pubg>summary{list-style:none;cursor:pointer;padding:11px 12px;font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center;position:sticky;top:0;background:#F1F7FA;z-index:1}details.pubg>summary::-webkit-details-marker{display:none}details.pubg>summary:after{content:"▾";margin-left:auto;color:#6B7883}details.pubg[open]>summary:after{content:"▴"}details.pubg>summary .pn{font-size:12px;font-weight:700;color:#1F5FA8;background:#EEF4FF;border-radius:99px;padding:2px 8px}details.pubg>summary .ps{font-size:12px;font-weight:700;color:var(--ac-ink);background:var(--ac-bg);border-radius:99px;padding:2px 8px}details.pubg>.in{background:#fff;padding-left:10px}</style>
 </head><body><div class="wrap">
 <script src="/admin/nav.js" data-here="monthly"></script>
 <h1 id="topH1" style="display:none"><a href="#list" id="homeTitle" title="시험지 목록으로" style="font-size:inherit;font-weight:inherit;text-decoration:none;color:inherit">🗓 TEST 관리</a><span id="meBox" style="margin-left:auto;display:none;font-size:13.5px;font-weight:600;color:#1B2733"><span style="background:#E8F5EE;border:1px solid #9FD3B4;color:#17603A;border-radius:99px;padding:3px 10px;white-space:nowrap" title="지금 이 화면에 로그인한 선생님">👩‍🏫 <b id="meName"></b> 접속 중</span> <span id="aiBox" style="display:none;margin-left:10px" title="해설·문항 나누기·AI 보충·리포트에 먼저 쓸 AI">🤖 <select id="aiSel" style="width:auto;padding:4px 6px;font-size:13px"></select> <select id="aiModel" title="같은 AI 안에서 모델(엔진) 고르기" style="width:auto;max-width:190px;padding:4px 6px;font-size:13px"></select> <button class="sm sub" id="aiTest">연결 확인</button></span> <button class="sm sub" id="healthBtn" title="노션·드라이브·AI가 잘 연결됐는지 한 번에 점검">🩺 점검</button> <button class="sm sub" id="logout" style="margin-left:6px">로그아웃</button></span></h1>
@@ -1642,7 +1644,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
     var all = (DATA.catalog || []).filter(function (b) { return scUnitsOf(b).length; }), q = ($("scBookQ").value || "").trim().toLowerCase();
     var books = q ? all.filter(function (b) { return b.name.toLowerCase().indexOf(q) >= 0; }) : all, cur = $("scBook").value || lsGet("cm-sc-book");
     $("scBookN").textContent = "(" + (q ? books.length + " / " : "") + all.length + "개)";
-    $("scBook").innerHTML = books.length ? books.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name.replace(/^📁 /, "")) + " (" + scUnitsOf(b).length + "개 Day)</option>"; }).join("") : '<option value="">' + (q ? "찾는 단어장이 없어요" : "올린 단어장이 없어요 (📚 자료 올리기에서 단어장을 올려 주세요)") + "</option>";
+    $("scBook").innerHTML = books.length ? pubOpts(books, function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name.replace(/^📁 /, "")) + " (" + scUnitsOf(b).length + "개 Day)</option>"; }) : '<option value="">' + (q ? "찾는 단어장이 없어요" : "올린 단어장이 없어요 (📚 자료 올리기에서 단어장을 올려 주세요)") + "</option>";
     if (cur && books.some(function (b) { return b.id === cur; })) $("scBook").value = cur;
     scFromFill();
   }
@@ -2767,7 +2769,7 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   function renderBooks() {
     var q = F.q.toLowerCase(), ch = mode() === "choice";
     var list = DATA.catalog.filter(function (b) { return (!F.area || b.area === F.area) && (!F.grade || b.grade === F.grade); });
-    var html = list.map(function (b) {
+    var parts = list.map(function (b) {
       var chapters = b.chapters.map(function (c) {
         var units = c.units.filter(function (u) { return !q || (b.name + " " + c.name + " " + u.name).toLowerCase().indexOf(q) >= 0; });
         return { c: c, units: units };
@@ -2782,6 +2784,14 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
               '<span class="n' + (u.n ? "" : " z") + '">' + (u.v ? "📒 단어 " + u.words + "개" : u.n ? u.n + "문항" : "AI") + "</span></label>";
           }).join("") + "</div>";
         }).join("") + "</details>";
+    });
+    // 📚 출판사(해커스 · 이투스 · 쎄듀 · 교과서 …) → 교재 → 챕터 → 과
+    var G = window.WordPub && list.length > 6 ? WordPub.group(list) : null, html;
+    if (!G || G.length < 2) html = parts.join("");
+    else html = G.map(function (g) {
+      var inner = g.items.map(function (x) { return parts[x.i]; }).join(""); if (!inner) return "";
+      var nS = g.items.reduce(function (a, x) { return a + (SELB[x.b.id] ? 1 : x.b.chapters.reduce(function (s2, c) { return s2 + c.units.filter(function (u) { return SEL[u.id]; }).length; }, 0) ? 1 : 0); }, 0);
+      return '<details class="pubg"' + (q || nS ? " open" : "") + '><summary>' + g.icon + " " + esc(g.pub) + ' <span class="pn">' + g.items.length + "권</span>" + (nS ? '<span class="ps">' + nS + "권 고름</span>" : "") + '</summary><div class="in">' + inner + "</div></details>";
     }).join("");
     $("books").innerHTML = html || '<p class="hint" style="padding:12px">맞는 교재가 없어요.</p>';
     var box = $("books");
@@ -3021,9 +3031,11 @@ details.mpd{border:1px solid var(--line);border-radius:10px;padding:8px 12px;mar
   }
   function bkRangeName(a, b) { if (a === b) return a; var m1 = a.match(/^(.*?)(\d+)\s*$/), m2 = b.match(/^(.*?)(\d+)\s*$/); return m1 && m2 && m1[1] === m2[1] ? a + "~" + m2[2] : a + " ~ " + b; }
   function bkTypeName() { return BK.vt.map(vtLabel).join("+"); }
+  // <select> 안 단어장을 출판사별 묶음(optgroup)으로
+  function pubOpts(books, opt) { var G = window.WordPub && books.length > 6 ? WordPub.group(books) : null; if (!G || G.length < 2) return books.map(opt).join(""); return G.map(function (g) { return '<optgroup label="' + g.icon + " " + esc(g.pub) + '">' + g.items.map(function (x) { return opt(x.b); }).join("") + "</optgroup>"; }).join(""); }
   function bkFill() {
     var books = bkBooks(), sel = $("bkBook"), keep = sel.value || lsGet("cm-bk-book");
-    sel.innerHTML = books.length ? books.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name.replace(/^📁 /, "")) + "</option>"; }).join("") : '<option value="">📒 단어장이 없어요 — 📚 자료 올리기에서 단어장을 먼저 올려 주세요</option>';
+    sel.innerHTML = books.length ? pubOpts(books, function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name.replace(/^📁 /, "")) + "</option>"; }) : '<option value="">📒 단어장이 없어요 — 📚 자료 올리기에서 단어장을 먼저 올려 주세요</option>';
     if (keep && books.some(function (b) { return b.id === keep; })) sel.value = keep;
     bkBookUi();
   }
