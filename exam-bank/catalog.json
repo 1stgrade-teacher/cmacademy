@@ -1,5 +1,5 @@
 {
- "built": "2026-12-12T09:18:28.261Z",
+ "built": "2026-12-12T16:29:28.275Z",
  "books": [
   {
    "id": "b61ec86bc",
@@ -1338,7 +1338,7 @@
    "grade": "중등",
    "name": "천일문 그래머 2권",
    "path": "문법/chunilmun-grammar-lv2",
-   "n": 128,
+   "n": 203,
    "chapters": [
     {
      "key": "chapter01",
@@ -1910,6 +1910,303 @@
        "n": 4,
        "lv": 2.3,
        "sec": 541
+      }
+     ]
+    },
+    {
+     "key": "chapter09",
+     "name": "Chapter 09 형용사와 부사",
+     "units": [
+      {
+       "id": "uda278d9d",
+       "name": "대표 예문 형용사와 부사 대표 예문",
+       "n": 4,
+       "lv": 1.8,
+       "sec": 523
+      },
+      {
+       "id": "u028dd7dd",
+       "name": "Chapter Test 형용사와 부사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1243
+      },
+      {
+       "id": "u42553a90",
+       "name": "Check Up Unit 1 Check Up (Point 1~3)",
+       "n": 0,
+       "lv": null,
+       "sec": 1419
+      },
+      {
+       "id": "ua04e5fc7",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 1000
+      },
+      {
+       "id": "ub2f508b6",
+       "name": "Unit 1 Point 1~3 문법 강의",
+       "n": 5,
+       "lv": 1.8,
+       "sec": 653
+      },
+      {
+       "id": "u4d77116c",
+       "name": "Check Up Unit 2 Check Up (Point 4~6)",
+       "n": 0,
+       "lv": null,
+       "sec": 747
+      },
+      {
+       "id": "ue3e0e347",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 944
+      },
+      {
+       "id": "u2432d6c4",
+       "name": "Unit 2 Point 4~6 문법 강의",
+       "n": 5,
+       "lv": 1.6,
+       "sec": 558
+      }
+     ]
+    },
+    {
+     "key": "chapter10",
+     "name": "Chapter 10 비교 표현",
+     "units": [
+      {
+       "id": "u05650295",
+       "name": "대표 예문 비교 표현 대표 예문",
+       "n": 4,
+       "lv": 2,
+       "sec": 600
+      },
+      {
+       "id": "ua693bdb0",
+       "name": "Chapter Test 비교 표현 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1459
+      },
+      {
+       "id": "u347f8a8b",
+       "name": "Check Up Unit 1 Check Up (Point 1~4)",
+       "n": 0,
+       "lv": null,
+       "sec": 1379
+      },
+      {
+       "id": "u5e9496e2",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 843
+      },
+      {
+       "id": "u37a2b95e",
+       "name": "Unit 1 Point 1~4 문법 강의",
+       "n": 4,
+       "lv": 2.5,
+       "sec": 635
+      },
+      {
+       "id": "u97c58dc0",
+       "name": "Check Up Unit 2 Check Up (Point 5~8)",
+       "n": 0,
+       "lv": null,
+       "sec": 559
+      },
+      {
+       "id": "ub570a53b",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 1081
+      },
+      {
+       "id": "u77ca8001",
+       "name": "Unit 2 Point 5~8 문법 강의",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 531
+      }
+     ]
+    },
+    {
+     "key": "chapter11",
+     "name": "Chapter 11 접속사",
+     "units": [
+      {
+       "id": "u26a75706",
+       "name": "대표 예문 접속사 대표 예문",
+       "n": 4,
+       "lv": 2,
+       "sec": 678
+      },
+      {
+       "id": "u9b17a135",
+       "name": "Chapter Test 접속사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1567
+      },
+      {
+       "id": "ue285a9da",
+       "name": "Check Up Unit 1 Check Up (Point 1~2)",
+       "n": 0,
+       "lv": null,
+       "sec": 384
+      },
+      {
+       "id": "u3ff207c0",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 939
+      },
+      {
+       "id": "u8ccbd1d8",
+       "name": "Unit 1 Point 1~2 문법 강의",
+       "n": 3,
+       "lv": 1.7,
+       "sec": 604
+      },
+      {
+       "id": "u4ff5f376",
+       "name": "Check Up Unit 2 Check Up (Point 3~6)",
+       "n": 0,
+       "lv": null,
+       "sec": 534
+      },
+      {
+       "id": "u674eaabe",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 886
+      },
+      {
+       "id": "u39d0f64c",
+       "name": "Unit 2 Point 3~6 문법 강의",
+       "n": 6,
+       "lv": 2.7,
+       "sec": 548
+      },
+      {
+       "id": "ueccfb3ab",
+       "name": "Check Up Unit 3 Check Up (Point 7~9)",
+       "n": 0,
+       "lv": null,
+       "sec": 713
+      },
+      {
+       "id": "uda4e03e7",
+       "name": "Exercise Unit 3 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 927
+      },
+      {
+       "id": "u22773787",
+       "name": "Unit 3 Point 7~9 문법 강의",
+       "n": 4,
+       "lv": 2.5,
+       "sec": 666
+      }
+     ]
+    },
+    {
+     "key": "chapter12",
+     "name": "Chapter 12 관계대명사",
+     "units": [
+      {
+       "id": "u40d8d8e7",
+       "name": "Chapter Test 관계대명사 Chapter Test 어휘",
+       "n": 10,
+       "lv": 1,
+       "sec": 600
+      },
+      {
+       "id": "u92ac1040",
+       "name": "Chapter Test 관계대명사 Chapter Test",
+       "n": 0,
+       "lv": null,
+       "sec": 1694
+      },
+      {
+       "id": "u90dc7b7f",
+       "name": "Check Up Unit 1 Check Up (who, which, that)",
+       "n": 0,
+       "lv": null,
+       "sec": 862
+      },
+      {
+       "id": "u666f3028",
+       "name": "Exercise Unit 1 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 793
+      },
+      {
+       "id": "ua0c07e9d",
+       "name": "Unit 1 who, which, that 문법 강의",
+       "n": 4,
+       "lv": 2.3,
+       "sec": 551
+      },
+      {
+       "id": "ud0070154",
+       "name": "Check Up Unit 2 Check Up (who(m), which, that)",
+       "n": 0,
+       "lv": null,
+       "sec": 1074
+      },
+      {
+       "id": "u20e2c28c",
+       "name": "Exercise Unit 2 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 1023
+      },
+      {
+       "id": "u79e689a1",
+       "name": "어휘 Unit 2 who(m), which, that 어휘",
+       "n": 10,
+       "lv": 1,
+       "sec": 433
+      },
+      {
+       "id": "u5cdf6ca5",
+       "name": "Unit 2 who(m), which, that 문법 강의",
+       "n": 3,
+       "lv": 2,
+       "sec": 574
+      },
+      {
+       "id": "uf0e68b48",
+       "name": "Check Up Unit 3 Check Up (whose, what)",
+       "n": 0,
+       "lv": null,
+       "sec": 825
+      },
+      {
+       "id": "u20995cce",
+       "name": "Exercise Unit 3 Unit Exercise",
+       "n": 0,
+       "lv": null,
+       "sec": 770
+      },
+      {
+       "id": "u98590126",
+       "name": "Unit 3 whose, what 문법 강의",
+       "n": 5,
+       "lv": 2,
+       "sec": 561
       }
      ]
     }
