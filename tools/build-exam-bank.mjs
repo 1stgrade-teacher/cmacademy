@@ -200,6 +200,7 @@ const GRADE_OF = (area, segs, name) => {
   if (area === "교과서") return segs[1];
   const s = name + " " + segs[1];
   if (/초등|starters|초6|elementary/i.test(s)) return "초등";
+  if (/중1|중2/.test(name)) return "중등";
   if (/high|고등|수능|solid-advanced|marblered|룩|look|syntax 1\.0/i.test(s)) return "고등";
   return "중등";
 };
