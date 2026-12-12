@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chapter 10 Unit 2 check up (POINT 5~8) — Check Up</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet"><style>html,body{margin:0;height:100%;background:#F3F3F5}#app{width:min(1040px,94vw);height:92vh;margin:4vh auto}@media (max-width:700px){#app{width:100vw;height:auto;margin:0}}
+.v-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.v-chips span{background:#fff;border:1px solid #D9D2F5;color:#5A3FC0;font-weight:700;border-radius:999px;padding:2px 11px;font-size:14.5px}
+.v-card{display:flex;flex-direction:column;gap:12px}
+.v-w{font-family:"Noto Serif KR",Georgia,serif;font-size:46px;font-weight:700;color:#1B2733;letter-spacing:-.01em;line-height:1.15}
+.v-hide{visibility:hidden}.v-hide.rv{visibility:visible}
+.v-m{font-size:22px;font-weight:800;color:#0A5F61;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.v-m2{font-size:15.5px;font-weight:600;color:#4A5866}
+.v-lb{font-size:12.5px;font-weight:800;color:#fff;background:#0E8A8C;border-radius:5px;padding:1px 9px;vertical-align:3px}
+.v-root{font-size:16px;line-height:1.7;color:#333;background:#F6F3FF;border-radius:10px;padding:8px 14px}
+.v-root .v-lb{background:#6B4FC8;margin-right:8px}
+.v-ex{border-left:4px solid #0E8A8C;background:#F3FAFA;border-radius:8px;padding:10px 14px}
+.v-en{font-family:"Noto Serif KR",Georgia,serif;font-size:19px;line-height:1.7}
+.v-ko{font-size:15px;color:#4A5866;margin-top:2px}
+.v-more{display:grid;gap:6px;font-size:15.5px}
+.v-more>div{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.v-t{font-size:12.5px;font-weight:800;border-radius:4px;padding:1px 8px;background:#EEF1F4;color:#4A5866}
+.v-t.s{background:#E9EEFB;color:#3A4FA3}.v-t.a{background:#FFF3DC;color:#8A5A00}.v-t.c{background:#FDE8E8;color:#B42318}
+.v-c{border:1px solid #E3E9EE;border-radius:6px;padding:0 8px;font-weight:600}
+.v-c.s{border-color:#AEBBE6;color:#3A4FA3}.v-c.a{border-color:#F0D9A5;color:#8A5A00}
+.v-c i{font-style:normal;font-size:11.5px;color:#8493A1}
+.v-cf b{font-family:"Noto Serif KR",Georgia,serif;color:#B42318}
+.v-cf small{flex-basis:100%;color:#4A5866;font-size:14.5px;padding-left:2px}
+.v-rev{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 26px;margin-top:6px}
+.v-rev>div{display:flex;gap:12px;align-items:baseline;padding:6px 6px;border-bottom:1px solid #F1F1F1;font-size:17px;border-radius:6px}
+.v-rev b{font-family:"Noto Serif KR",Georgia,serif;min-width:40%}
+.v-rev span{color:#0A5F61;font-weight:700}
+.v-rev.sm{grid-template-columns:repeat(3,1fr);gap:2px 18px}.v-rev.sm>div{font-size:14.5px;padding:4px}
+
+.p-ins{font-size:15.5px;font-weight:700;color:#4A5866;margin:4px 0 10px;display:flex;gap:8px;align-items:baseline}
+.p-no{flex:0 0 auto;font-size:15px;font-weight:800;color:#fff;background:#3A4FA3;border-radius:6px;padding:1px 9px}
+.p-q{font-size:21px;line-height:1.9;color:#1B2733}
+.p-q.sm{font-size:16.5px;line-height:1.75}
+.p-psg{border:1.5px solid #CFD6E4;border-radius:10px;padding:12px 16px;font-size:17px;line-height:1.95;background:#FBFCFE;font-family:"Noto Serif KR",Georgia,serif}
+.p-psg.sm{font-size:14.5px;line-height:1.75;padding:8px 12px}
+.p-box{display:inline-flex;align-items:center;gap:6px;border:2px solid #3A4FA3;border-radius:6px;padding:0 8px;margin:0 3px;background:#fff;line-height:1.5}
+.p-box i{font-style:normal;color:#9AA3B5}
+.p-box span.ok{background:#FFE7A3;color:#B43C0C;font-weight:800;border-radius:4px;padding:0 4px}
+.p-u{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.p-blank{display:inline-block;min-width:5em;border-bottom:2px solid #8493A1;margin:0 4px;vertical-align:-2px}
+.p-words{margin-top:8px;font-size:16px;color:#4A5866;background:#F6F8FB;border-radius:8px;padding:8px 12px;line-height:1.7}
+.p-opts{display:grid;gap:6px;margin-top:10px;font-size:18px;line-height:1.6}
+.p-opts.sm{font-size:15px;gap:3px}
+.p-op{padding:2px 4px}
+.p-mini{border:1px dashed #CFD6E4;border-radius:10px;padding:8px 12px;margin-bottom:10px;max-height:46%;overflow:auto}
+.p-steps{display:grid;gap:8px}
+.p-st{border-left:4px solid #0E8A8C;background:#F3FAFA;border-radius:6px;padding:8px 12px;font-size:16px;line-height:1.7}
+.p-st b.l{display:inline-block;color:#0A5F61;font-size:13px;font-weight:800;background:#DDF2F1;border-radius:4px;padding:0 7px;margin-right:8px}
+.p-fin{margin-top:10px;font-size:16px;line-height:1.7}
+.p-ab{display:inline-block;background:#B43C0C;color:#fff;font-weight:800;border-radius:6px;padding:2px 12px;margin-right:8px}
+.p-full{margin-top:6px;font-size:17px;font-weight:700}
+.p-ko{color:#4A5866;font-size:15px}
+.p-trap{margin-top:10px;background:#FFF3DC;border:1px solid #F0D9A5;border-radius:8px;padding:8px 12px;font-size:15.5px;line-height:1.7}
+.p-trap b{color:#8A5A00;margin-right:8px}
+.p-pts{margin:10px 0 0;padding-left:20px;font-size:16.5px;line-height:1.8}
+.g-kind.p-sol{background:#0E8A8C;color:#fff}
+
+.lp{--pk:#0E8A8C;--pk-t:#0A5F61;--pk-l:#DDF2F1;--pk-ll:#F3FAFA;--bl-l:#E9EEFB;--bl-t:#3A4FA3;height:100%;min-height:540px;background:#fff;color:#1B2733;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;font-family:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.06),0 14px 40px rgba(0,0,0,.08);outline:none}
+.lp *{box-sizing:border-box}
+.lp{word-break:keep-all;overflow-wrap:break-word}
+.lp-top{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #F1F1F1;position:relative}
+.lp-top::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--pk),#7CCBC8)}
+.lp-brand{font-size:12.5px;font-weight:800;color:#fff;background:var(--pk);border-radius:999px;padding:3px 12px}
+.lp-name{flex:1;min-width:0;font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-slide{flex:1;min-height:0;overflow:auto;padding:30px 44px;display:flex;flex-direction:column}
+.lp-cap{flex-shrink:0;padding:10px 22px;background:#F3FAFA;border-top:1px solid #DDF2F1;font-size:15px;line-height:1.55;color:#4A5866;max-height:30%;overflow:auto}
+.lp-bar{flex-shrink:0;display:flex;align-items:center;gap:8px;padding:11px 18px;border-top:1px solid #F1F1F1;background:#FAFAFA;flex-wrap:wrap}
+.lp-tl{flex:1;min-width:120px;height:7px;background:#E3E9EE;border-radius:6px;overflow:hidden;cursor:pointer}
+.lp-tl>i{display:block;height:100%;width:0;background:var(--pk)}
+.lp-cnt{font-size:12.5px;color:#8493A1;font-variant-numeric:tabular-nums;min-width:50px;text-align:center}
+.lp select{width:auto}
+.lp button,.lp select{background:#fff;color:#1B2733;border:1px solid #DCDCDC;border-radius:8px;padding:7px 12px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit}
+.lp button.on{background:var(--pk-l);border-color:var(--pk-l);color:var(--pk-t)}
+.lp button.lp-play{background:var(--pk);border-color:var(--pk);color:#fff;min-width:96px}
+.lp-warn{padding:7px 20px;font-size:12.5px;color:var(--pk-t);background:var(--pk-ll)}
+.lp-tag{display:inline-block;align-self:flex-start;font-size:12.5px;font-weight:800;color:var(--pk-t);background:var(--pk-l);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+.lp-cover{margin:auto 0;display:flex;gap:22px;align-items:stretch}
+.lp-qn{flex:0 0 110px;background:var(--pk);color:#fff;font-weight:800;font-size:28px;border-radius:14px;display:grid;place-items:center}
+.lp-cv{flex:1;min-width:0}
+.lp-cv .src{color:#8493A1;font-weight:700;font-size:14px}
+.lp-cv h1{margin:4px 0 2px;font-size:30px;line-height:1.25;font-weight:800}
+.lp-cv h2{margin:0 0 14px;font-size:17px;color:#4A5866;font-weight:700}
+.lp-row{display:flex;gap:10px;align-items:baseline;margin-top:6px;font-size:15.5px;padding:4px 8px;border-radius:8px}
+.lp-lb{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--pk-t);background:var(--pk-l);border-radius:4px;padding:1px 8px}
+.lp-box{background:var(--pk-ll);border-radius:12px;padding:16px 20px;font-size:16.5px;line-height:1.75;color:#333}
+.lp b.key{color:var(--pk-t);background:linear-gradient(transparent 60%,#BFE8E5 60%)}
+.lp-st{border:1px solid #D6EAE9;border-radius:12px;padding:11px 16px;margin-bottom:9px}
+.lp-st h4{margin:0 0 3px;font-size:16px;color:var(--pk-t);display:flex;gap:8px;align-items:center}
+.lp-st h4 i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pk);color:#fff;font-size:12px}
+.lp-st h4 small{color:#8493A1;font-size:12.5px}
+.lp-st p{margin:0;font-size:15px;line-height:1.65;color:#444}
+.lp-big{font-size:28px;font-weight:800}
+.lp-pill{display:inline-block;font-size:13px;font-weight:800;color:var(--pk-t);background:var(--pk-l);border-radius:999px;padding:3px 12px;margin-left:8px;vertical-align:5px}
+.lp-sig{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin-top:8px}
+.lp-sig b{color:var(--pk-t)}
+.lp-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:15px}
+.lp-chain span.c{background:var(--bl-l);color:var(--bl-t);font-weight:700;border-radius:6px;padding:2px 10px}
+.lp-chain span.a{color:#999}
+.lp-ct{width:100%;border-collapse:collapse;margin-top:10px;font-size:14.5px}
+.lp-ct th,.lp-ct td{border:1px solid #CFE5E4;padding:6px 10px;text-align:left}
+.lp-ct th{background:var(--pk-ll);color:var(--pk-t)}
+.lp-vg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 22px}
+.lp-vg div{display:flex;gap:10px;padding:6px 2px;border-bottom:1px solid #F4F4F4;font-size:15.5px;align-items:baseline}
+.lp-vg b{font-weight:800}
+.lp-vg em{font-style:normal;font-size:11px;font-weight:700;color:var(--pk-t);background:var(--pk-l);border-radius:4px;padding:0 5px}
+.lp-vg span{color:#555;margin-left:auto;text-align:right}
+.lp-sa{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 18px}
+.lp-sa>div{border:1px solid #F1F1F1;border-radius:10px;padding:10px 14px}
+.lp-sa b.w{font-size:17px}
+.lp-sa .m{color:#666;margin-left:6px;font-size:14px}
+.lp-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.lp-chips span{font-size:13.5px;font-weight:700;border-radius:5px;padding:1px 9px}
+.lp-chips .s{background:var(--bl-l);color:var(--bl-t)}
+.lp-chips .a{background:#FFF1D8;color:#8A5A00}
+.lp-chips .x{background:none;color:#999;padding:0}
+.lp-sno{font-size:13px;color:#8493A1;font-weight:700;margin-bottom:8px}
+.lp-sno .es{color:#fff;background:#E0952B;border-radius:4px;padding:1px 8px;font-size:11.5px;margin-left:8px}
+.lp-chunks{display:flex;flex-wrap:wrap;gap:16px 10px;margin-bottom:12px;align-items:flex-end}
+.lp-chunk{display:flex;flex-direction:column}
+.lp-chunk .ko{font-size:13px;color:var(--pk-t);font-weight:700;line-height:1.3;margin-bottom:2px}
+.lp-chunk .en{font-size:24px;font-weight:700;line-height:1.4}
+.lp-chunk+.lp-chunk{padding-left:10px;border-left:2px solid #D6EAE9}
+.lp .tgt{background:#FFF0C7;border-bottom:2.5px solid var(--pk);padding:0}
+.lp .mk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pk);color:#fff;font-size:11.5px;font-weight:800;margin:0 3px;vertical-align:4px;line-height:1}
+.lp-ko{font-size:16px;font-weight:700;background:var(--pk-ll);border-radius:10px;padding:9px 14px;margin-bottom:8px}
+.lp-mn{font-size:15px;line-height:1.65;background:#FFF8E8;border:1px solid #F0D9A5;border-radius:10px;padding:9px 14px;margin-bottom:8px;color:#444}
+.lp-ap{font-size:14.5px;line-height:1.6;border:1px solid #BFE8E5;border-radius:10px;padding:9px 14px}
+.lp-ap h5{margin:0 0 4px;display:inline-block;background:var(--pk);color:#fff;font-size:12px;border-radius:4px;padding:1px 9px}
+.lp-ap .gi{margin:3px 0}
+.lp-ap .gn{color:var(--pk-t);font-weight:800}
+.lp-fin ul{margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.75}
+.lp-hl{box-shadow:0 0 0 3px #7CCBC8,0 0 22px 4px rgba(14,138,140,.28)!important;border-radius:12px;transition:box-shadow .2s}
+@media (max-width:700px){.lp{min-height:0;height:100vh;height:100dvh;border-radius:0}.lp-slide{padding:18px 16px}.lp-cover{flex-direction:column}.lp-qn{flex:0 0 64px}.lp-cv h1{font-size:21px}.lp-chunk .en{font-size:18px}.lp-vg,.lp-sa{grid-template-columns:1fr}.lp-box{font-size:15px}.lp-big{font-size:21px}}
+
+.lp-box b.h{color:var(--pk-t);margin-right:8px}
+.lp{--g-ok:#1F8A57;--g-ok-l:#E9F7EF;--g-err:#D43A3A;--g-err-l:#FDECEC}
+.g-cover{margin:auto 0;text-align:left}
+.g-cover .g-unit{display:inline-block;font-size:14px;font-weight:800;color:var(--bl-t);background:var(--bl-l);border-radius:999px;padding:3px 14px;margin-bottom:10px}
+.g-cover h1{margin:0 0 18px;font-size:34px;line-height:1.25;font-weight:800}
+.g-h{margin:0 0 12px;font-size:24px;font-weight:800;line-height:1.3}
+.g-rule{background:var(--pk-ll);border-radius:12px;padding:14px 18px;font-size:17px;line-height:1.7;margin-bottom:12px}
+.g-formula{display:inline-block;margin-top:8px;background:#fff;border:1.5px solid var(--bl-l);color:var(--bl-t);font-weight:800;border-radius:8px;padding:4px 12px;font-size:16px}
+.g-exs{display:grid;gap:8px;margin-bottom:12px}
+.g-ex{border:1px solid #F1F1F1;border-radius:12px;padding:10px 16px;position:relative}
+.g-en{font-size:21px;font-weight:700;line-height:1.45}
+.g-en .fx{background:#FFF0C7;border-bottom:2.5px solid var(--pk)}
+.g-ko{font-size:15px;color:var(--pk-t);font-weight:700;margin-top:2px}
+.g-note{font-size:14px;color:#555;margin-top:3px}
+.g-add{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;color:#8493A1;background:#F4F4F4;border-radius:4px;padding:1px 6px}
+.g-tip{background:#FFF8E8;border:1px solid #F0D9A5;border-radius:12px;padding:10px 16px;font-size:15.5px;line-height:1.65}
+.g-tip>b{color:#8A6D00;margin-right:6px}
+.g-mk{border:1px solid #F1F1F1;border-radius:12px;padding:10px 16px;margin-bottom:9px}
+.g-wrong{font-size:19px;font-weight:700;color:var(--g-err)}
+.g-wrong s{text-decoration-thickness:2px}
+.g-right{font-size:19px;font-weight:700;color:var(--g-ok);margin-top:2px}
+.g-why{font-size:14.5px;color:#555;margin-top:4px}
+.g-tags{display:flex;gap:8px;align-items:flex-start}
+.g-kind{display:inline-block;font-size:12.5px;font-weight:800;color:var(--bl-t);background:var(--bl-l);border-radius:999px;padding:3px 11px}
+.g-q{font-size:18px;font-weight:700;margin-bottom:10px;line-height:1.55}
+.g-qs{font-size:22px;font-weight:700;line-height:1.5;background:#FAFAFA;border-radius:12px;padding:12px 16px;margin-bottom:10px}
+.g-opts{display:grid;gap:6px;margin-bottom:10px}
+.g-opt{display:block;width:100%;text-align:left;background:#fff!important;border:1.5px solid #E6E6E6!important;border-radius:10px!important;padding:9px 14px!important;font-size:17px!important;font-weight:600!important;cursor:pointer;color:#1B2733!important}
+.g-opt b{color:var(--pk-t);margin-right:6px}
+.g-opt.picked{border-color:var(--pk)!important;background:var(--pk-ll)!important}
+.g-opts.rv .g-opt[data-ok="1"]{border-color:var(--g-ok)!important;background:var(--g-ok-l)!important}
+.g-opts.rv .g-opt.picked:not([data-ok="1"]){border-color:var(--g-err)!important;background:var(--g-err-l)!important}
+.g-ans{display:none;background:var(--g-ok-l);border-radius:12px;padding:12px 16px;font-size:16px;line-height:1.65}
+.g-ans.rv{display:block}
+.g-ans>b{color:var(--g-ok);margin-right:6px}
+.g-ans .a{font-weight:800;font-size:18px}
+.g-exp{margin-top:4px;color:#333}
+.lp button.g-show{margin-top:4px;background:#fff;color:var(--g-ok);border-color:#C6EBD5}
+.g-sum{margin:0;padding-left:22px;font-size:18px;line-height:1.8}
+.lp-think{position:absolute;right:22px;bottom:16px;background:#1B2733;color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:8px 16px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.lp-slide{position:relative}
+@media (max-width:700px){.g-cover h1{font-size:23px}.g-h{font-size:19px}.g-en,.g-qs{font-size:17px}.g-rule{font-size:15px}.g-opt{font-size:15px!important}}
+.d-chat{display:flex;flex-direction:column;gap:8px}
+.d-bub{max-width:78%;border-radius:16px;padding:9px 15px;position:relative}
+.d-bub.d-l{align-self:flex-start;background:#F4F6F8;border-top-left-radius:4px}
+.d-bub.d-r{align-self:flex-end;background:var(--pk-ll);border-top-right-radius:4px}
+.d-bub .d-sp{font-size:12px;font-weight:800;color:#8493A1;display:block;margin-bottom:1px}
+.d-en{font-size:18px;font-weight:600;line-height:1.45}
+.d-key{background:var(--pk-ll);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.d-keyexp{font-size:24px;font-weight:800;line-height:1.35}
+.d-mean{font-size:16px;color:var(--pk-t);font-weight:700;margin-top:3px}
+.d-from{font-size:14px;color:#666;margin-top:6px}
+.d-exp{font-size:15px;line-height:1.65;margin-top:8px;color:#333}
+.d-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d-box{border:1px solid #E9EEFB;border-radius:12px;padding:10px 14px}
+.d-box>b{display:inline-block;font-size:13px;color:var(--bl-t);background:var(--bl-l);border-radius:999px;padding:2px 10px;margin-bottom:6px}
+.d-box.a>b{color:#1F8A57;background:#E9F7EF}
+.d-box ul{margin:0;padding-left:18px;font-size:16.5px;line-height:1.75;font-weight:600}
+.d-line{border:1px solid #F1F1F1;border-radius:12px;padding:10px 16px;margin-bottom:10px}
+.d-lh{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.d-lh .d-sp{font-size:12.5px;font-weight:800;border-radius:6px;padding:1px 9px;background:#F4F6F8;color:#555}
+.d-lh .d-sp.d-r{background:var(--pk-l);color:var(--pk-t)}
+.d-ln{font-size:12px;color:#999}
+.d-en2{font-size:20px;font-weight:700;line-height:1.55}
+.d-ko{font-size:15px;color:var(--pk-t);font-weight:700;margin-top:2px}
+.d-notes{margin-top:7px;display:grid;gap:4px}
+.d-note{display:flex;gap:6px;font-size:14.5px;line-height:1.6;color:#333;align-items:baseline}
+.d-alt{margin-top:7px;background:#FFF8E8;border:1px solid #F0D9A5;border-radius:10px;padding:7px 12px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.d-alt>b{color:#8A6D00;font-size:13px}
+.d-alt span{font-weight:600}
+.d-alt span+span::before{content:"/";color:#C9B95A;margin-right:10px}
+@media (max-width:700px){.d-cols{grid-template-columns:1fr}.d-en2{font-size:16px}.d-keyexp{font-size:19px}}
+
+.lp{--pk-b:#B5DEDC;--am:#E0952B;--am-l:#FFF3DC;--am-b:#F0D9A5;--am-d:#8A5A00}
+.lp-top{border-bottom:1.5px solid var(--pk)}
+.lp-top::before{height:5px;background:linear-gradient(90deg,var(--pk) 0,var(--pk) 80%,var(--am) 80%,var(--am) 100%)}
+.lp-brand{background:#fff;color:var(--pk-t);border:1px solid var(--pk);border-radius:3px;font-weight:700;letter-spacing:.02em;padding:2px 11px}
+.lp-name{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:700;color:var(--pk-t)}
+.lp-tag{background:#fff;border:1px solid var(--pk-b);border-radius:3px;font-weight:700;padding:2px 12px}
+.lp-qn{flex:0 0 112px;height:112px;align-self:center;background:#fff;color:var(--pk);border:3px solid var(--pk);border-radius:50%;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:700;font-size:26px}
+.lp-cv h1,.lp-big{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:700}
+.lp-lb{background:none;border:0;border-bottom:2px solid var(--am);border-radius:0;padding:0 2px;color:var(--pk-t);font-weight:700}
+.lp-box{border-radius:4px;border-left:4px solid var(--pk)}
+.lp-st{border-radius:4px;border-left:4px solid var(--pk-b)}
+.lp-st h4{color:var(--ink,#1B2733)}
+.lp-st h4 i{border-radius:4px;width:auto;min-width:24px;padding:0 4px}
+.lp-pill{background:#fff;border:1px solid var(--pk-b);border-radius:3px;font-weight:700}
+.lp-chain span.c{background:#fff;border:1px solid #AEBBE6;border-radius:3px;font-weight:600}
+.lp-ct th{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif}
+.lp-vg em{background:#fff;border:1px solid var(--pk-b);border-radius:3px}
+.lp-sa>div{border-radius:4px;border-color:var(--pk-b)}
+.lp-chips span{border-radius:3px;background:#fff}
+.lp-chips .s{border:1px solid #AEBBE6;color:#3A4FA3}
+.lp-chips .a{border:1px solid var(--am-b);color:var(--am-d);background:#FFFBF2}
+.lp-sno .es{background:var(--am);border-radius:2px;font-weight:700}
+.lp-chunk .en{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:600}
+.lp-chunk+.lp-chunk{border-left:1px solid var(--pk-b)}
+.lp .tgt{background:var(--am-l);border-bottom:2.5px dotted var(--am)}
+.lp .mk{border-radius:4px;width:auto;min-width:20px;padding:0 3px;background:var(--pk-t)}
+.lp-ko{border-radius:0;border-left:4px solid var(--pk);background:none;padding:4px 0 4px 12px}
+.lp-mn{border-radius:4px;background:var(--am-l);border-color:var(--am-b);color:#5C4510}
+.lp-ap{border-radius:4px;border:1px solid var(--pk-b);border-top:3px solid var(--pk);background:var(--pk-ll)}
+.lp-ap h5{background:none;color:var(--pk-t);padding:0;font-size:12.5px;font-weight:700}
+.lp-hl{border-radius:6px}
+.lp button.lp-play,.lp button,.lp select{border-radius:4px}
+@media (max-width:700px){.lp-qn{flex:0 0 72px;height:72px;font-size:18px}}
+
+.g-rule{border-radius:3px;border-left:4px solid var(--pk)}
+.g-formula{border-radius:2px;background:#fff;border:1px solid #AEBBE6;color:#3A4FA3}
+.g-ex{border-radius:3px}
+.g-en{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:600}
+.g-en .fx{background:var(--am-l);border-bottom:2.5px dotted var(--am)}
+.g-tip{border-radius:3px;background:var(--am-l);border-color:var(--am-b)}
+.g-mk{border-radius:3px}
+.g-kind{border-radius:2px;background:#fff;border:1px solid #AEBBE6;color:#3A4FA3}
+.g-qs{border-radius:3px}
+.g-opt{border-radius:3px!important}
+.g-ans{border-radius:3px}
+.g-add{border-radius:2px}
+.d-bub{border-radius:6px}
+.d-key{border-radius:3px;border-left:4px solid var(--pk)}
+.d-box{border-radius:3px}
+.d-box>b{border-radius:2px;background:#fff;border:1px solid #AEBBE6;color:#3A4FA3}
+.d-line{border-radius:3px}
+.d-en2,.d-keyexp{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:700}
+.d-alt{border-radius:3px;background:var(--am-l);border-color:var(--am-b)}
+
+.y-sen{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:23px;font-weight:700;line-height:1.55;margin:4px 0 14px;color:#1B2733}
+.y-sen.sm{font-size:17px;margin-bottom:10px;color:#4A5866}
+.y-sen .fx,.y-li .fx{background:var(--am-l,#FFF3DC);border-bottom:2.5px dotted var(--am,#E0952B)}
+.y-chunks{display:grid;grid-template-columns:minmax(40%,auto) 1fr;border:1px solid var(--pk-b,#B5DEDC);border-radius:4px;margin-bottom:12px;overflow:hidden}
+.y-chunks>div{padding:7px 14px;border-bottom:1px solid #EEF3F3}
+.y-chunks .e{font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:600;font-size:17px;border-right:1px solid #EEF3F3;background:#FBFEFE}
+.y-chunks .k{color:var(--pk-t);font-size:15px;font-weight:600}
+.y-box{border-radius:4px;padding:10px 14px;margin-bottom:10px;font-size:15.5px;line-height:1.7}
+.y-lb{display:inline-block;font-size:12.5px;font-weight:800;color:var(--pk-t);background:#fff;border:1px solid var(--pk-b,#B5DEDC);border-radius:3px;padding:0 8px;margin-right:8px;vertical-align:1px}
+.y-st{background:var(--pk-ll);border-left:4px solid var(--pk)}
+.y-mn{background:var(--am-l,#FFF3DC);border:1px solid var(--am-b,#F0D9A5)}
+.y-mn .y-lb{color:var(--am-d,#8A5A00);border-color:var(--am-b,#F0D9A5)}
+.y-cg{border:1px solid var(--pk-b,#B5DEDC)}
+.y-pair{padding:6px 0 4px;border-top:1px dashed #E3E9EE}
+.y-pair:first-of-type{border-top:0}
+.y-pair .f{font-family:"Noto Serif KR",Georgia,serif;font-weight:600;color:#4A5866}
+.y-pair .ar{color:var(--pk);margin:0 8px;font-weight:800}
+.y-pair .t{font-family:"Noto Serif KR",Georgia,serif;font-weight:700;color:#1B2733;background:var(--pk-ll);padding:0 4px}
+.y-pair .w{font-size:14px;color:#4A5866;margin-top:2px}
+.y-eq{display:inline-block;margin-left:10px;font-size:12.5px;font-weight:700;color:#3A4FA3;border:1px solid #AEBBE6;border-radius:3px;padding:0 7px}
+.y-pp{background:#F6F8FA;border-left:4px solid #3A4FA3}
+.y-pp .y-lb{color:#3A4FA3;border-color:#AEBBE6}
+.y-pp .p{font-family:"Noto Serif KR",Georgia,serif;font-size:18px;font-weight:700;margin-top:6px;line-height:1.55}
+.y-list{display:grid;gap:6px;margin-top:4px}
+.y-li{font-family:"Noto Serif KR",Georgia,serif;font-size:16px;line-height:1.6;display:block;padding-left:32px;text-indent:-32px}
+.y-no{display:inline-block;text-indent:0;min-width:22px;height:20px;line-height:20px;text-align:center;border-radius:3px;background:var(--pk);color:#fff;font-family:sans-serif;font-size:12px;font-weight:800;margin-right:10px;vertical-align:1px}
+@media (max-width:700px){.y-sen{font-size:18px}.y-chunks{grid-template-columns:1fr}.y-chunks .e{border-right:0}}
+</style></head><body><div id="app"></div><script>function lecturePlayer(root,D){
+  root.innerHTML='<div class="lp" tabindex="0"><div class="lp-top"><span class="lp-brand"></span><span class="lp-name"></span></div><div class="lp-warn" hidden></div><div class="lp-slide"></div><div class="lp-cap" hidden></div><div class="lp-bar"><div class="lp-tl" title="슬라이드 이동"><i></i></div><span class="lp-cnt"></span><button class="lp-cc">자막</button><select class="lp-rate" title="재생 속도"><option value="0.8">0.8x</option><option value="1" selected>1.0x</option><option value="1.2">1.2x</option><option value="1.4">1.4x</option><option value="1.6">1.6x</option><option value="2">2.0x</option></select><button class="lp-prev" aria-label="이전 슬라이드">◀</button><button class="lp-play">▶ 재생</button><button class="lp-next" aria-label="다음 슬라이드">▶</button></div></div>';
+  var q=function(s){return root.querySelector(s);},box=q(".lp"),sl=q(".lp-slide"),cap=q(".lp-cap"),cnt=q(".lp-cnt"),fill=q(".lp-tl>i"),tl=q(".lp-tl"),pp=q(".lp-play"),cc=q(".lp-cc"),warn=q(".lp-warn");
+  q(".lp-brand").textContent=D.brand;q(".lp-name").textContent=D.title;
+  var i=0,j=0,playing=false,rate=1,timer=null,tick=null,capOn=!!D.preview,noAudio=!!D.preview,a=new Audio(),think=null;
+  if(D.preview){cc.classList.add("on");}
+  function segs(){return D.slides[i].segs||[];}
+  function setFill(f){var s=segs(),n=D.slides.length,sf=s.length?(j+(f||0))/s.length:0;fill.style.width=Math.min(100,(i+sf)/n*100)+"%";}
+  function showCap(){var s=segs()[j];cap.textContent=s?s.text:"";cap.hidden=!(capOn&&s&&s.text&&s.text.trim());cc.classList.toggle("on",capOn);}
+  function clearHl(){var e=sl.querySelectorAll(".lp-hl");for(var x=0;x<e.length;x++)e[x].classList.remove("lp-hl");}
+  function hl(k){clearHl();if(!k)return;var e=sl.querySelector('[data-hl="'+k+'"]');if(e){e.classList.add("lp-hl");try{e.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(_){}}}
+  function reveal(k){var e=sl.querySelectorAll('[data-rv="'+k+'"]');for(var x=0;x<e.length;x++)e[x].classList.add("rv");var b=sl.querySelector('[data-act="show"]');if(b)b.hidden=true;}
+  function stopAll(){if(timer){clearTimeout(timer);timer=null;}if(tick){clearInterval(tick);tick=null;}if(think){think.remove();think=null;}try{a.pause();}catch(_){}}
+  function silent(s){var dur=Math.max(1800,s.text.length*130/rate+700),t0=Date.now();if(!capOn){capOn=true;showCap();}
+    tick=setInterval(function(){setFill(Math.min(1,(Date.now()-t0)/dur));},200);timer=setTimeout(function(){stopAll();segEnd();},dur);}
+  function pause(sec){var left=sec,t0=Date.now();think=document.createElement("div");think.className="lp-think";think.textContent="생각할 시간 "+left+"초";sl.appendChild(think);
+    tick=setInterval(function(){left=Math.max(0,sec-Math.floor((Date.now()-t0)/1000));if(think)think.textContent="생각할 시간 "+left+"초";setFill(Math.min(1,(Date.now()-t0)/(sec*1000)));},250);
+    timer=setTimeout(function(){stopAll();segEnd();},sec*1000/Math.max(.5,rate));}
+  var bases=null,bi=0,okBase=false,att=0;
+  function cands(){if(bases)return bases;var out=[];function add(x){x=String(x||"").replace(/\/+$/,"");if(x&&out.indexOf(x)<0)out.push(x);}
+    add(D.audioDir);try{var f=decodeURIComponent(location.pathname.split("/").pop()||""),nm=f.replace(/\.html?$/i,"");if(nm){add(nm+"_audio");add(nm.replace(/_AI강의$/,"")+"_audio");}}catch(_){}
+    add("audio");bases=out;return out;}
+  function playAudio(s){a.src=encodeURI(cands()[bi])+"/"+s.n+".mp3";a.playbackRate=rate;a.play().catch(function(){});}
+  function runSeg(){stopAll();var s=segs()[j];clearHl();setFill(0);showCap();if(!s)return;hl(s.hl);if(s.reveal)reveal(s.reveal);if(!playing)return;
+    if(s.pause){pause(s.pause);return;}
+    if(noAudio){silent(s);return;}
+    att=0;playAudio(s);}
+  a.onloadeddata=function(){okBase=true;};
+  a.onerror=function(){if(!playing)return;var s=segs()[j];if(!s||s.pause)return;var L=cands().length;if(!okBase&&att<L-1){att++;bi=(bi+1)%L;playAudio(s);return;}if(!okBase)bi=(bi+1)%L;warn.hidden=false;warn.textContent="음성 파일("+cands()[bi]+"/"+s.n+".mp3)을 찾지 못해 자막으로 진행합니다.";silent(s);};
+  a.ontimeupdate=function(){if(a.duration)setFill(a.currentTime/a.duration);};
+  a.onended=function(){segEnd();};
+  function segEnd(){if(!playing)return;if(j<segs().length-1){j++;runSeg();}else if(i<D.slides.length-1){i++;show();}else{playing=false;pp.textContent="▶ 재생";clearHl();fill.style.width="100%";}}
+  function show(){stopAll();sl.innerHTML=D.slides[i].html;sl.scrollTop=0;cnt.textContent=(i+1)+" / "+D.slides.length;j=0;runSeg();}
+  function go(d){i=Math.max(0,Math.min(D.slides.length-1,i+d));show();}
+  function toggle(){playing=!playing;pp.textContent=playing?"⏸ 일시정지":"▶ 재생";if(playing){var s=segs()[j];if(!noAudio&&s&&!s.pause&&a.src&&a.currentTime>0&&!a.ended&&a.paused&&!timer){a.play().catch(function(){});}else runSeg();}else stopAll();}
+  sl.addEventListener("click",function(e){var t=e.target.closest?e.target.closest(".g-opt,[data-act]"):null;if(!t)return;
+    if(t.getAttribute("data-act")==="show"){reveal("ans");return;}
+    if(t.getAttribute("data-act"))return;
+    var g=t.parentNode;if(g&&g.classList.contains("rv"))return;[].forEach.call(g.querySelectorAll(".g-opt"),function(o){if(o!==t)o.classList.remove("picked");});t.classList.toggle("picked");});
+  q(".lp-prev").onclick=function(){go(-1);};q(".lp-next").onclick=function(){go(1);};pp.onclick=toggle;
+  cc.onclick=function(){capOn=!capOn;showCap();};
+  q(".lp-rate").onchange=function(e){rate=parseFloat(e.target.value)||1;a.playbackRate=rate;};
+  tl.onclick=function(e){var r=tl.getBoundingClientRect();i=Math.max(0,Math.min(D.slides.length-1,Math.floor((e.clientX-r.left)/r.width*D.slides.length)));show();};
+  box.addEventListener("keydown",function(e){if(e.target.tagName==="SELECT")return;if(e.key===" "){e.preventDefault();toggle();}else if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);});
+  show();
+  return {D:D,stop:function(){playing=false;pp.textContent="▶ 재생";stopAll();}};
+}
+window.__LP=lecturePlayer(document.getElementById("app"),{"brand":"Check Up","title":"Chapter 10 Unit 2 check up (POINT 5~8)","audioDir":"unit2-checkup_audio","preview":false,"count":70,"slides":[{"html":"\u003cdiv class=\"g-cover\">\u003cdiv class=\"g-unit\">비교 표현과 최상급 표현\u003c/div>\u003ch1>Chapter 10 Unit 2 check up (POINT 5~8) 문제풀이\u003c/h1>\u003cdiv class=\"lp-box\" data-hl=\"goal\">\u003cb class=\"h\">오늘 풀 문제\u003c/b>9문제 · 배열 서술형, 빈칸 완성, 문장 완성\u003c/div>\u003c/div>","segs":[{"n":1,"text":"안녕하세요, 여러분. 오늘은 비교 표현이 들어간 check up 문제를 함께 풀어 볼 거예요. 다섯 번째 포인트부터 여덟 번째 포인트까지, 배수 비교와 as 표현, the 비교급 표현, 최상급 표현을 차근차근 정리해 봅시다.","hl":"goal"}]},{"html":"\u003cspan class=\"lp-tag\">개념 정리\u003c/span>\u003ch2 class=\"g-h\">배수 비교 표현\u003c/h2>\u003cdiv class=\"g-rule\" data-hl=\"rule\">배수 비교는 \u003cb class=\"key\">배수 + as + 원급 + as + 비교 대상\u003c/b> 순서로 씁니다. heavy, light 같은 형용사는 원급 그대로 둡니다.\u003cdiv>\u003cspan class=\"g-formula\">배수(twice, three times) + as + 형용사/부사 원급 + as + 비교 대상\u003c/span>\u003c/div>\u003c/div>\u003cul class=\"p-pts\" data-hl=\"pts\">\u003cli>배수 표현은 as보다 앞에 둡니다.\u003c/li>\u003cli>형용사는 비교급이 아니라 원급을 씁니다.\u003c/li>\u003cli>비교 대상 앞에도 as를 꼭 붙입니다.\u003c/li>\u003cli>두 배는 twice, 세 배는 three times입니다.\u003c/li>\u003c/ul>\u003cdiv class=\"g-exs\">\u003cdiv class=\"g-ex\" data-hl=\"ex-0\">\u003cdiv class=\"g-en\">This bag is \u003cspan class=\"fx\">twice as heavy as\u003c/span> that one.\u003c/div>\u003cdiv class=\"g-ko\">이 가방은 저것보다 두 배 더 무겁다.\u003c/div>\u003c/div>\u003cdiv class=\"g-ex\" data-hl=\"ex-1\">\u003cdiv class=\"g-en\">The new phone is \u003cspan class=\"fx\">three times as light as\u003c/span> the old one.\u003c/div>\u003cdiv class=\"g-ko\">새 휴대폰은 예전 것보다 세 배 더 가볍다.\u003c/div>\u003c/div>\u003c/div>","segs":[{"n":2,"text":"배수 비교는 기준보다 몇 배 더 크거나 작다는 뜻을 전달할 때 써요. 이때 배수 표현은 as보다 앞에 놓고, 형용사나 부사는 원급 그대로 씁니다. 순서는 배수, as, 원급, as, 비교 대상이에요. 예를 들어 두 배 더 무겁다는 twice as heavy as로 만들고, 세 배 더 가볍다는 three times as light as로 만들어요. 비교 대상이 대명사일 때도 as 뒤에 one이나 that 같은 표현을 자연스럽게 붙여 줍니다.","hl":"rule"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 1 / 9\u003c/span>\u003cspan class=\"g-kind\">배열 서술형\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">5-1\u003c/span>우리말과 일치하도록 주어진 단어를 올바르게 배열하세요.\u003c/div>\u003cdiv class=\"p-q\">This sofa is \u003cspan class=\"p-blank\">\u003c/span> the table.\u003c/div>\u003cdiv class=\"p-words\">이 소파는 그 테이블보다 두 배 더 무겁다. / 보기: as, twice, heavy, as / 시작: This sofa is\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">twice as heavy as\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":3,"text":"이 소파가 그 테이블보다 두 배 더 무겁다고 하네요. 배수 표현에서 무엇이 먼저 오고 형용사가 어디에 놓이는지 생각해 보세요.","hl":"q"},{"n":4,"text":"","hl":"q","pause":7},{"n":5,"text":"정답은 twice as heavy as예요. 배수는 as 앞에 두고, heavy는 원급 그대로 as와 as 사이에 넣으면 됩니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 1 / 9\u003c/span>\u003cspan class=\"g-kind\">배열 서술형\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">5-1\u003c/span>우리말과 일치하도록 주어진 단어를 올바르게 배열하세요.\u003c/div>\u003cdiv class=\"p-q sm\">This sofa is \u003cspan class=\"p-blank\">\u003c/span> the table.\u003c/div>\u003cdiv class=\"p-words\">이 소파는 그 테이블보다 두 배 더 무겁다. / 보기: as, twice, heavy, as / 시작: This sofa is\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">배수 찾기\u003c/b>두 배 더 무겁다는 뜻이므로 \u003cb class=\"key\">twice\u003c/b>가 필요합니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">원급 확인\u003c/b>heavy는 원급 그대로 두고 \u003cb class=\"key\">as heavy as\u003c/b> 틀을 만듭니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">순서 완성\u003c/b>\u003cb class=\"key\">twice as heavy as\u003c/b> the table 순서로 완성합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 twice as heavy as\u003c/span>\u003cdiv class=\"p-full\">This sofa is twice as heavy as the table.\u003c/div>\u003cdiv class=\"p-ko\">이 소파는 그 테이블보다 두 배 더 무겁다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>twice를 as 뒤에 두거나 heavy를 heavier로 바꾸는 실수\u003c/div>","segs":[{"n":6,"text":"먼저 두 배라는 뜻의 twice를 찾아요. 배수는 as보다 앞에 놓는다는 점을 기억하세요.","hl":"st-0"},{"n":7,"text":"다음으로 heavy는 비교급이나 최상급으로 바꾸지 않고 원급 그대로 써요. as와 as 사이에 넣어 주세요.","hl":"st-1"},{"n":8,"text":"그래서 twice as heavy as the table이 됩니다. 비교 대상 앞의 as까지 꼭 챙겨 주세요.","hl":"st-2"},{"n":9,"text":"이 문제의 함정도 짚고 갈게요. twice를 as 뒤에 두거나 heavy를 heavier로 바꾸는 실수","hl":"trap"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 2 / 9\u003c/span>\u003cspan class=\"g-kind\">배열 서술형\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">5-2\u003c/span>우리말과 일치하도록 주어진 단어를 올바르게 배열하세요.\u003c/div>\u003cdiv class=\"p-q\">The new laptop is \u003cspan class=\"p-blank\">\u003c/span> the old one.\u003c/div>\u003cdiv class=\"p-words\">그 새로운 노트북은 이전 것보다 세 배 더 가볍다. / 보기: light, as, times, as, three / 시작: The new laptop is\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">three times as light as\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":10,"text":"새 노트북이 이전 것보다 세 배 더 가볍다는 문장이에요. 세 배라는 배수와 원급 light가 어떤 순서로 놓여야 하는지 보세요.","hl":"q"},{"n":11,"text":"","hl":"q","pause":7},{"n":12,"text":"정답은 three times as light as예요. 배수는 as 앞에, light는 원급 그대로 as와 as 사이에 넣으면 됩니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 2 / 9\u003c/span>\u003cspan class=\"g-kind\">배열 서술형\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">5-2\u003c/span>우리말과 일치하도록 주어진 단어를 올바르게 배열하세요.\u003c/div>\u003cdiv class=\"p-q sm\">The new laptop is \u003cspan class=\"p-blank\">\u003c/span> the old one.\u003c/div>\u003cdiv class=\"p-words\">그 새로운 노트북은 이전 것보다 세 배 더 가볍다. / 보기: light, as, times, as, three / 시작: The new laptop is\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">배수 찾기\u003c/b>세 배는 \u003cb class=\"key\">three times\u003c/b>로 표현합니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">원급 확인\u003c/b>light는 원급 그대로 두고 \u003cb class=\"key\">as light as\u003c/b> 틀을 만듭니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">순서 완성\u003c/b>\u003cb class=\"key\">three times as light as\u003c/b> the old one 순서로 완성합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 three times as light as\u003c/span>\u003cdiv class=\"p-full\">The new laptop is three times as light as the old one.\u003c/div>\u003cdiv class=\"p-ko\">그 새로운 노트북은 이전 것보다 세 배 더 가볍다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>three times를 as 뒤에 두거나 light를 lighter로 바꾸는 실수\u003c/div>","segs":[{"n":13,"text":"먼저 세 배라는 뜻을 three times로 만들어요. 배수 표현은 as보다 앞에 옵니다.","hl":"st-0"},{"n":14,"text":"light는 lighter로 바꾸지 않고 원급 그대로 써요. as와 as 사이에 넣어 주세요.","hl":"st-1"},{"n":15,"text":"그래서 three times as light as the old one이 됩니다. 마지막 as까지 빠뜨리지 마세요.","hl":"st-2"},{"n":16,"text":"이 문제의 함정도 짚고 갈게요. three times를 as 뒤에 두거나 light를 lighter로 바꾸는 실수","hl":"trap"}]},{"html":"\u003cspan class=\"lp-tag\">개념 정리\u003c/span>\u003ch2 class=\"g-h\">as ... as possible과 as ... as one can\u003c/h2>\u003cdiv class=\"g-rule\" data-hl=\"rule\">가능한 한 ~하게는 \u003cb class=\"key\">as + 형용사/부사 + as + possible\u003c/b> 또는 \u003cb class=\"key\">as + 형용사/부사 + as + 주어 + can/could\u003c/b>로 씁니다.\u003cdiv>\u003cspan class=\"g-formula\">as + 형용사/부사 + as + possible / as + 형용사/부사 + as + 주어 + can(could)\u003c/span>\u003c/div>\u003c/div>\u003cul class=\"p-pts\" data-hl=\"pts\">\u003cli>possible은 주어 없이 그대로 씁니다.\u003c/li>\u003cli>can이나 could를 쓰면 주어와 조동사를 함께 씁니다.\u003c/li>\u003cli>as hard as he could는 as hard as possible로 바꿀 수 있습니다.\u003c/li>\u003cli>as soon as possible은 as soon as you can과 같은 뜻입니다.\u003c/li>\u003c/ul>\u003cdiv class=\"g-exs\">\u003cdiv class=\"g-ex\" data-hl=\"ex-0\">\u003cdiv class=\"g-en\">Frank hit the ball \u003cspan class=\"fx\">as hard as he could\u003c/span>.\u003c/div>\u003cdiv class=\"g-ko\">Frank는 가능한 한 힘껏 공을 쳤다.\u003c/div>\u003c/div>\u003cdiv class=\"g-ex\" data-hl=\"ex-1\">\u003cdiv class=\"g-en\">Please call me \u003cspan class=\"fx\">as soon as possible\u003c/span>.\u003c/div>\u003cdiv class=\"g-ko\">가능한 한 빨리 저에게 전화해 주세요.\u003c/div>\u003c/div>\u003c/div>","segs":[{"n":17,"text":"as 형용사 as possible은 가능한 한 ~하게라는 뜻이에요. 같은 뜻을 as 형용사 as 주어 can이나 could로도 만들 수 있어요. possible은 그 자체로 가능한이라는 뜻이라 주어를 따로 쓰지 않고, can이나 could를 쓸 때는 주어와 조동사를 함께 써 줍니다. 그래서 as hard as he could는 as hard as possible로 바꿀 수 있어요. soon처럼 부사가 들어갈 때도 as soon as you can처럼 같은 틀을 그대로 씁니다.","hl":"rule"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 3 / 9\u003c/span>\u003cspan class=\"g-kind\">빈칸 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">6-1\u003c/span>두 문장이 같은 뜻이 되도록 빈칸에 알맞은 말을 쓰세요.\u003c/div>\u003cdiv class=\"p-q\">Frank hit the ball as hard as he could. = Frank hit the ball \u003cspan class=\"p-blank\">\u003c/span>.\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">as hard as possible\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":18,"text":"앞문장의 as hard as he could와 같은 뜻이 되도록 뒤문장을 바꾸는 문제예요. he could 대신 무엇을 쓸 수 있는지 생각해 보세요.","hl":"q"},{"n":19,"text":"","hl":"q","pause":7},{"n":20,"text":"정답은 as hard as possible이에요. 가능한 한이라는 뜻을 possible로 나타내면 됩니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 3 / 9\u003c/span>\u003cspan class=\"g-kind\">빈칸 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">6-1\u003c/span>두 문장이 같은 뜻이 되도록 빈칸에 알맞은 말을 쓰세요.\u003c/div>\u003cdiv class=\"p-q sm\">Frank hit the ball as hard as he could. = Frank hit the ball \u003cspan class=\"p-blank\">\u003c/span>.\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">원문 확인\u003c/b>as hard as he could는 가능한 한 힘껏이라는 뜻입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">같은 뜻 찾기\u003c/b>주어와 could 대신 \u003cb class=\"key\">possible\u003c/b>을 써서 같은 뜻을 만듭니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">완성\u003c/b>\u003cb class=\"key\">as hard as possible\u003c/b>로 완성합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 as hard as possible\u003c/span>\u003cdiv class=\"p-full\">Frank hit the ball as hard as possible.\u003c/div>\u003cdiv class=\"p-ko\">Frank는 가능한 한 힘껏 공을 쳤다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>as hard as possibly나 as hard as you possible로 쓰는 실수\u003c/div>","segs":[{"n":21,"text":"먼저 as hard as he could의 뜻을 확인해요. 가능한 한 힘껏이라는 의미죠.","hl":"st-0"},{"n":22,"text":"같은 뜻을 만들 때는 he could 대신 possible을 써요. 주어 없이 possible만 붙이면 됩니다.","hl":"st-1"},{"n":23,"text":"그래서 as hard as possible이 정답입니다. as와 as 사이의 hard는 그대로 유지해요.","hl":"st-2"},{"n":24,"text":"이 문제의 함정도 짚고 갈게요. as hard as possibly나 as hard as you possible로 쓰는 실수","hl":"trap"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 4 / 9\u003c/span>\u003cspan class=\"g-kind\">빈칸 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">6-2\u003c/span>두 문장이 같은 뜻이 되도록 빈칸에 알맞은 말을 쓰세요.\u003c/div>\u003cdiv class=\"p-q\">Please call me as soon as possible. = Please call me \u003cspan class=\"p-blank\">\u003c/span>.\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">as soon as you can\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":25,"text":"as soon as possible과 같은 뜻이 되도록 주어와 조동사를 이용해 바꾸는 문제예요. possible 자리에 무엇이 들어갈지 생각해 보세요.","hl":"q"},{"n":26,"text":"","hl":"q","pause":7},{"n":27,"text":"정답은 as soon as you can이에요. possible 대신 you can을 쓰면 같은 뜻이 됩니다. 단, soon은 그대로 유지해야 해요.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 4 / 9\u003c/span>\u003cspan class=\"g-kind\">빈칸 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">6-2\u003c/span>두 문장이 같은 뜻이 되도록 빈칸에 알맞은 말을 쓰세요.\u003c/div>\u003cdiv class=\"p-q sm\">Please call me as soon as possible. = Please call me \u003cspan class=\"p-blank\">\u003c/span>.\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">원문 확인\u003c/b>as soon as possible은 가능한 한 빨리라는 뜻입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">바꿔 쓰기\u003c/b>possible 대신 \u003cb class=\"key\">you can\u003c/b>을 써서 같은 뜻을 만듭니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">완성\u003c/b>\u003cb class=\"key\">as soon as you can\u003c/b>으로 완성합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 as soon as you can\u003c/span>\u003cdiv class=\"p-full\">Please call me as soon as you can.\u003c/div>\u003cdiv class=\"p-ko\">가능한 한 빨리 저에게 전화해 주세요.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>as soon as you possible이나 as soon as can you로 쓰는 실수\u003c/div>","segs":[{"n":28,"text":"먼저 as soon as possible의 뜻을 확인해요. 가능한 한 빨리라는 의미죠.","hl":"st-0"},{"n":29,"text":"possible 대신 주어와 can을 쓰면 같은 뜻이 돼요. 여기서는 주어가 you이므로 you can을 씁니다.","hl":"st-1"},{"n":30,"text":"그래서 as soon as you can이 정답입니다. soon은 그대로 두세요.","hl":"st-2"},{"n":31,"text":"이 문제의 함정도 짚고 갈게요. as soon as you possible이나 as soon as can you로 쓰는 실수","hl":"trap"}]},{"html":"\u003cspan class=\"lp-tag\">개념 정리\u003c/span>\u003ch2 class=\"g-h\">the 비교급, the 비교급\u003c/h2>\u003cdiv class=\"g-rule\" data-hl=\"rule\">\u003cb class=\"key\">the + 비교급, the + 비교급\u003c/b>은 ~할수록 더 ~하다라는 뜻입니다. 두 비교급 앞에 모두 the를 붙입니다.\u003cdiv>\u003cspan class=\"g-formula\">The + 비교급 + 주어 + 동사, the + 비교급 + 주어 + 동사\u003c/span>\u003c/div>\u003c/div>\u003cul class=\"p-pts\" data-hl=\"pts\">\u003cli>앞절은 조건, 뒤절은 결과로 해석합니다.\u003c/li>\u003cli>두 비교급 앞에 the를 모두 붙입니다.\u003c/li>\u003cli>soon은 비교급 sooner로 바꿉니다.\u003c/li>\u003cli>loud는 비교급 louder로 바꿉니다.\u003c/li>\u003c/ul>\u003cdiv class=\"g-exs\">\u003cdiv class=\"g-ex\" data-hl=\"ex-0\">\u003cdiv class=\"g-en\">The earlier you leave, the sooner you will arrive.\u003c/div>\u003cdiv class=\"g-ko\">네가 더 일찍 떠날수록 너는 더 일찍 도착할 것이다.\u003c/div>\u003c/div>\u003cdiv class=\"g-ex\" data-hl=\"ex-1\">\u003cdiv class=\"g-en\">The louder the cheer got, the harder the players ran.\u003c/div>\u003cdiv class=\"g-ko\">응원 소리가 더 커질수록 선수들이 더 열심히 달렸다.\u003c/div>\u003c/div>\u003c/div>","segs":[{"n":32,"text":"the 비교급, the 비교급은 ~할수록 더 ~하다라는 뜻이에요. 앞에는 조건, 뒤에는 그 결과로 함께 변하는 정도를 씁니다. 두 비교급 앞에 모두 the를 붙이는 것이 핵심이고, 비교급은 형용사나 부사의 변화형으로 써요. 예를 들어 더 일찍 떠날수록 더 일찍 도착한다는 The earlier you leave, the sooner you will arrive로 표현합니다.","hl":"rule"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 5 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">7-1\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q\">The earlier you leave, \u003cspan class=\"p-blank\">\u003c/span> you will arrive.\u003c/div>\u003cdiv class=\"p-words\">네가 더 일찍 떠날수록 너는 더 일찍 도착할 것이다. / 보기: soon\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">the sooner\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":33,"text":"앞부분이 The earlier you leave로 시작하네요. the 비교급, the 비교급 구조에서 soon이 어떻게 바뀌어야 하는지 보세요.","hl":"q"},{"n":34,"text":"","hl":"q","pause":7},{"n":35,"text":"정답은 the sooner예요. soon을 비교급 sooner로 바꾸고 앞에 the를 붙여야 합니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 5 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">7-1\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q sm\">The earlier you leave, \u003cspan class=\"p-blank\">\u003c/span> you will arrive.\u003c/div>\u003cdiv class=\"p-words\">네가 더 일찍 떠날수록 너는 더 일찍 도착할 것이다. / 보기: soon\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">구조 확인\u003c/b>The earlier you leave는 \u003cb class=\"key\">the 비교급, the 비교급\u003c/b> 구조의 앞부분입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">비교급 만들기\u003c/b>soon의 비교급은 \u003cb class=\"key\">sooner\u003c/b>입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">the 붙이기\u003c/b>두 번째 비교급 앞에도 \u003cb class=\"key\">the\u003c/b>를 붙여 the sooner로 완성합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 the sooner\u003c/span>\u003cdiv class=\"p-full\">The earlier you leave, the sooner you will arrive.\u003c/div>\u003cdiv class=\"p-ko\">네가 더 일찍 떠날수록 너는 더 일찍 도착할 것이다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>sooner 앞의 the를 빼먹는 실수\u003c/div>","segs":[{"n":36,"text":"앞부분이 The earlier you leave이므로 the 비교급, the 비교급 구조임을 알 수 있어요.","hl":"st-0"},{"n":37,"text":"뒤에는 더 일찍 도착한다는 의미가 필요하므로 soon을 비교급으로 바꿔요. soon의 비교급은 sooner입니다.","hl":"st-1"},{"n":38,"text":"이때 sooner 앞에 the를 꼭 붙여야 해요. 그래서 the sooner가 됩니다.","hl":"st-2"},{"n":39,"text":"이 문제의 함정도 짚고 갈게요. sooner 앞의 the를 빼먹는 실수","hl":"trap"}]},{"html":"\u003cspan class=\"lp-tag\">개념 정리\u003c/span>\u003ch2 class=\"g-h\">비교급 and 비교급\u003c/h2>\u003cdiv class=\"g-rule\" data-hl=\"rule\">\u003cb class=\"key\">비교급 + and + 비교급\u003c/b>은 점점 더 ~해진다는 변화를 나타냅니다.\u003cdiv>\u003cspan class=\"g-formula\">비교급 + and + 비교급\u003c/span>\u003c/div>\u003c/div>\u003cul class=\"p-pts\" data-hl=\"pts\">\u003cli>점점 더라는 뜻을 나타냅니다.\u003c/li>\u003cli>짧은 형용사는 비교급을 두 번 반복합니다.\u003c/li>\u003cli>dark는 darker and darker로 씁니다.\u003c/li>\u003cli>became 같은 변화 동사와 함께 자주 나옵니다.\u003c/li>\u003c/ul>\u003cdiv class=\"g-exs\">\u003cdiv class=\"g-ex\" data-hl=\"ex-0\">\u003cdiv class=\"g-en\">The sky became \u003cspan class=\"fx\">darker and darker\u003c/span>.\u003c/div>\u003cdiv class=\"g-ko\">하늘이 점점 더 어두워졌다.\u003c/div>\u003c/div>\u003cdiv class=\"g-ex\" data-hl=\"ex-1\">\u003cdiv class=\"g-en\">It is getting \u003cspan class=\"fx\">colder and colder\u003c/span>.\u003c/div>\u003cdiv class=\"g-ko\">날씨가 점점 더 추워지고 있다.\u003c/div>\u003c/div>\u003c/div>","segs":[{"n":40,"text":"비교급 and 비교급은 점점 더 ~해진다는 변화의 의미를 나타내요. 짧은 형용사는 비교급을 두 번 반복하고 and로 연결합니다. dark는 darker and darker, cold는 colder and colder처럼 만들어요. 문장에서 became 같은 변화 동사와 함께 자주 나옵니다.","hl":"rule"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 6 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">7-2\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q\">The sky became \u003cspan class=\"p-blank\">\u003c/span>.\u003c/div>\u003cdiv class=\"p-words\">하늘이 점점 더 어두워졌다. / 보기: dark\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">darker and darker\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":41,"text":"하늘이 점점 더 어두워졌다는 뜻이에요. 점점 더라는 변화를 비교급으로 어떻게 표현하는지 생각해 보세요.","hl":"q"},{"n":42,"text":"","hl":"q","pause":7},{"n":43,"text":"정답은 darker and darker예요. dark의 비교급 darker를 and로 연결해 점점 더 어두워진다는 뜻을 만듭니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 6 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">7-2\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q sm\">The sky became \u003cspan class=\"p-blank\">\u003c/span>.\u003c/div>\u003cdiv class=\"p-words\">하늘이 점점 더 어두워졌다. / 보기: dark\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">의미 확인\u003c/b>점점 더 어두워졌다는 변화의 의미이므로 \u003cb class=\"key\">비교급 and 비교급\u003c/b>을 씁니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">비교급 만들기\u003c/b>dark의 비교급은 \u003cb class=\"key\">darker\u003c/b>입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">반복 연결\u003c/b>\u003cb class=\"key\">darker and darker\u003c/b>로 비교급을 두 번 연결합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 darker and darker\u003c/span>\u003cdiv class=\"p-full\">The sky became darker and darker.\u003c/div>\u003cdiv class=\"p-ko\">하늘이 점점 더 어두워졌다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>darker or darker나 more darker and more darker로 쓰는 실수\u003c/div>","segs":[{"n":44,"text":"점점 더 어두워졌다는 말은 변화를 나타내요. 이때는 비교급 and 비교급 표현을 씁니다.","hl":"st-0"},{"n":45,"text":"dark를 비교급으로 바꾸면 darker가 됩니다.","hl":"st-1"},{"n":46,"text":"그래서 darker를 두 번 쓰고 and로 연결해 darker and darker로 완성해요.","hl":"st-2"},{"n":47,"text":"이 문제의 함정도 짚고 갈게요. darker or darker나 more darker and more darker로 쓰는 실수","hl":"trap"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 7 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">7-3\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q\">\u003cspan class=\"p-blank\">\u003c/span> the cheer got, the harder the players ran.\u003c/div>\u003cdiv class=\"p-words\">응원 소리가 더 커질수록 선수들이 더 열심히 달렸다. / 보기: loud\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">The louder\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":48,"text":"뒤에 the harder가 나오네요. the 비교급, the 비교급 구조에 맞게 loud를 어떻게 바꿔야 할지 보세요.","hl":"q"},{"n":49,"text":"","hl":"q","pause":7},{"n":50,"text":"정답은 The louder예요. loud를 비교급 louder로 바꾸고 앞에 the를 붙여 the 비교급 구조를 완성합니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 7 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">7-3\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q sm\">\u003cspan class=\"p-blank\">\u003c/span> the cheer got, the harder the players ran.\u003c/div>\u003cdiv class=\"p-words\">응원 소리가 더 커질수록 선수들이 더 열심히 달렸다. / 보기: loud\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">구조 확인\u003c/b>뒤에 the harder가 있으므로 \u003cb class=\"key\">the 비교급, the 비교급\u003c/b> 구조입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">비교급 만들기\u003c/b>loud의 비교급은 \u003cb class=\"key\">louder\u003c/b>입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">the 붙이기\u003c/b>문장 앞이므로 대문자로 시작해 \u003cb class=\"key\">The louder\u003c/b>로 완성합니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 The louder\u003c/span>\u003cdiv class=\"p-full\">The louder the cheer got, the harder the players ran.\u003c/div>\u003cdiv class=\"p-ko\">응원 소리가 더 커질수록 선수들이 더 열심히 달렸다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>louder and louder로 쓰거나 The를 빼먹는 실수\u003c/div>","segs":[{"n":51,"text":"뒤에 the harder가 있죠. 그러면 앞에도 the 비교급 형태가 와야 해요.","hl":"st-0"},{"n":52,"text":"loud를 비교급으로 바꾸면 louder가 됩니다.","hl":"st-1"},{"n":53,"text":"앞에도 the를 붙여 The louder로 시작해요. 문장 첫 글자이므로 대문자로 씁니다.","hl":"st-2"},{"n":54,"text":"이 문제의 함정도 짚고 갈게요. louder and louder로 쓰거나 The를 빼먹는 실수","hl":"trap"}]},{"html":"\u003cspan class=\"lp-tag\">개념 정리\u003c/span>\u003ch2 class=\"g-h\">one of the 최상급 복수 명사\u003c/h2>\u003cdiv class=\"g-rule\" data-hl=\"rule\">\u003cb class=\"key\">one of the + 최상급 + 복수 명사\u003c/b>는 가장 ~한 것들 중 하나라는 뜻입니다. one of 뒤 명사는 반드시 복수형입니다.\u003cdiv>\u003cspan class=\"g-formula\">one of the + 최상급 + 복수 명사\u003c/span>\u003c/div>\u003c/div>\u003cul class=\"p-pts\" data-hl=\"pts\">\u003cli>one of 뒤에는 the와 최상급이 옵니다.\u003c/li>\u003cli>그다음 명사는 복수형으로 씁니다.\u003c/li>\u003cli>great의 최상급은 greatest입니다.\u003c/li>\u003cli>crowded의 최상급은 most crowded입니다.\u003c/li>\u003c/ul>\u003cdiv class=\"g-exs\">\u003cdiv class=\"g-ex\" data-hl=\"ex-0\">\u003cdiv class=\"g-en\">Newton was \u003cspan class=\"fx\">one of the greatest scientists\u003c/span> in the world.\u003c/div>\u003cdiv class=\"g-ko\">Newton은 세상에서 가장 위대한 과학자 중 한 명이었다.\u003c/div>\u003c/div>\u003cdiv class=\"g-ex\" data-hl=\"ex-1\">\u003cdiv class=\"g-en\">New York is \u003cspan class=\"fx\">one of the most crowded cities\u003c/span> in the world.\u003c/div>\u003cdiv class=\"g-ko\">뉴욕은 세계에서 가장 붐비는 도시 중 하나이다.\u003c/div>\u003c/div>\u003c/div>","segs":[{"n":55,"text":"one of the 최상급 복수 명사는 가장 ~한 것들 중 하나라는 뜻이에요. one of 뒤에는 반드시 the와 최상급이 오고, 그다음 명사는 복수형으로 써야 해요. 최상급 앞에 the를 빼먹거나 명사를 단수로 두는 실수가 아주 많아요. great은 the greatest scientists, crowded는 the most crowded cities처럼 길이에 따라 최상급 만드는 방법이 달라집니다.","hl":"rule"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 8 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">8-1\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q\">Newton was one of \u003cspan class=\"p-blank\">\u003c/span> in the world.\u003c/div>\u003cdiv class=\"p-words\">Newton은 세상에서 가장 위대한 과학자 중 한 명이었다. / 보기: great, scientist\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">the greatest scientists\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":56,"text":"one of 뒤에 최상급과 명사가 들어가는 문제예요. 명사가 단수인지 복수인지까지 꼭 확인해 보세요.","hl":"q"},{"n":57,"text":"","hl":"q","pause":7},{"n":58,"text":"정답은 the greatest scientists예요. one of 뒤에는 the 최상급 복수 명사가 와야 하므로 scientist를 복수형으로 씁니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 8 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">8-1\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q sm\">Newton was one of \u003cspan class=\"p-blank\">\u003c/span> in the world.\u003c/div>\u003cdiv class=\"p-words\">Newton은 세상에서 가장 위대한 과학자 중 한 명이었다. / 보기: great, scientist\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">표현 확인\u003c/b>one of 뒤에는 \u003cb class=\"key\">the + 최상급 + 복수 명사\u003c/b>가 옵니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">최상급 만들기\u003c/b>great의 최상급은 \u003cb class=\"key\">greatest\u003c/b>입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">복수형 만들기\u003c/b>scientist는 여러 명 중 하나이므로 복수형 \u003cb class=\"key\">scientists\u003c/b>로 씁니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 the greatest scientists\u003c/span>\u003cdiv class=\"p-full\">Newton was one of the greatest scientists in the world.\u003c/div>\u003cdiv class=\"p-ko\">Newton은 세상에서 가장 위대한 과학자 중 한 명이었다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>the greatest scientist처럼 명사를 단수로 두는 실수\u003c/div>","segs":[{"n":59,"text":"one of 뒤에는 the와 최상급, 그리고 복수 명사가 와야 해요.","hl":"st-0"},{"n":60,"text":"great을 최상급으로 바꾸면 greatest가 됩니다. 앞에 the도 붙여 주세요.","hl":"st-1"},{"n":61,"text":"과학자 중 한 명이라는 뜻이므로 scientist는 복수형 scientists로 써야 해요.","hl":"st-2"},{"n":62,"text":"이 문제의 함정도 짚고 갈게요. the greatest scientist처럼 명사를 단수로 두는 실수","hl":"trap"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 9 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003c/div>\u003cdiv data-hl=\"q\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">8-2\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q\">New York is one of \u003cspan class=\"p-blank\">\u003c/span> in the world.\u003c/div>\u003cdiv class=\"p-words\">뉴욕은 세계에서 가장 붐비는 도시 중 하나이다. / 보기: city, crowded\u003c/div>\u003c/div>\u003cdiv class=\"g-ans\" data-rv=\"ans\" data-hl=\"ans\">\u003cb>정답\u003c/b>\u003cspan class=\"a\">the most crowded cities\u003c/span>\u003c/div>\u003cbutton class=\"g-show\" data-act=\"show\">정답 보기\u003c/button>","segs":[{"n":63,"text":"one of 뒤에 가장 붐비는 도시들이라는 표현이 들어가야 해요. 최상급과 명사의 형태를 함께 확인해 보세요.","hl":"q"},{"n":64,"text":"","hl":"q","pause":7},{"n":65,"text":"정답은 the most crowded cities예요. crowded의 최상급은 the most crowded이고, one of 뒤의 city는 복수형 cities로 써야 합니다.","hl":"ans","reveal":"ans"}]},{"html":"\u003cdiv class=\"g-tags\">\u003cspan class=\"lp-tag\">문제 9 / 9\u003c/span>\u003cspan class=\"g-kind\">문장 완성\u003c/span>\u003cspan class=\"g-kind p-sol\">풀이\u003c/span>\u003c/div>\u003cdiv class=\"p-mini\">\u003cdiv class=\"p-ins\">\u003cspan class=\"p-no\">8-2\u003c/span>우리말과 일치하도록 주어진 단어를 사용하여 문장을 완성하세요.\u003c/div>\u003cdiv class=\"p-q sm\">New York is one of \u003cspan class=\"p-blank\">\u003c/span> in the world.\u003c/div>\u003cdiv class=\"p-words\">뉴욕은 세계에서 가장 붐비는 도시 중 하나이다. / 보기: city, crowded\u003c/div>\u003c/div>\u003cdiv class=\"p-steps\">\u003cdiv class=\"p-st\" data-hl=\"st-0\">\u003cb class=\"l\">표현 확인\u003c/b>one of 뒤에는 \u003cb class=\"key\">the + 최상급 + 복수 명사\u003c/b>가 옵니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-1\">\u003cb class=\"l\">최상급 만들기\u003c/b>crowded처럼 긴 형용사의 최상급은 \u003cb class=\"key\">the most crowded\u003c/b>입니다.\u003c/div>\u003cdiv class=\"p-st\" data-hl=\"st-2\">\u003cb class=\"l\">복수형 만들기\u003c/b>city는 여러 도시 중 하나이므로 복수형 \u003cb class=\"key\">cities\u003c/b>로 씁니다.\u003c/div>\u003c/div>\u003cdiv class=\"p-fin\" data-hl=\"fin\">\u003cspan class=\"p-ab\">정답 the most crowded cities\u003c/span>\u003cdiv class=\"p-full\">New York is one of the most crowded cities in the world.\u003c/div>\u003cdiv class=\"p-ko\">뉴욕은 세계에서 가장 붐비는 도시 중 하나이다.\u003c/div>\u003c/div>\u003cdiv class=\"p-trap\" data-hl=\"trap\">\u003cb>함정 주의\u003c/b>the most crowded city처럼 명사를 단수로 두는 실수\u003c/div>","segs":[{"n":66,"text":"one of 뒤에는 the와 최상급, 그리고 복수 명사가 와야 해요.","hl":"st-0"},{"n":67,"text":"crowded는 길이가 긴 형용사라서 most를 붙여 최상급을 만들어요. 그래서 the most crowded가 됩니다.","hl":"st-1"},{"n":68,"text":"도시 중 하나라는 뜻이므로 city는 복수형 cities로 바꿔야 해요.","hl":"st-2"},{"n":69,"text":"이 문제의 함정도 짚고 갈게요. the most crowded city처럼 명사를 단수로 두는 실수","hl":"trap"}]},{"html":"\u003cspan class=\"lp-tag\">오늘의 정리\u003c/span>\u003ch2 class=\"g-h\">비교 표현과 최상급 표현\u003c/h2>\u003cul class=\"g-sum\" data-hl=\"sum\">\u003cli>배수 비교는 \u003cb class=\"key\">배수 + as + 원급 + as + 비교 대상\u003c/b> 순서로 씁니다.\u003c/li>\u003cli>가능한 한 ~하게는 \u003cb class=\"key\">as + 형용사/부사 + as + possible\u003c/b> 또는 \u003cb class=\"key\">as + 형용사/부사 + as + 주어 + can\u003c/b>으로 표현합니다.\u003c/li>\u003cli>\u003cb class=\"key\">the + 비교급, the + 비교급\u003c/b>은 ~할수록 더 ~하다라는 뜻입니다.\u003c/li>\u003cli>\u003cb class=\"key\">비교급 + and + 비교급\u003c/b>은 점점 더 ~해진다는 변화를 나타냅니다.\u003c/li>\u003cli>\u003cb class=\"key\">one of the + 최상급 + 복수 명사\u003c/b>에서 one of 뒤 명사는 반드시 복수형입니다.\u003c/li>\u003c/ul>","segs":[{"n":70,"text":"오늘은 배수 비교, as 표현, the 비교급, 최상급 표현을 모두 확인했어요. 배수는 as 앞에, 가능한 한이라는 뜻은 as와 possible 또는 can으로, the 비교급은 두 번 the로, one of 뒤에는 최상급과 복수 명사로 정리해 두세요. 이 네 가지 틀만 정확히 익히면 시험에서 바로 써먹을 수 있어요.","hl":"sum"}]}]});</script><script src="/chat-widget.js" defer></script>
+</body></html>
