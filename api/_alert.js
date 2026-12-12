@@ -125,15 +125,16 @@ module.exports = function (ctx) {
     if (!page || normId(page.parent && page.parent.database_id) !== normId(STUDENT_DB())) return { ok: false, note: "🔔 학생을 찾지 못했어요" };
     if (["휴원", "퇴원"].includes(P.sel(page, "상태"))) return { ok: false, note: "휴원·퇴원" };
     const sid = normId(page.id), subs = subsOf(page, SSUBP), kind = KINDS[m.kind] ? m.kind : "기타";
+    if (m.noLog && !subs.length) return { ok: false, pushed: 0, subs: 0, note: "🧑‍🎓 학생 알림 안 켬" }; // noLog: 알림함에 남기지 않는 짧은 안내(수업 전 알림)
     const title = clip(m.title, 80), body = clip(m.body, 600);
     let ok = 0; const gone = [];
     await Promise.all(subs.map(async (s) => {
-      const r = await PUSH.send(secret(), { endpoint: s.e, keys: { p256dh: s.p, auth: s.a } }, { title, body: clip(body, 240), url: STUDENT_URL, tag: m.tag || "s-" + kind + "-" + Date.now(), kind, icon: "/icon-192.png" });
+      const r = await PUSH.send(secret(), { endpoint: s.e, keys: { p256dh: s.p, auth: s.a } }, { title, body: clip(body, 240), url: m.url || STUDENT_URL, tag: m.tag || "s-" + kind + "-" + Date.now(), kind, icon: "/icon-192.png" });
       if (r.ok) ok++; else if (r.gone) gone.push(s.e);
     }));
     if (gone.length) await saveSubs(sid, subs.filter((s) => !gone.includes(s.e)), SSUBP);
     const note = ok ? "🧑‍🎓 학생 알림 보냄" : subs.length - gone.length > 0 ? "🧑‍🎓 학생 알림 실패" : "🧑‍🎓 학생 알림 안 켬";
-    const db = await SINBOX_DB(); // 알림함 기록은 한 번에 (보낸 결과까지)
+    const db = m.noLog ? null : await SINBOX_DB(); // 알림함 기록은 한 번에 (보낸 결과까지)
     const row = db ? await notion("pages", "POST", { parent: { database_id: db }, properties: {
       "제목": { title: rt(title) }, "학생": { relation: [{ id: uuid(sid) }] }, "반": { rich_text: rt(P.sel(page, "반")) }, "종류": sel(kind),
       "내용": { rich_text: rt(body) }, "보낸 사람": { rich_text: rt(clip(m.by, 40)) }, "보낸 결과": { rich_text: rt(note) },

@@ -167,7 +167,7 @@
     var st = pushState();
     if (st === "on") return full ? '<div class="pushok">✅ <b>이 휴대폰으로 알림을 받고 있어요</b><span style="flex:1"></span><button class="lnk" id="pTest">테스트 알림</button> · <button class="lnk" id="pOff">알림 끄기</button></div>' : "";
     if (!full && lsx.get("cm-spush-later", 0) > Date.now()) return "";
-    var head = '<div class="pushbox" id="pbox"><b class="t">🔔 과제 알림을 휴대폰으로 받아요</b><b>새 과제</b>가 나오면, <b>마감 3시간 전</b>까지 안 냈으면, 선생님 <b>답글·공지</b>가 오면 휴대폰 알림으로 알려 줘요.<br>';
+    var head = '<div class="pushbox" id="pbox"><b class="t">🔔 과제·수업 알림을 휴대폰으로 받아요</b><b>새 과제</b>가 나오면, <b>마감 3시간 전</b>까지 안 냈으면, 선생님 <b>답글·공지</b>가 오면, <b>플러스·보충 수업</b> 1시간 전과 일정이 바뀌면 휴대폰 알림으로 알려 줘요.<br>';
     var tail = (full ? "" : ' <button class="lnk" id="pLater" style="float:right;margin-top:8px">나중에</button>') + '<div class="err" id="pErr"></div></div>';
     if (st === "kakao") return head + '<span style="color:#8A5A00">지금은 카카오톡 같은 앱 안의 창이라 알림을 켤 수 없어요.</span> 오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b>를 누른 뒤 다시 켜 주세요.' + tail;
     if (st === "ios") return head + '아이폰은 먼저 <b>홈 화면에 추가</b>해야 알림을 받을 수 있어요.<br>① Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b><br>② 홈 화면에 생긴 <b>청명 과제</b> 아이콘으로 열기<br>③ 다시 로그인하고 이 상자의 <b>🔔 알림 받기</b> 누르기' + tail;
@@ -266,6 +266,16 @@
     var dd = dday(e.date), tm = e.time ? e.time + (e.end ? "~" + e.end : "") : "";
     return '<div class="ev1">' + (withDate ? '<span class="d">' + md(e.date) + "(" + WD[new Date(e.date + "T00:00:00Z").getUTCDay()] + ")</span>" : "") + '<span class="t"><b>' + esc(evName(e)) + "</b>" + (tm ? '<span class="r" style="color:#4F35A0;font-weight:700">⏰ ' + esc(tm) + (e.end ? "" : " 시작") + "</span>" : "") + (e.pid && dd !== "" ? '<a class="tl" href="/t?id=' + encodeURIComponent(e.pid) + '">📝 시험 보기' + (dd === "오늘" ? "" : " (" + md(e.date) + (tm ? " " + esc(e.time) : "") + "부터)") + "</a>" : "") + (e.range && e.title.indexOf(e.range) < 0 ? '<span class="r">범위: ' + esc(e.range) + "</span>" : "") + (e.memo ? '<span class="r">' + esc(e.memo) + "</span>" : "") + "</span>" + (dd ? '<span class="dd' + (dd === "오늘" ? " t0" : "") + '">' + dd + "</span>" : "") + "</div>";
   }
+  function plusBox(P) { // 🏫 내 플러스·보충 수업 일정
+    if (!P) return "";
+    var nx = (P.next || []).map(function (x) {
+      return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--border)"><b style="min-width:92px">' + esc(x.label) + '</b><span>' + (x.kind === "보충" ? '<span style="background:#FFF1D6;color:#8A5300;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800">📅 보충(보강)</span>' : "🏫 플러스 수업") + (x.end ? ' <span style="color:var(--muted);font-size:12.5px">~' + esc(x.end) + "</span>" : "") + (x.memo ? ' <span style="color:var(--muted);font-size:12.5px">· ' + esc(x.memo) + "</span>" : "") + (x.today ? ' <b style="color:#C2410C">오늘</b>' : "") + "</span></div>";
+    }).join("");
+    return '<div class="box" style="padding:14px 16px"><h2 style="font-size:16px;margin-bottom:6px">🏫 내 플러스 수업</h2>' +
+      '<div class="sub" style="margin:0 0 6px">매주 <b>' + esc(P.slots || "없음") + "</b>" + (P.from ? " · " + esc(P.from.slice(5).replace("-", "/")) + "부터" : "") + ' · <a href="/플러스/" style="color:inherit">시간 바꾸기</a></div>' +
+      (nx || '<div class="sub">2주 안에 잡힌 수업이 없어요.</div>') +
+      '<div class="sub" style="margin:8px 0 0;font-size:12.5px">' + (P.push ? "🔔 수업 " + P.remindMin + "분 전에 휴대폰으로 알려 드려요." : "🔔 「🔔 알림 받기」를 켜면 수업 " + P.remindMin + "분 전에 휴대폰으로 알려 드려요.") + "</div></div>";
+  }
   function upcomingBox(L) { return L && L.length ? '<div class="evs"><h3>📅 다가오는 일정 <span style="font-weight:500;color:var(--muted);font-size:12.5px">3주 · 더 뒤의 일정은 🗓 달력에서</span></h3>' + L.map(function (e) { return evRow(e, true); }).join("") + "</div>" : ""; }
   function hwRow(h, i, key) {
     if (h.hidden) return '<div class="hw lock"><div class="b"><div class="t">🔒 ' + esc(h.title) + '</div><div class="m">마감 ' + esc(h.dueLabel) + "</div></div>" + '<span class="tag lock">' + esc(md(h.show)) + "에 열려요</span></div>";
@@ -282,7 +292,7 @@
       if (j.relogin) { logout(); stepCls(j.msg); return; }
       if (!j.ok) { app.innerHTML = whoBar() + viewBar() + '<div class="box"><p class="err">' + esc(j.msg || "과제 목록을 불러오지 못했어요.") + "</p></div>"; bindWho(); bindView(); return; }
       LIST = j.list; if (j.pushKey) PUSH.key = j.pushKey; NOTES = j.notes || NOTES;
-      app.innerHTML = whoBar() + pushBox(false) + notesBox(NOTES) + viewBar() + upcomingBox(j.sched) + (LIST.length ? LIST.map(function (h, i) { return hwRow(h, i, "i"); }).join("") : '<div class="box"><p class="sub">지금 낼 과제가 없어요. 선생님이 과제를 내면 여기에 나와요. 앞으로 나올 과제는 🗓 달력에서 볼 수 있어요.</p></div>');
+      app.innerHTML = whoBar() + pushBox(false) + notesBox(NOTES) + viewBar() + plusBox(j.plus) + upcomingBox(j.sched) + (LIST.length ? LIST.map(function (h, i) { return hwRow(h, i, "i"); }).join("") : '<div class="box"><p class="sub">지금 낼 과제가 없어요. 선생님이 과제를 내면 여기에 나와요. 앞으로 나올 과제는 🗓 달력에서 볼 수 있어요.</p></div>');
       bindWho(); bindView(); bindPush(showList); var na = document.getElementById("ntAll"); if (na) na.onclick = showInbox;
       Array.prototype.forEach.call(app.querySelectorAll(".hw[data-i]"), function (el) { el.onclick = function () { openHw(LIST[+el.getAttribute("data-i")]); }; });
     });

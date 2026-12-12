@@ -29,7 +29,9 @@ module.exports = function (ctx) {
   const PLUS_DB = () => id32(process.env.NOTION_PLUS_DB_ID || "c539836a490b41ec98df5ddc0b384b6d");
   const PROP = "플러스 수업";
   const XPROP = "보충 수업"; // ➕ 일시적 보충: 한 줄에 하나 「2026-12-09 17:40 | 사유」 (지난 지 60일이 넘은 줄은 고칠 때 빠져요)
+  const RPROP = "플러스 알림"; // 시스템용: 학생에게 보낸 수업 전 알림 표시 「2026-12-12|17:40,19:00」
   const MIN = 60000;
+  const REMIND = () => Math.max(10, Math.min(180, Number(process.env.PLUS_REMIND_MIN) || 60)) * MIN; // 수업 몇 분 전에 학생에게 알릴지
   const GRACE = () => Math.max(1, Math.min(60, Number(process.env.PLUS_GRACE_MIN) || 10)) * MIN; // 이 안에 오면 '출석'
   const EARLY = 30 * MIN;   // 수업 30분 전부터 출석 가능
   const LATE_MAX = 180 * MIN; // 수업 3시간 뒤까지는 '지각'으로 출석 가능, 미참여 확인도 이 안에서만 (오래된 알림 방지)
@@ -112,7 +114,8 @@ module.exports = function (ctx) {
   // ---------- 학생 ----------
   function readStu(p) {
     return { id: normId(p.id), name: P.title(p, "이름"), cls: P.sel(p, "반") || "기타", slots: parseSlots(P.text(p, PROP)), slotText: P.text(p, PROP), from: fromOf(P.text(p, PROP)), extras: parseExtra(P.text(p, XPROP)),
-      phone: (p.properties["학부모 연락처"] || {}).phone_number || "", mute: P.chk(p, "알림 끄기"), state: P.sel(p, "상태"), hasPin: !!P.text(p, "본인번호") };
+      phone: (p.properties["학부모 연락처"] || {}).phone_number || "", mute: P.chk(p, "알림 끄기"), state: P.sel(p, "상태"), hasPin: !!P.text(p, "본인번호"),
+      ssubs: (ALERT().subsOf(p, "학생 알림 구독") || []).length, remind: P.text(p, RPROP), page: p };
   }
   const active = (s) => !["휴원", "퇴원"].includes(s.state);
   // 학생 DB에 「보충 수업」 칸이 없으면 만들어요 (없는 칸으로 거르면 노션이 오류를 내요)
@@ -248,6 +251,39 @@ module.exports = function (ctx) {
     } finally { busy.delete(key); }
   }
 
+  // ---------- 🧑‍🎓 수업 전 학생 알림 (플러스·보충 수업 약 1시간 전, 학생 알림을 켠 학생만) ----------
+  const periodOf = (hm) => PERIODS.find((p) => p[1] === hm);
+  async function remind(list, now, date) {
+    const todo = [];
+    list.forEach((st) => {
+      if (!st.ssubs) return;
+      const sent = st.remind.indexOf(date + "|") === 0 ? st.remind.slice(11).split(",") : [];
+      slotsOn(st, date).forEach((x) => { const t = slotAt(date, x.hm); if (now >= t - REMIND() && now <= t - 3 * MIN && !sent.includes(x.hm)) todo.push({ st, x, sent }); });
+    });
+    if (!todo.length) return 0;
+    const closed = await closedOn(date);
+    if (!(await ALERT().ensureSubProp(RPROP))) return 0;
+    let n = 0;
+    for (const d of todo) {
+      const st = d.st, x = d.x;
+      if (closed.all || closed.cls.has(st.cls)) continue;
+      const mark = date + "|" + d.sent.concat(x.hm).join(",");
+      const up = await notion("pages/" + id32(st.id), "PATCH", { properties: { [RPROP]: { rich_text: rt(mark) } } }, 2);
+      if (!up) continue; // 보낸 표시를 못 남기면 보내지 않아요 (같은 알림이 여러 번 가지 않게)
+      st.remind = mark;
+      const pr = periodOf(x.hm), mins = Math.max(1, Math.round((slotAt(date, x.hm) - now) / MIN));
+      const r = await ALERT().deliverStudent(st.page || st.id, { kind: "플러스 수업", by: "자동 알림", noLog: true, tag: "s-plus-" + date + "-" + x.hm,
+        title: "🏫 오늘 " + x.hm + " " + kname(x.kind) + (x.kind === "보충" ? " (보강)" : ""),
+        body: st.name + " 학생, " + mins + "분 뒤 " + x.hm + (pr ? "~" + pr[2] + " (" + pr[0] + ")" : "") + " " + kname(x.kind) + "이 있어요." + (x.memo ? "\n■ " + x.memo : "") + "\n자습실 화면의 QR이나 숫자로 출석해요." }).catch(() => null);
+      if (r && r.ok) n++;
+    }
+    return n;
+  }
+  // 선생님이 일정을 바꾸면 학생에게도 알려요 (학생 알림함에 남아요)
+  async function tellStudent(st, me, title, body, tag) {
+    try { const r = await ALERT().deliverStudent(st.page || st.id, { kind: "플러스 수업", by: (me && me.name ? me.name + " 선생님" : "선생님"), tag, title, body }); return r && r.note ? r.note : ""; } catch (e) { return ""; }
+  }
+
   // ---------- 미참여 확인 ----------
   let lastTick = 0, ticking = false;
   async function tick(force) {
@@ -257,14 +293,15 @@ module.exports = function (ctx) {
       const now = Date.now(), date = dayOf(now), dow = dowOf(now);
       const list = await scheduled(true);
       if (!list) return { ok: false, msg: "학생 명단을 읽지 못했어요.", debug: getLastErr() };
+      let reminded = 0; try { reminded = await remind(list, now, date); } catch (e) { reminded = -1; }
       const due = [];
       list.forEach((st) => slotsOn(st, date).forEach((x) => { const t = slotAt(date, x.hm); if (now >= t + GRACE() && now <= t + LATE_MAX) due.push({ st, hm: x.hm, kind: x.kind }); }));
-      if (!due.length) return { ok: true, due: 0 };
+      if (!due.length) return { ok: true, due: 0, reminded };
       const recs = await onDay(date);
       if (!recs) return { ok: false, msg: "출결 기록을 읽지 못했어요. 노션 🏫 플러스 수업 출결에 'cmacademy 학습인증' 연결이 있는지 확인해 주세요.", debug: getLastErr() };
       const have = new Set(recs.map((r) => r.key));
       const todo = due.filter((d) => !have.has(keyOf(d.st.id, date, d.hm)));
-      if (!todo.length) return { ok: true, due: due.length, absent: 0 };
+      if (!todo.length) return { ok: true, due: due.length, absent: 0, reminded };
       const closed = await closedOn(date);
       let absent = 0, exempt = 0;
       for (const d of todo) {
@@ -281,7 +318,7 @@ module.exports = function (ctx) {
         await notion("pages/" + id32(pg.id), "PATCH", { properties: { "알림 결과": { rich_text: rt(note) } } }, 2);
         absent++;
       }
-      return { ok: true, due: due.length, absent, exempt };
+      return { ok: true, due: due.length, absent, exempt, reminded };
     } catch (e) { return { ok: false, msg: clip(e && e.message, 200) }; }
     finally { ticking = false; }
   }
@@ -382,7 +419,9 @@ module.exports = function (ctx) {
       const st = await student(b.sid); if (!st) return { status: 404, msg: "학생을 찾지 못했어요." };
       const up = await notion("pages/" + id32(st.id), "PATCH", { properties: { [PROP]: { rich_text: rt(fmtSlots(sl)) } } });
       cache.t = 0;
-      return up ? { status: 200, slots: fmtSlots(sl) } : { status: 502, msg: "저장하지 못했어요.", debug: getLastErr() };
+      if (!up) return { status: 502, msg: "저장하지 못했어요.", debug: getLastErr() };
+      const note = sl.length && fmtSlots(sl) !== fmtSlots(st.slots) && b.notify !== false ? await tellStudent(st, me, "🏫 플러스 수업 시간이 바뀌었어요", st.name + " 학생, 이제 매주 " + fmtSlots(sl) + "에 플러스 수업이 있어요.", "s-plus-set-" + st.id) : "";
+      return { status: 200, slots: fmtSlots(sl), note };
     }
     if (act === "t_plus_set_many") { // 여러 학생 일정을 한 번에 (같은 시간 학생 묶어 넣기)
       const items = Array.isArray(b.items) ? b.items.slice(0, 80) : [];
@@ -396,6 +435,7 @@ module.exports = function (ctx) {
           const st = await student(it.sid);
           if (!st) { results[n] = { ok: false, msg: "학생 없음" }; continue; }
           const up = await notion("pages/" + id32(st.id), "PATCH", { properties: { [PROP]: { rich_text: rt(fmtSlots(sl)) } } });
+          if (up && sl.length && fmtSlots(sl) !== fmtSlots(st.slots) && b.notify !== false) await tellStudent(st, me, "🏫 플러스 수업 시간이 바뀌었어요", st.name + " 학생, 이제 매주 " + fmtSlots(sl) + "에 플러스 수업이 있어요.", "s-plus-set-" + st.id);
           results[n] = up ? { ok: true, slots: fmtSlots(sl) } : { ok: false, msg: "저장 실패" };
         }
       };
@@ -442,10 +482,15 @@ module.exports = function (ctx) {
           const up = await notion("pages/" + id32(st.id), "PATCH", { properties: { [XPROP]: { rich_text: rt(clip(fmtExtra(keep), 1900)) } } });
           if (!up) { results[n] = { ok: false, name: st.name, msg: "저장 실패" }; continue; }
           let note = "";
+          if (add ? b.notify !== false : date >= dayOf()) { // 🧑‍🎓 학생 본인에게도 (학생 알림을 켠 학생은 휴대폰 알림, 모두 학생 알림함에 남아요)
+            const sn = add ? await tellStudent(st, me, "📅 보충 수업(보강)이 잡혔어요", st.name + " 학생 보충 수업이 잡혔어요.\n■ " + label(date, hm) + (memo ? "\n■ " + memo : "") + "\n자습실 화면의 QR이나 숫자로 출석해요.", "s-plus-extra-" + date + hm)
+              : await tellStudent(st, me, "📅 보충 수업 취소", st.name + " 학생 " + label(date, hm) + " 보충 수업이 취소됐어요.", "s-plus-extra-del-" + date + hm);
+            if (sn) note = sn; // 학부모 알림 결과가 있으면 뒤에 붙여요
+          }
           if (add && b.notify !== false) { // 📱 학부모 앱으로 보충 안내 (무료 앱 알림)
-            try { const d = await ALERT().deliver(st.id, { kind: "플러스 수업", by: me.name + " 선생님", tag: "plus-extra-" + st.id + "-" + date + hm, title: "📅 보충 수업 안내", body: st.name + " 학생 보충 수업이 잡혔어요.\n■ " + label(date, hm) + (memo ? "\n■ " + memo : "") + "\n학원 자습실에서 출석해요." }); note = d.note; } catch (e) { note = "알림 실패"; }
+            try { const d = await ALERT().deliver(st.id, { kind: "플러스 수업", by: me.name + " 선생님", tag: "plus-extra-" + st.id + "-" + date + hm, title: "📅 보충 수업 안내", body: st.name + " 학생 보충 수업이 잡혔어요.\n■ " + label(date, hm) + (memo ? "\n■ " + memo : "") + "\n학원 자습실에서 출석해요." }); note = d.note + (note ? " · " + note : ""); } catch (e) { note = "알림 실패"; }
           } else if (!add && b.notify) {
-            try { const d = await ALERT().deliver(st.id, { kind: "플러스 수업", by: me.name + " 선생님", tag: "plus-extra-del-" + st.id + "-" + date + hm, title: "📅 보충 수업 취소", body: st.name + " 학생 " + label(date, hm) + " 보충 수업이 취소됐어요." }); note = d.note; } catch (e) { note = "알림 실패"; }
+            try { const d = await ALERT().deliver(st.id, { kind: "플러스 수업", by: me.name + " 선생님", tag: "plus-extra-del-" + st.id + "-" + date + hm, title: "📅 보충 수업 취소", body: st.name + " 학생 " + label(date, hm) + " 보충 수업이 취소됐어요." }); note = d.note + (note ? " · " + note : ""); } catch (e) { note = "알림 실패"; }
           }
           results[n] = { ok: true, name: st.name, note };
         }
@@ -476,5 +521,13 @@ module.exports = function (ctx) {
       extras: st.extras.filter((x) => x.date >= today).slice(0, 10).map((x) => ({ date: x.date, hm: x.hm, memo: x.memo, label: label(x.date, x.hm) })), recent, today: todayList };
   }
 
-  return { forParent, parseSlots, fmtSlots, codeFor, proofOk, tick, today, check, screen, teacher, board, studentPick, PERIODS, TPL };
+  // ---------- 🧑‍🎓 학생 과제 화면: 내 플러스·보충 수업 일정 ----------
+  async function forStudent(sid) {
+    const st = await student(sid); if (!st || (!st.slots.length && !st.extras.length)) return null;
+    const now = Date.now(), today = dayOf(now), up = [];
+    for (let i = 0; i < 14 && up.length < 4; i++) { const d = dayOf(now + i * 864e5); slotsOn(st, d).forEach((x) => { if (slotAt(d, x.hm) + 80 * MIN > now && up.length < 4) up.push({ date: d, hm: x.hm, kind: x.kind, memo: x.memo || "", label: label(d, x.hm), today: d === today, end: (periodOf(x.hm) || [])[2] || "" }); }); }
+    return { slots: fmtSlots(st.slots), from: st.from && st.from > today ? st.from : "", next: up, extras: st.extras.filter((x) => x.date >= today).slice(0, 6).map((x) => ({ label: label(x.date, x.hm), memo: x.memo })), push: st.ssubs > 0, remindMin: Math.round(REMIND() / MIN) };
+  }
+
+  return { forStudent, forParent, parseSlots, fmtSlots, codeFor, proofOk, tick, today, check, screen, teacher, board, studentPick, PERIODS, TPL };
 };
