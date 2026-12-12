@@ -92,7 +92,7 @@ module.exports = function (ctx) {
       subs.filter((x) => x.setId === h.ls.s && (!me || x.sid === me)).forEach((x) => { if (!g.has(x.sid)) g.set(x.sid, []); g.get(x.sid).push(x); });
       g.forEach((L, k) => {
         L.sort((a, b) => b.at - a.at); const x = L.find((y) => y.at <= due) || L[0];
-        out.set(h.id + "|" + k, { id: x.id, at: kst(new Date(x.at).toISOString()), late: x.at > due, avg: x.avg, dd: x.dictDone, dt: x.dictTotal, rd: x.reqDone, rt: x.reqTotal, rc: x.recCount, n: L.length });
+        out.set(h.id + "|" + k, { id: x.id, at: kst(new Date(x.at).toISOString()), late: x.at > due, avg: x.avg, dd: x.dictDone, dt: x.dictTotal, rd: x.reqDone, rt: x.reqTotal, rc: x.recCount, n: L.length, ts: x.test || null });
       });
     }
     return out;
@@ -387,7 +387,7 @@ module.exports = function (ctx) {
   // 학생이 /listening/ 에서 세트를 내면 불려요. sum: { id(접수번호), setId, setTitle, submittedAt, avgScore, reqTotal, reqDone, recCount }
   // 그 세트로 낸 우리 반(또는 나에게 낸) 과제 중 아직 안 낸 과제를 모두 '제출'(마감 뒤면 '지각 제출')로 기록해요.
   // 이미 낸 과제는 처음 기록을 그대로 둬요 (받아쓰기 숙제와 같은 규칙 — 다시 낸 건 연습).
-  const lsLabel = (sum) => "정확도 " + (Number(sum.avgScore) || 0) + "%" + (sum.reqTotal ? " · 녹음 " + (sum.reqDone || 0) + "/" + sum.reqTotal : sum.recCount ? " · 녹음 " + sum.recCount + "개" : "");
+  const lsLabel = (sum) => (sum.test && sum.test.t ? "시험 " + sum.test.c + "/" + sum.test.t + " · " : "") + "정확도 " + (Number(sum.avgScore) || 0) + "%" + (sum.reqTotal ? " · 녹음 " + (sum.reqDone || 0) + "/" + sum.reqTotal : sum.recCount ? " · 녹음 " + sum.recCount + "개" : "");
   async function lsDone(who, sum) {
     if (!who || !who.sid || !who.cls || !sum || !sum.setId) return { linked: 0 };
     const rows = await queryAll(HW_DB(), { filter: { and: [{ property: "반", rich_text: { equals: who.cls } }, { property: "사용", checkbox: { equals: true } }] } }, 2);

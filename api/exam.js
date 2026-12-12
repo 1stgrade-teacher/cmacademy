@@ -199,6 +199,40 @@ async function examList(cls) {
   return [...g.values()].slice(0, 60).map((e) => { const need = [...e.st.values()].filter((x) => x === "need").length;
     return { title: e.title, date: e.date, kind: e.kind, n: e.n, max: most(e.maxes), range: most(e.ranges) || "", mode: most(e.modes) || "종이", mixed: new Set(e.maxes).size > 1, need: need || undefined, judged: e.st.size || undefined }; });
 }
+// ---------- 🧩 같은 날 단어시험 모으기 (단어장이 달라도 한 반의 결과를 한 표로) ----------
+//   원래 기록은 그대로 두고, 각 기록의 「묶음」 칸에 「반|이름」을 적어 모음 기록으로 남겨요.
+let bdOk = null;
+async function bundleProp(make) {
+  if (bdOk) return true;
+  const db = await notion("databases/" + EXAM_DB(), "GET"); if (!db) return false;
+  if (db.properties && db.properties["묶음"]) return (bdOk = true);
+  if (!make) return false;
+  const up = await notion("databases/" + EXAM_DB(), "PATCH", { properties: { "묶음": { rich_text: {} } } });
+  return (bdOk = !!up);
+}
+async function gather(cls, date, label) {
+  const [ros, pages] = await Promise.all([roster(cls), queryAll({ and: [{ property: "시험일", date: { equals: date } }, { property: "종류", select: { equals: "단어시험" } }] }, [{ timestamp: "created_time", direction: "ascending" }], 4)]);
+  if (!ros || !pages) return null;
+  const nid = (x) => String(x || "").replace(/-/g, ""), byId = new Map(ros.map((x) => [nid(x.id), x])), per = new Map();
+  pages.forEach((p) => {
+    const sid = (R.rel(p, "학생")[0] || "").replace(/-/g, ""), bd = R.text(p, "묶음");
+    if (!byId.has(sid)) return;
+    if (label && bd !== cls + "|" + label) return;
+    if (!per.has(sid)) per.set(sid, []);
+    per.get(sid).push({ id: p.id.replace(/-/g, ""), title: R.title(p, "시험명"), range: R.text(p, "시험 범위"), mode: R.sel(p, "응시 방식") || "종이", score: R.num(p, "점수"), max: R.num(p, "만점"),
+      pass: R.text(p, "통과 기준"), st: recStatus(p), retests: parseRetests(R.text(p, "재시험 기록"), R.num(p, "재시험 점수")), at: p.created_time || "", bundle: bd ? bd.split("|").slice(1).join("|") : "" });
+  });
+  return ros.map((x) => ({ sid: nid(x.id), name: x.name, status: x.status || "", recs: per.get(nid(x.id)) || [] })).filter((x) => x.recs.length || !["휴원", "퇴원"].includes(x.status));
+}
+async function bundleList(cls) {
+  if (!(await bundleProp(false))) return [];
+  const pages = await queryAll({ property: "묶음", rich_text: { starts_with: cls + "|" } }, [{ property: "시험일", direction: "descending" }], 3);
+  const g = new Map();
+  (pages || []).forEach((p) => { const label = R.text(p, "묶음").split("|").slice(1).join("|"), date = R.date(p, "시험일"), k = date + "|" + label;
+    if (!g.has(k)) g.set(k, { bundle: label, title: label, date, kind: "단어시험", n: 0, sids: new Set() }); const e = g.get(k); e.n++; e.sids.add(R.rel(p, "학생")[0] || p.id); });
+  return [...g.values()].map((e) => ({ bundle: e.bundle, title: e.title, date: e.date, kind: e.kind, n: e.sids.size, recs: e.n }));
+}
+
 // ✅ 기록 하나의 통과 상태: 「통과 기준」 칸 + 처음 점수 + 재시험 회차들
 function recStatus(p) {
   const ps = PASS.parse(R.text(p, "통과 기준"));
@@ -274,9 +308,29 @@ module.exports = async function handler(req, res) {
   }
   if (act === "list") {
     const cls = clip(b.cls, 40); if (!cls) return send(400, { error: "input" });
-    const list = await examList(cls);
+    const [list, bds] = await Promise.all([examList(cls), bundleList(cls).catch(() => [])]);
     if (!list) return send(502, { error: "notion", msg: "저장한 기록을 불러오지 못했어요.", debug: lastErr });
-    return send(200, { ok: true, exams: list });
+    return send(200, { ok: true, exams: list, bundles: bds });
+  }
+  // 🧩 같은 날 단어시험 모으기 · 모음 기록 남기기 · 풀기
+  if (act === "gather") {
+    const cls = clip(b.cls, 40), date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || "") ? b.date : null;
+    if (!cls || !date) return send(400, { error: "input", msg: "반과 날짜를 골라 주세요." });
+    const rows = await gather(cls, date, b.label ? clip(b.label, 60) : "");
+    return rows ? send(200, { ok: true, rows }) : send(502, { error: "notion", msg: "기록을 불러오지 못했어요.", debug: lastErr });
+  }
+  if (act === "bundle" || act === "unbundle") {
+    const cls = clip(b.cls, 40), label = clip(String(b.label || "").replace(/\|/g, "/"), 60).trim(), date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || "") ? b.date : null;
+    if (!cls || !label || !date) return send(400, { error: "input", msg: "모음 이름을 적어 주세요." });
+    if (!(await bundleProp(act === "bundle"))) return send(502, { error: "notion", msg: "노션에 「묶음」 칸을 만들지 못했어요.", debug: lastErr });
+    const cur = await gather(cls, date, ""); if (!cur) return send(502, { error: "notion", msg: "기록을 불러오지 못했어요.", debug: lastErr });
+    const all = [].concat(...cur.map((x) => x.recs));
+    // 남기기: 고른 기록(없으면 그날 단어시험 전부)에 이름 붙이기 · 이 이름이던 다른 기록은 빼기 / 풀기: 이 이름 지우기
+    const want = act === "bundle" ? new Set(Array.isArray(b.ids) && b.ids.length ? b.ids.map((x) => String(x).replace(/-/g, "")) : all.map((r) => r.id)) : new Set();
+    const tag = cls + "|" + label, todo = all.filter((r) => (want.has(r.id) ? r.bundle !== label : r.bundle === label));
+    let done = 0;
+    for (let i = 0; i < todo.length; i += 3) { const rs = await Promise.all(todo.slice(i, i + 3).map((r) => notion("pages/" + r.id, "PATCH", { properties: { "묶음": { rich_text: want.has(r.id) ? rt(tag) : [] } } }))); done += rs.filter(Boolean).length; }
+    return send(200, { ok: done === todo.length, n: want.size, changed: done, failed: todo.length - done });
   }
   if (act === "load") {
     const cls = clip(b.cls, 40), title = clip(b.title, 150), date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || "") ? b.date : null;

@@ -626,11 +626,13 @@ const selfOf = (pp) => (pp && pp.cfg && pp.cfg.self && pp.mode === "choice" ? { 
 const AUTO_TITLE = "📝 스스로 단어시험";
 const isAuto = (pp) => !!(pp && pp.cfg && pp.cfg.auto && pp.mode === "choice");
 let autoSeen = 0;
+// 🧑‍🏫 선생님별 스스로 단어시험: 공통 것을 📄 복제해 「받는 반」을 내 반으로 → 그 반 학생에게는 공통 대신 이것이 보여요
+const isCommonAuto = (pp) => isAuto(pp) && (targetOf(pp) ? targetOf(pp).type === "all" : pp.cls === COMMON_CLS);
 async function ensureAutoPaper(rowsAll) { // 자동 시험지가 없으면 만들어요 → 새로 만든 노션 페이지(이미 있으면 null)
   if (Date.now() - autoSeen < 10 * 60e3) return null;
   const rows = rowsAll || await queryAll(PAPER_DB(), { sorts: [{ timestamp: "created_time", direction: "descending" }] }, 5);
   if (!rows) return null;
-  if (rows.some((p) => isAuto(readPaper(p)))) { autoSeen = Date.now(); return null; }
+  if (rows.some((p) => isCommonAuto(readPaper(p)))) { autoSeen = Date.now(); return null; }
   const cfg = { auto: true, self: { perDay: 0 }, target: { type: "all", newbies: true }, units: [], books: [], seed: hash("auto|" + Date.now(), 12), exclude: [], vtypes: ["meaning", "spell", "mwrite"], pass: { by: "pct", v: 90 }, kbd: true };
   const pg = await notion("pages", "POST", { parent: { database_id: PAPER_DB() }, properties: {
     "시험명": { title: rt(AUTO_TITLE) }, "반": sel(COMMON_CLS), "종류": sel("단어시험"), "시기": sel("상시"), "상태": sel("응시중"), "출제 방식": sel(MODES.choice), "난이도": sel(LEVELS[1]),
@@ -1397,6 +1399,12 @@ module.exports = async function handler(req, res) {
     const url = await audioUrl(d.pid, "그림 " + n); if (!url) return send(404, { error: "nf" });
     res.statusCode = 302; res.setHeader("Location", url); res.setHeader("Cache-Control", "private, max-age=600"); return res.end();
   }
+  if (req.method === "GET" && /[?&]lsf=/.test(req.url || "")) { // 🎧 듣기 앱(/listening/) 파일(MP3·문제 그림): TEST 시험지에서 쓸 때 저장소의 새 임시 주소로 보내 줘요
+    if (!siteOk(req)) return send(401, { error: "site" });
+    const url = require("./_listening.js").fileUrl(new URL(req.url, "http://x").searchParams.get("lsf"));
+    if (!url) return send(404, { error: "nf" });
+    res.statusCode = 302; res.setHeader("Location", url); res.setHeader("Cache-Control", "private, max-age=600"); return res.end();
+  }
   if (req.method === "GET" && /[?&]au=/.test(req.url || "")) { // 🎧 듣기 음원: 들을 때마다 노션의 새 주소로 보내 줘요 (노션 주소는 1시간이면 바뀌어요)
     if (!siteOk(req)) return send(401, { error: "site" });
     const sp = new URL(req.url, "http://x").searchParams, uid = clip(sp.get("au"), 20), n = num(sp.get("n"), 1, 300, 0);
@@ -1640,8 +1648,9 @@ module.exports = async function handler(req, res) {
       if (!omr && mode === "fixed" && !units.length) return send(400, { error: "input", msg: "출제할 과를 골라 주세요." });
       let old = null;
       if (f.id) { old = await getPaper(f.id); if (!old) return send(404, { error: "nf", msg: "시험지를 찾지 못했어요." }); }
-      const keepAuto = !!(old && isAuto(old) && mode === "choice"); // 🤖 스스로 단어시험(자동)은 교재를 안 골라도 돼요(= 모든 단어장)
+      const keepAuto = !!((old ? isAuto(old) : f.auto === true) && mode === "choice"); // 새로 만들 때는 공통 스스로 단어시험을 복제한 경우 // 🤖 스스로 단어시험(자동)은 교재를 안 골라도 돼요(= 모든 단어장)
       if (mode === "choice" && !books.length && !units.length && !keepAuto) return send(400, { error: "input", msg: "학생이 고를 수 있는 교재를 골라 주세요." });
+      if (keepAuto && !old && (f.target ? f.target.type === "all" : cls === COMMON_CLS)) return send(400, { error: "input", msg: "🤖 모든 학생용 스스로 단어시험은 이미 있어요. 「받는 학생」에서 내 반(또는 학년)을 골라 주세요." });
       if (old && !me.master && old.teacher && old.teacher !== me.name) return send(403, { error: "owner", msg: old.teacher + "이(가) 만든 시험지는 고칠 수 없어요. 목록에서 📄 복제해서 써 주세요." });
       const cfg = { auto: keepAuto || undefined, units, books, seed: (old && old.cfg.seed) || clip(f.seed, 40).replace(/[^\w-]/g, "") || hash(Date.now() + title, 12), exclude: (Array.isArray(f.exclude) ? f.exclude : (old && old.cfg.exclude) || []).slice(0, 500), vtypes: (Array.isArray(f.vtypes) ? f.vtypes : (old && old.cfg.vtypes) || []).filter((t) => V.VT_IDS.includes(t)), place: clip(f.place != null ? f.place : (old && old.cfg.place) || "", 1500), sections: f.sections !== undefined ? cleanSections(f.sections) : (old && old.cfg.sections) || [], speaker: f.listen !== undefined ? f.listen === "speaker" : f.speaker !== undefined ? !!f.speaker : !!(old && old.cfg.speaker), listen: f.listen !== undefined ? listenMode({ listen: f.listen }) : (old && old.cfg.listen) || undefined, audioDir: f.audioDir !== undefined ? cleanAudioDir(f.audioDir) : (old && old.cfg.audioDir) || "", grades: (Array.isArray(f.grades) ? f.grades : (old && old.cfg.grades) || []).filter((g) => GRADES.includes(g)),
         pass: f.pass !== undefined ? passCfg(f.pass) || undefined : (old && passCfg(old.cfg.pass)) || undefined,
@@ -2464,9 +2473,12 @@ module.exports = async function handler(req, res) {
     // 반 이름으로 노션에 묻지 않아요: 시험지 DB에 아직 그 반 선택지가 없으면(그 반 전용 시험을 한 번도 안 만든 반) 노션이 오류를 내서 공통 시험까지 안 보였어요
     const rows = await queryAll(PAPER_DB(), { filter: { or: [{ property: "상태", select: { equals: "응시중" } }, { property: "상태", select: { equals: "마감" } }] }, sorts: [{ timestamp: "created_time", direction: "descending" }] }, 4);
     if (!rows) return send(502, { error: "notion", msg: "시험 목록을 불러오지 못했어요." });
-    if (!rows.some((p) => isAuto(readPaper(p)))) { const ap = await ensureAutoPaper(null).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 선생님이 만들지 않아도 늘 있는 스스로 단어시험
+    if (!rows.some((p) => isCommonAuto(readPaper(p)))) { const ap = await ensureAutoPaper(null).catch(() => null); if (ap) rows.unshift(ap); } // 🤖 선생님이 만들지 않아도 늘 있는 스스로 단어시험
     const grade = T_GRADES.includes(b.grade) ? b.grade : ""; let oneAuto = false;
-    return send(200, { ok: true, papers: rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && !(pp.cfg && pp.cfg.linkOnly) && !(pp.cfg && pp.cfg.sched && pp.start && pp.start > SC().addDays(today(), 7)) && (!isAuto(pp) || (!oneAuto && (oneAuto = true)))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
+    // 🤖 스스로 단어시험: 우리 반(학년) 선생님이 만든 것이 있으면 그것만, 없으면 공통 하나
+    const all = rows.map(readPaper).filter((pp) => canTake(pp, cls, grade) && !(pp.cfg && pp.cfg.linkOnly) && !(pp.cfg && pp.cfg.sched && pp.start && pp.start > SC().addDays(today(), 7)));
+    const mine = all.some((pp) => isAuto(pp) && !isCommonAuto(pp) && pp.status === "응시중");
+    return send(200, { ok: true, papers: all.filter((pp) => !isAuto(pp) || (mine ? !isCommonAuto(pp) && pp.status === "응시중" : isCommonAuto(pp) && !oneAuto && (oneAuto = true))).map((pp) => Object.assign(pub(pp), { closed: openNow(pp) })) });
   }
 
   if (act === "s_join") { // 🆕 신입생: 이름·학교·학년·번호로 스스로 등록 → '신입 반배정' 반 학생이 돼요

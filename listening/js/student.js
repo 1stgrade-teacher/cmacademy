@@ -14,7 +14,7 @@ RecAudio.addEventListener('ended', () => {
 
 /* ---------- 상태 도우미 ---------- */
 const studentId = (st = state.student) => st.sid || `${st.klass}|${st.name}`; // 서버 연결 후에는 학생 고유 번호(sid)
-const emptyProgress = () => ({ answers: {}, results: {}, recordings: {}, submitted: null, ui: { step: 1, itemIdx: 0 } });
+const emptyProgress = () => ({ answers: {}, results: {}, recordings: {}, submitted: null, test: { answers: {}, result: null, pos: 0 }, ui: { step: 1, itemIdx: 0 } });
 const loadProgressFor = (setId) => {
   if (state.preview) return emptyProgress();
   const p = LS.get(KEY.progress(studentId(), setId)); return p ? Object.assign(emptyProgress(), p) : emptyProgress();
@@ -65,16 +65,19 @@ const feedbackFor = (setId) => { const l = (state.mySubs || []).filter((s) => s.
 const serverSubFor = (setId) => (state.mySubs || []).filter((s) => s.setId === setId).sort((a, b) => b.submittedAt - a.submittedAt)[0] || null;
 /* ↺ 이어서 다시 하기: 이 제출 뒤로 다시 하는 중이면 서버 기록으로 '제출 완료'를 다시 덮지 않아요 */
 function redoing(prog, srv) { return !!(prog && prog.redoAfter && srv && Number(srv.submittedAt) <= prog.redoAfter); }
-function submittedFromServer(s) { return { at: s.submittedAt, no: s.id, avg: s.avgScore, recCount: s.recCount != null ? s.recCount : (s.recordings || []).length, reqDone: s.reqDone, reqTotal: s.reqTotal }; }
+function submittedFromServer(s) { return { at: s.submittedAt, no: s.id, avg: s.avgScore, recCount: s.recCount != null ? s.recCount : (s.recordings || []).length, reqDone: s.reqDone, reqTotal: s.reqTotal, test: s.test ? { c: s.test.c, t: s.test.t, sc: s.test.sc } : null }; }
 
 function calcStats(set, P) {
   const items = set.items, req = items.filter((i) => i.shadowing);
   const checked = items.filter((i) => P.results[i.id]);
   const recReq = req.filter((i) => P.recordings[i.id]).length;
   const avg = checked.length ? Math.round(checked.reduce((a, i) => a + P.results[i.id].score, 0) / checked.length) : 0;
-  const total = items.length + req.length + 1;
-  const done = checked.length + recReq + (P.submitted ? 1 : 0);
-  return { items, req, checked: checked.length, recReq, reqTotal: req.length, recAll: items.filter((i) => P.recordings[i.id]).length, avg, pct: Math.round((done / total) * 100), s1: checked.length === items.length, s2: recReq === req.length };
+  const tq = testItemsOf(set), hasT = tq.length > 0, T0 = P.test || {}, ta = T0.answers || {};
+  const tDone = !hasT || !!T0.result, tAns = tq.filter((i) => Number.isInteger(ta[i.id]) && ta[i.id] >= 0).length;
+  const total = items.length + req.length + 1 + (hasT ? 1 : 0);
+  const done = checked.length + recReq + (P.submitted ? 1 : 0) + (hasT && T0.result ? 1 : 0);
+  return { items, req, checked: checked.length, recReq, reqTotal: req.length, recAll: items.filter((i) => P.recordings[i.id]).length, avg, pct: Math.round((done / total) * 100), s1: checked.length === items.length, s2: recReq === req.length,
+    hasT, tDone, tN: tq.length, tAns, open1: tDone || !!P.submitted };
 }
 const stats = () => calcStats(state.set, state.progress);
 function guardRec() { if (state.recordingId) { toast('녹음 중이에요. 먼저 <b>녹음 정지</b>를 눌러 주세요.'); return true; } return false; }
@@ -166,20 +169,20 @@ function setsHTML() {
     const srv = serverSubFor(s.id);
     if (srv && !(prog && prog.submitted) && !redoing(prog, srv)) prog = Object.assign(prog || emptyProgress(), { submitted: submittedFromServer(srv) }); // 다른 기기에서 낸 과제도 '제출 완료'로
     const c = prog ? calcStats(s, prog) : null;
-    const started = prog && (c.checked || c.recAll || prog.submitted);
+    const started = prog && (c.checked || c.recAll || c.tAns || prog.submitted);
     const fb = feedbackFor(s.id);
     let status;
     if (prog && prog.submitted) status = `<span class="badge badge-done">${ICON.check} 제출 완료 · 평균 ${prog.submitted.avg}%</span>`;
     else if (started) status = `<span class="badge badge-prog">진행 중 ${c.pct}%</span><div class="progress sm"><i style="width:${c.pct}%"></i></div>`;
     else status = '<span class="badge badge-gray">아직 시작 안 함</span>';
-    const reqN = s.items.filter((i) => i.shadowing).length;
+    const reqN = s.items.filter((i) => i.shadowing).length, tN = testItemsOf(s).length;
     return `<article class="card set-card ${prog && prog.submitted ? 'is-submitted' : ''}">
       <button class="set-main" data-act="openSet" data-id="${esc(s.id)}">
         <div class="set-icon">${prog && prog.submitted ? ICON.check : ICON.headphones}</div>
         <div class="set-info">
           <div class="set-title">${esc(s.title)}</div>
           ${s.description ? `<div class="set-desc">${esc(s.description)}</div>` : ''}
-          <div class="set-meta"><span class="badge badge-type">${s.items.length}문항</span>${reqN ? `<span class="badge badge-req">쉐도잉 필수 ${reqN}문장</span>` : ''}</div>
+          <div class="set-meta"><span class="badge badge-type">${s.items.length}문항</span>${tN ? `<span class="badge badge-test">📝 실전 문제 ${tN}</span>` : ''}${reqN ? `<span class="badge badge-req">쉐도잉 필수 ${reqN}문장</span>` : ''}</div>
           <div class="set-status">${status}</div>
           ${fb ? `<div class="fb-box">${ICON.chat}<div><small>선생님 한마디</small>${esc(fb.feedback)}</div></div>` : ''}
         </div>
@@ -217,18 +220,19 @@ function studyHTML() {
     <div class="hdr-progress"><div class="progress"><i id="hdrBar" style="width:${c.pct}%"></i></div><span class="hdr-pct">진행률 <b id="hdrPct">${c.pct}%</b></span></div>
   </div></header>
   <main class="wrap study">
-    ${!state.preview && HWC.is(state.setId) && !(state.progress && state.progress.submitted) ? `<div class="hw-banner"><div><b>📸 과제로 하는 중이에요.</b> 받아쓰기 → 쉐도잉 녹음 → <b>제출</b>까지 하면 과제에 저절로 기록돼요.</div>${hwBackBtn('btn btn-outline btn-sm')}</div>` : ''}
-    <nav class="steps" id="steps">${stepsHTML()}</nav>
+    ${!state.preview && HWC.is(state.setId) && !(state.progress && state.progress.submitted) ? `<div class="hw-banner"><div><b>📸 과제로 하는 중이에요.</b> ${testItemsOf(state.set).length ? '문제 풀기 → ' : ''}받아쓰기 → 쉐도잉 녹음 → <b>제출</b>까지 하면 과제에 저절로 기록돼요.</div>${hwBackBtn('btn btn-outline btn-sm')}</div>` : ''}
+    <nav class="steps ${testItemsOf(state.set).length ? 'four' : ''}" id="steps">${stepsHTML()}</nav>
     <section id="stepBody">${stepBodyHTML()}</section>
   </main>`;
 }
 function stepsHTML() {
-  const c = stats(), sub = !!state.progress.submitted;
+  const c = stats(), sub = !!state.progress.submitted, o = c.hasT ? 1 : 0;
   const tab = (n, label, sm, done, locked) => `<button class="step-tab ${state.step === n ? 'active' : ''} ${done ? 'done' : ''} ${locked ? 'locked' : ''}" data-act="goStep" data-v="${n}">
-    <span class="num">${done ? ICON.check : locked ? ICON.lock : n}</span><span>${label}<small>${sm}</small></span></button>`;
-  return tab(1, '받아쓰기', 'Dictation', c.s1, false) + tab(2, '쉐도잉', 'Shadowing', c.s1 && c.s2, !c.s1) + tab(3, '제출', '확인증', sub, !(c.s1 && c.s2));
+    <span class="num">${done ? ICON.check : locked ? ICON.lock : n + o}</span><span>${label}<small>${sm}</small></span></button>`;
+  return (c.hasT ? tab(0, '문제 풀기', 'Test', !!(state.progress.test && state.progress.test.result), false) : '') +
+    tab(1, '받아쓰기', 'Dictation', c.s1, !c.open1) + tab(2, '쉐도잉', 'Shadowing', c.s1 && c.s2, !c.s1 || !c.open1) + tab(3, '제출', '확인증', sub, !(c.s1 && c.s2));
 }
-function stepBodyHTML() { return state.step === 1 ? step1HTML() : state.step === 2 ? step2HTML() : step3HTML(); }
+function stepBodyHTML() { return state.step === 0 ? step0HTML() : state.step === 1 ? step1HTML() : state.step === 2 ? step2HTML() : step3HTML(); }
 function renderStepBody() { $('#stepBody').innerHTML = stepBodyHTML(); afterStepRender(); updateAudioUI(); }
 function refreshChrome() {
   const c = stats();
@@ -254,7 +258,127 @@ function playerHTML(it) {
     <div class="rate-row"><span class="rate-label">속도</span><div class="seg">${rateBtns()}</div></div>
   </div>`;
 }
-const rateBtns = () => CONFIG.RATES.map((r) => `<button data-act="rate" data-v="${r}" class="${r === Player.rate ? 'on' : ''}">${r.toFixed(1)}x</button>`).join('');
+const rateBtns = () => CONFIG.RATES.map((r) => `<button data-act="rate" data-v="${r}" class="${r === Player.rate ? 'on' : ''}" aria-label="${r.toFixed(1)}배속">${r.toFixed(1)}x</button>`).join('');
+
+/* ---------- Step 0: 📝 실전 문제 (시험지 + OMR 답안지 → 채점 → 받아쓰기) ---------- */
+const testCfgOf = (set) => { const t = (set && set.test) || {}; const g = Number(t.gap); return { mode: t.mode === 'free' ? 'free' : 'exam', gap: Number.isFinite(g) ? Math.max(0, Math.min(30, g)) : 4 }; };
+const TestRun = { on: false, i: 0, gapT: null, inGap: false, paused: false, saveRate: null, wd: null };
+function tP() { const P = state.progress; if (!P.test) P.test = { answers: {}, result: null, pos: 0 }; if (!P.test.answers) P.test.answers = {}; return P.test; }
+const tRow = (id) => { const r = tP().result; return r && r.rows ? r.rows.find((x) => x.itemId === id) : null; };
+const tNo = (it) => state.set.items.indexOf(it) + 1;
+const tLocalGrade = () => state.preview || Store.mode !== 'remote' || state.set.sample || /^sample-/.test(state.set.id);
+function step0HTML() {
+  const set = state.set, L = testItemsOf(set), T0 = tP(), cfg = testCfgOf(set), res = T0.result, c = stats();
+  const head = res ? testResultHTML(res) : `<div class="card test-intro"><div class="ti-row"><div class="ti-icon">📝</div><div>
+      <h2 class="h2" style="margin:0">실전 문제 풀기</h2>
+      <p class="muted" style="margin:6px 0 0">${L.length}문항 · ${cfg.mode === 'exam' ? '시험처럼 음성을 <b>처음부터 끝까지 이어서</b> 들으며 답을 골라요. 다시 듣기는 답안을 낸 뒤에 할 수 있어요.' : '문항마다 <b>▶ 듣기</b>를 눌러 들으며 답을 골라요.'}<br>문제지에서 보기를 누르거나 아래 <b>OMR 답안지</b>에 체크하세요. 답안을 내면 바로 채점되고 <b>받아쓰기</b>가 열려요.</p>
+    </div></div></div>`;
+  return `${head}
+  <div class="paper ${res ? 'graded' : ''}">
+    <div class="paper-head"><b>${esc(set.title)}</b><span>${L.length}문항${res ? '' : ` · <span id="tLeft">${L.length - c.tAns}</span>문항 남음`}</span></div>
+    <div class="paper-body">${L.map(tqHTML).join('')}</div>
+  </div>
+  ${omrHTML(L)}
+  ${res ? `<div class="bottom-nav"><button class="btn btn-primary btn-lg" data-act="goStep" data-v="1">${ICON.edit} 받아쓰기 시작 ${ICON.chevR}</button></div>`
+    : `<button class="btn btn-success btn-lg btn-block" data-act="tSubmitTest">${ICON.send} 답안 제출하고 채점하기</button><p class="hint center">제출하면 답을 바꿀 수 없어요. 처음 낸 답안이 기록돼요.</p>
+       <div class="test-dock" id="tDock">${testDockInner()}</div>`}`;
+}
+function testResultHTML(r) {
+  const wrong = (r.rows || []).filter((x) => x.keyed && !x.ok);
+  const byId = new Map(state.set.items.map((it) => [it.id, it]));
+  return `<div class="card test-result">
+    <div class="tr-score"><div class="tr-big">${r.c}<small> / ${r.t}</small></div><div class="tr-lbl">맞힌 문항${r.max && r.max !== r.t ? ` · ${r.pts}/${r.max}점` : ''}</div></div>
+    <div class="tr-info"><div class="tr-sc">${r.sc}<small>점</small></div>
+      ${wrong.length ? `<div class="tr-wrong">틀린 문항 ${wrong.map((x) => `<button class="chip-mini no" data-act="tJump" data-id="${esc(x.itemId)}">${x.no}</button>`).join('')}</div>` : '<div class="tr-wrong ok">모두 맞혔어요! 🎉</div>'}
+      ${r.n > r.t ? `<div class="muted small">채점 제외 ${r.n - r.t}문항 (선생님이 정답을 아직 안 넣었어요)</div>` : ''}
+      <p class="muted small" style="margin:6px 0 0">이제 각 문제를 다시 들어 볼 수 있어요. 받아쓰기로 정확히 들어 봐요!</p></div>
+  </div>`;
+}
+function tqHTML(it) {
+  const q = it.q, no = tNo(it), T0 = tP(), a = T0.answers[it.id], row = tRow(it.id), locked = !!T0.result;
+  const n = q.n || 5, opts = q.opts || [], hasText = opts.some(Boolean), cfg = testCfgOf(state.set), canPlay = locked || cfg.mode === 'free';
+  const mark = row ? (row.keyed ? `<span class="tq-mark ${row.ok ? 'ok' : 'no'}">${row.ok ? '○' : '✕'}</span>` : '<span class="tq-mark na">채점 제외</span>') : '';
+  const cls = (k) => (a === k ? ' sel' : '') + (row && row.keyed ? (k === row.ans ? ' right' : a === k ? ' wrong' : '') : '');
+  const body = hasText
+    ? `<div class="tq-opts list">${Array.from({ length: n }, (_, k) => `<button class="tq-opt${cls(k)}" data-act="tAns" data-id="${esc(it.id)}" data-v="${k}" ${locked ? 'disabled' : ''}><span class="bub">${CIRCLED[k]}</span><span class="ot">${esc(opts[k] || '')}</span>${row && row.keyed && k === row.ans ? '<span class="ans-tag">정답</span>' : ''}</button>`).join('')}</div>`
+    : `<div class="tq-opts row">${Array.from({ length: n }, (_, k) => `<button class="tq-bub${cls(k)}" data-act="tAns" data-id="${esc(it.id)}" data-v="${k}" ${locked ? 'disabled' : ''} aria-label="${k + 1}번">${CIRCLED[k]}</button>`).join('')}${row && row.keyed ? `<span class="ans-tag">정답 ${CIRCLED[row.ans]}</span>` : ''}</div>`;
+  return `<article class="tq${Number.isInteger(a) && a >= 0 ? ' answered' : ''}" id="tq-${esc(it.id)}">
+    <div class="tq-head"><span class="tq-no">${no}.</span><div class="tq-text">${q.text ? esc(q.text).replace(/\n/g, '<br>') : '<span class="muted">음성을 듣고 알맞은 답을 고르세요.</span>'}${q.pt != null && +q.pt !== 1 ? ` <span class="tq-pt">[${q.pt}점]</span>` : ''}</div>${mark}</div>
+    ${it._img ? `<button class="tq-img" data-act="tZoom" data-id="${esc(it.id)}" aria-label="그림 크게 보기"><img src="${esc(it._img)}" alt="${no}번 문제 그림" loading="lazy"></button>` : ''}
+    ${body}
+    ${canPlay ? `<div class="tq-foot"><button class="btn btn-sm btn-soft" data-act="tqPlay" data-id="${esc(it.id)}">${ICON.play} ${no}번 듣기</button></div>` : ''}
+    ${row && row.exp ? `<div class="tq-exp"><b>해설</b> ${esc(row.exp)}</div>` : ''}
+  </article>`;
+}
+function omrHTML(L) {
+  const T0 = tP(), res = T0.result, miss = res ? [] : L.filter((it) => !(T0.answers[it.id] >= 0)).map(tNo);
+  return `<div class="card omr">
+    <div class="omr-head"><span class="omr-title">OMR 답안지</span><span class="omr-sub">${esc(state.student.name)} · ${esc(state.student.klass)}</span></div>
+    <div class="omr-grid"><div class="omr-cols">${L.map(omrRowHTML).join('')}</div></div>
+    ${res ? '' : `<p class="omr-miss" id="omrMiss">${miss.length ? `아직 안 고른 문항: <b>${miss.join(', ')}</b>` : '모든 문항에 답을 골랐어요 ✔'}</p>`}
+  </div>`;
+}
+function omrRowHTML(it) {
+  const no = tNo(it), T0 = tP(), a = T0.answers[it.id], row = tRow(it.id), n = it.q.n || 5, locked = !!T0.result;
+  return `<div class="omr-row${row && row.keyed ? (row.ok ? ' ok' : ' no') : ''}" id="omr-${esc(it.id)}">
+    <button class="omr-no" data-act="tJump" data-id="${esc(it.id)}" aria-label="${no}번 문제로">${no}</button>
+    ${Array.from({ length: 5 }, (_, k) => (k < n ? `<button class="omr-b${a === k ? ' on' : ''}${row && row.keyed && row.ans === k ? ' ans' : ''}" data-act="tAns" data-id="${esc(it.id)}" data-v="${k}" ${locked ? 'disabled' : ''} aria-label="${no}번 ${k + 1}">${k + 1}</button>` : '<span class="omr-b off"></span>')).join('')}
+  </div>`;
+}
+function testDockInner() {
+  const L = testItemsOf(state.set), T0 = tP(), cfg = testCfgOf(state.set), i = TestRun.on ? TestRun.i : Math.min(T0.pos || 0, Math.max(0, L.length - 1));
+  const no = L[i] ? tNo(L[i]) : '';
+  let label, btn = ICON.play, act = 'trStart', big = '';
+  if (TestRun.on && !TestRun.paused) { label = TestRun.inGap ? `${no}번 끝 · 다음 문제 준비 중…` : `🔊 <b>${no}번</b> 문제를 듣고 있어요`; btn = ICON.pause; act = 'trPause'; }
+  else if (TestRun.on) { label = `⏸ <b>${no}번</b>에서 멈췄어요`; act = 'trResume'; }
+  else if (T0.heard) { label = cfg.mode === 'exam' ? '음성이 모두 끝났어요. 답을 확인하고 <b>제출</b>하세요.' : '음성이 끝났어요. 다시 들으려면 ▶를 누르세요.'; if (cfg.mode === 'exam') act = ''; else btn = ICON.redo; }
+  else if (T0.pos > 0) label = `<b>${no}번</b>부터 이어서 들을 수 있어요`;
+  else { label = cfg.mode === 'exam' ? '준비되면 ▶ <b>시험 시작</b>' : '▶ 처음부터 이어서 들을 수 있어요'; big = cfg.mode === 'exam' ? '<span class="td-start">시험 시작</span>' : ''; }
+  const done = TestRun.on ? i : T0.heard ? L.length : (T0.pos || 0), pct = L.length ? Math.round((done / L.length) * 100) : 0;
+  return `<button class="td-main" ${act ? `data-act="${act}"` : 'disabled'} aria-label="${act === 'trPause' ? '일시정지' : '재생'}">${btn}</button>
+    <div class="td-info"><div class="td-label">${label}</div><div class="td-bar"><i style="width:${pct}%"></i></div></div>${big}`;
+}
+function testUI() {
+  if (state.step !== 0) return;
+  const d = $('#tDock'); if (d) d.innerHTML = testDockInner();
+  const L = testItemsOf(state.set), cur = TestRun.on ? L[TestRun.i] : null;
+  $$('.tq').forEach((el) => el.classList.toggle('now', !!cur && el.id === 'tq-' + cur.id));
+  $$('[data-act="tqPlay"]').forEach((b) => { const on = Player.playing && Player.key === 'tq:' + b.dataset.id; if (b.dataset.on !== String(on)) { b.dataset.on = String(on); const it = getItem(b.dataset.id); b.innerHTML = on ? `${ICON.stop} 정지` : `${ICON.play} ${it ? tNo(it) : ''}번 듣기`; b.classList.toggle('on', on); } });
+  // 소리가 중간에 멈췄으면(오류·이어폰 버튼) 「멈춤」으로 바꿔서 이어 듣기를 누를 수 있게
+  if (TestRun.on && !TestRun.inGap && !TestRun.paused && !Player.playing) {
+    clearTimeout(TestRun.wd); TestRun.wd = setTimeout(() => { if (TestRun.on && !TestRun.inGap && !TestRun.paused && !Player.playing) { TestRun.paused = true; testUI(); } }, 250);
+  }
+}
+function trForce1x() { if (TestRun.saveRate == null) TestRun.saveRate = Player.rate; Player.rate = 1; }
+function trRestoreRate() { if (TestRun.saveRate != null) { Player.rate = TestRun.saveRate; TestRun.saveRate = null; } }
+function trSame(a, b) { const x = a.audio || {}, y = b.audio || {}; return x.src === 'master' && y.src === 'master' && a._url && a._url === b._url && Number.isFinite(x.end) && Number.isFinite(y.start) && y.start - x.end < 2.5 && y.start >= x.end - 0.5; }
+function trPlay(i) {
+  const L = testItemsOf(state.set); if (i >= L.length) return trFinish();
+  clearTimeout(TestRun.gapT); Object.assign(TestRun, { on: true, i, inGap: false, paused: false });
+  const T0 = tP(); T0.pos = i; saveProgress();
+  const it = L[i]; trForce1x();
+  Player.load('test:' + it.id, srcOf(it));
+  Player.playFromStart({ once: true, onEnd: () => trAfter(i) });
+  testUI();
+}
+function trAfter(i) {
+  if (!TestRun.on || TestRun.i !== i) return;
+  const L = testItemsOf(state.set), nx = L[i + 1];
+  if (!nx) return trFinish();
+  TestRun.paused = false; TestRun.inGap = true; testUI();
+  const g = trSame(L[i], nx) ? 0.2 : testCfgOf(state.set).gap;
+  TestRun.gapT = setTimeout(() => { if (TestRun.on && TestRun.i === i && !TestRun.paused) trPlay(i + 1); }, g * 1000);
+}
+function trStop() { clearTimeout(TestRun.gapT); clearTimeout(TestRun.wd); Object.assign(TestRun, { on: false, paused: false, inGap: false }); trRestoreRate(); }
+function trFinish() { trStop(); const T0 = tP(); T0.heard = true; T0.pos = 0; saveProgress(); testUI(); toast('음성이 모두 끝났어요. 답을 확인하고 <b>답안 제출</b>을 눌러 주세요.', 3200); }
+function tRefreshQ(it) {
+  const el = $('#tq-' + it.id); if (el) el.outerHTML = tqHTML(it);
+  const r = $('#omr-' + it.id); if (r) r.outerHTML = omrRowHTML(it);
+  const L = testItemsOf(state.set), T0 = tP(), miss = L.filter((x) => !(T0.answers[x.id] >= 0)).map(tNo);
+  const m = $('#omrMiss'); if (m) m.innerHTML = miss.length ? `아직 안 고른 문항: <b>${miss.join(', ')}</b>` : '모든 문항에 답을 골랐어요 ✔';
+  const left = $('#tLeft'); if (left) left.textContent = String(miss.length);
+  testUI();
+}
 
 function step1HTML() {
   const P = state.progress, items = state.set.items, idx = state.itemIdx, it = items[idx];
@@ -436,6 +560,7 @@ function step3HTML() {
   return `<div class="card">
     <h2 class="h2">최종 제출</h2><p class="muted" style="margin:0">아래 내용을 확인하고 선생님께 제출하세요.</p>
     <ul class="checklist">
+      ${c.hasT ? `<li class="${c.tDone ? 'ok' : ''}"><span class="ck">${c.tDone ? ICON.check : ''}</span><span>실전 문제 답안 제출</span><b>${P.test && P.test.result ? `${P.test.result.c}/${P.test.result.t} 맞음 · ${P.test.result.sc}점` : '-'}</b></li>` : ''}
       <li class="${c.s1 ? 'ok' : ''}"><span class="ck">${c.s1 ? ICON.check : ''}</span><span>받아쓰기 정답 확인</span><b>${c.checked}/${c.items.length} 문항</b></li>
       <li class="${c.s2 ? 'ok' : ''}"><span class="ck">${c.s2 ? ICON.check : ''}</span><span>필수 쉐도잉 녹음</span><b>${c.recReq}/${c.reqTotal} 문장</b></li>
     </ul>
@@ -458,6 +583,7 @@ function receiptHTML() {
         <div class="receipt-row"><span>반 / 학년</span><b>${esc(st.klass)}</b></div>
         <div class="receipt-row"><span>학습 세트</span><b>${esc(state.set.title)}</b></div>
         <div class="receipt-row"><span>제출 일시</span><b>${fmtDate(s.at)}</b></div>
+        ${s.test ? `<div class="receipt-row big"><span>📝 실전 문제</span><b>${s.test.c}/${s.test.t} <span class="muted small">(${s.test.sc}점)</span></b></div>` : ''}
         <div class="receipt-row big"><span>받아쓰기 평균 점수</span><b>${s.avg}점</b></div>
         <div class="receipt-row"><span>녹음 완료 문항 수</span><b>${s.recCount}개 <span class="muted small">(필수 ${s.reqDone}/${s.reqTotal})</span></b></div>
         <div class="receipt-no">접수번호 ${esc(s.no)}</div>
@@ -493,6 +619,7 @@ function buildSubmission() {
     avgScore: c.avg, reqTotal: c.reqTotal, reqDone: c.recReq,
     items: set.items.map((it, n) => ({ itemId: it.id, no: n + 1, type: itemType(it), script: it.script, answer: Grader.plain(it.script), result: P.results[it.id] || null })),
     recordings: set.items.map((it, n) => ({ it, n })).filter((x) => P.recordings[x.it.id]).map(({ it, n }) => ({ itemId: it.id, no: n + 1, required: !!it.shadowing, key: recKey(it.id), text: shadowTextOf(it), ...P.recordings[it.id] })),
+    test: P.test && P.test.result ? Object.assign({ answers: Object.assign({}, P.test.answers), a: Object.assign({}, P.test.answers) }, P.test.result) : null,
   };
 }
 
@@ -508,13 +635,14 @@ function updateAudioUI() {
     const tl = $('#pTime'); if (tl) tl.textContent = mine ? Player.timeLabel() : '';
   }
   $$('.seg [data-act="rate"]').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === Player.rate));
+  if (state.step === 0) testUI();
   $$('[data-act="native"]').forEach((b) => {
     const it = getItem(b.dataset.id); const on = !!it && !state.alt && Player.playing && Player.key === shKey(it);
     if (b.dataset.on !== String(on)) { b.dataset.on = String(on); b.innerHTML = on ? `${ICON.stop} 정지` : `${ICON.headphones} 원어민 음성 듣기`; b.classList.toggle('on', on); }
   });
 }
 function stopAllAudio() {
-  Player.stop(); clearTimeout(altTimer);
+  trStop(); Player.stop(); clearTimeout(altTimer);
   try { RecAudio.pause(); } catch (e) { /* ignore */ }
   const ids = [state.mineId, state.alt && state.alt.id].filter(Boolean);
   state.mineId = null; state.alt = null;
@@ -549,12 +677,22 @@ async function openSet(idOrSet) {
   const srv = !state.preview && serverSubFor(set.id);
   if (srv && !state.progress.submitted && !redoing(state.progress, srv)) { state.progress.submitted = submittedFromServer(srv); saveProgress(); }
   const c = stats(), P = state.progress;
-  let step = P.submitted ? 3 : (P.ui.step || 1);
-  if (step >= 2 && !c.s1) step = 1;
+  let step = P.submitted ? 3 : (Number.isInteger(P.ui.step) ? P.ui.step : 1);
+  if (c.hasT && !c.open1) step = 0; // 📝 실전 문제를 먼저
+  if (!c.hasT && step === 0) step = 1;
+  if (step >= 2 && !c.s1) step = c.open1 ? 1 : 0;
   if (step === 3 && !c.s2 && !P.submitted) step = 2;
   state.step = step;
   state.itemIdx = Math.min(Math.max(0, P.ui.itemIdx || 0), set.items.length - 1);
   state.view = 'study'; saveSession(); render();
+  // 📝 다른 기기에서 낸 답안·바뀐 정답으로 다시 매긴 점수 가져오기
+  if (c.hasT && !state.preview && Store.mode === 'remote' && !set.sample && !/^sample-/.test(set.id) && Store.testPeek) {
+    Store.testPeek(set.id).then((r) => {
+      if (!r || state.setId !== set.id) return;
+      const T0 = tP(); T0.result = r; T0.answers = Object.assign({}, r.answers || T0.answers); saveProgress();
+      refreshChrome(); if (state.step === 0) renderStepBody();
+    }).catch(() => {});
+  }
   // 📸 과제로 들어왔는데 이 세트를 이미 냈다면 (과제가 나오기 전에 미리 했어도) 그 제출로 과제 기록을 남겨요
   const hw = HWC.get();
   if (srv && hw && hw.set === set.id && !hw.linked && Store.hwLink) {
@@ -658,11 +796,66 @@ Object.assign(ACTIONS, {
   goStep(el) {
     const n = +el.dataset.v; if (n === state.step) return; if (guardRec()) return;
     const c = stats();
+    if (n === 0 && !c.hasT) return;
+    if (n >= 1 && !c.open1) return toast('먼저 <b>실전 문제</b>를 풀고 답안을 제출해 주세요.');
     if (n >= 2 && !c.s1) return toast(`받아쓰기 <b>${c.items.length - c.checked}문항</b>을 먼저 채점해 주세요.`);
     if (n === 3 && !c.s2) return toast(`필수 쉐도잉 녹음 <b>${c.reqTotal - c.recReq}개</b>를 먼저 완료해 주세요.`);
     flushSave(); stopAllAudio();
     state.step = n; state.progress.ui.step = n; saveProgress();
     refreshChrome(); renderStepBody(); window.scrollTo(0, 0);
+  },
+  /* 📝 실전 문제 */
+  tAns(el) {
+    const T0 = tP(); if (T0.result) return;
+    const it = getItem(el.dataset.id), v = +el.dataset.v; if (!it || !it.q) return;
+    if (T0.answers[it.id] === v) delete T0.answers[it.id]; else T0.answers[it.id] = v; // 같은 번호를 다시 누르면 지워져요
+    saveProgress(); tRefreshQ(it); refreshChrome();
+  },
+  trStart() {
+    const T0 = tP(), cfg = testCfgOf(state.set); if (T0.result) return;
+    if (T0.heard && cfg.mode === 'exam') return toast('시험처럼 한 번만 들을 수 있어요. 답안을 낸 뒤에 문제마다 다시 들을 수 있어요.');
+    stopAllAudio(); if (T0.heard) { T0.heard = false; T0.pos = 0; }
+    trPlay(T0.pos || 0);
+  },
+  trPause() { if (!TestRun.on || TestRun.paused) return; clearTimeout(TestRun.gapT); if (!TestRun.inGap) Player.pause(); TestRun.paused = true; testUI(); },
+  trResume() {
+    if (!TestRun.on) return ACTIONS.trStart();
+    TestRun.paused = false;
+    if (TestRun.inGap) { trPlay(TestRun.i + 1); return; }
+    const i = TestRun.i, it = testItemsOf(state.set)[i]; trForce1x();
+    if (Player.key !== 'test:' + it.id) { trPlay(i); return; }
+    Player.play({ once: true, onEnd: () => trAfter(i) }); testUI();
+  },
+  tqPlay(el, id) {
+    const it = getItem(id); if (!it) return; const k = 'tq:' + it.id, T0 = tP();
+    if (!T0.result && testCfgOf(state.set).mode === 'exam') return toast('답안을 낸 뒤에 문제마다 다시 들을 수 있어요.');
+    if (Player.playing && Player.key === k) { Player.stop(); return; }
+    stopAllAudio(); if (!T0.result) trForce1x();
+    Player.load(k, srcOf(it)); Player.playFromStart({ once: true });
+  },
+  tJump(el, id) { const e = $('#tq-' + id); if (!e) return; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); },
+  tZoom(el, id) { const it = getItem(id); if (!it || !it._img) return; showModal({ title: `${tNo(it)}번 문제 그림`, html: `<img src="${esc(it._img)}" alt="" style="width:100%;height:auto;border-radius:12px;display:block">` }); },
+  async tSubmitTest() {
+    const T0 = tP(); if (T0.result) return;
+    const L = testItemsOf(state.set), miss = L.filter((it) => !(T0.answers[it.id] >= 0)).map(tNo);
+    const ok = await confirmModal('답안을 제출할까요?', `${miss.length ? `<b style="color:var(--coral-600)">아직 안 고른 문항: ${miss.join(', ')}</b><br>` : ''}제출하면 바로 채점되고, 답을 바꿀 수 없어요.`, '제출하고 채점하기', 'success');
+    if (!ok) return;
+    stopAllAudio();
+    let res;
+    if (tLocalGrade()) res = gradeTestLocal(state.set, T0.answers);
+    else {
+      const done = busy('채점하는 중이에요…');
+      try { res = await Store.testSubmit(state.set.id, T0.answers); }
+      catch (e) {
+        done();
+        if (isRelogin(e)) { forceRelogin('로그인 시간이 끝났어요. 다시 로그인한 뒤 제출해 주세요. (고른 답은 그대로 남아 있어요)'); return; }
+        toast(esc(e.message || '채점하지 못했어요.') + '<br>잠시 뒤 다시 제출해 주세요.', 4000); return;
+      }
+      done();
+    }
+    T0.result = res; if (res.answers) T0.answers = Object.assign({}, res.answers); saveProgress();
+    refreshChrome(); renderStepBody(); window.scrollTo(0, 0);
+    toast(`채점 완료! <b>${res.c}/${res.t}</b> 맞았어요. 이제 받아쓰기를 해 봐요.`, 3400);
   },
   goItem(el) { goItem(+el.dataset.v); },
   prevItem() { goItem(state.itemIdx - 1); },
@@ -790,6 +983,7 @@ Object.assign(ACTIONS, {
         at: r.submittedAt || payload.submittedAt, no: r.no || payload.no, avg: r.avgScore != null ? r.avgScore : payload.avgScore,
         recCount: r.recCount != null ? r.recCount : payload.recordings.length, reqDone: r.reqDone != null ? r.reqDone : payload.reqDone, reqTotal: r.reqTotal != null ? r.reqTotal : payload.reqTotal,
         hw: r.hw || null,
+        test: r.test || (payload.test ? { c: payload.test.c, t: payload.test.t, sc: payload.test.sc } : null),
       };
       if (r.hw && r.hw.linked && HWC.is(state.setId)) HWC.set(Object.assign({}, HWC.get(), { linked: true }));
       state.progress.ui.step = 3; saveProgress();

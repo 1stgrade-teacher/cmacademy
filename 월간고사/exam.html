@@ -101,6 +101,8 @@
   @media (max-width:560px){.prog{flex-basis:70px}.box{padding:16px}.q{padding:15px}}
   .au{display:flex;align-items:center;gap:8px;background:var(--accent-soft,#F3FAFA);border-radius:10px;padding:8px 10px;margin:4px 0 10px}.au audio{flex:1;min-width:0;height:40px}
 </style>
+<script src="/word-pub.js"></script>
+<style>.pubg{border:1.5px solid #CFE0EA;border-radius:14px;margin-top:10px;overflow:hidden;background:#F7FBFD}.pubg>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}.pubg>summary::-webkit-details-marker{display:none}.pubg>summary:after{content:"▾";margin-left:auto;color:#6B7883}.pubg[open]>summary:after{content:"▴"}.pubg>.in{padding:0 10px 10px;background:#fff}.pubg .pn{font-size:12.5px;font-weight:700;color:#1F5FA8;background:#EEF4FF;border-radius:99px;padding:2px 8px}</style>
 </head>
 <body>
 <div class="shell">
@@ -240,15 +242,23 @@
   function chooseHtml(books, self) {
     CH_SELF = !!self; var unitW = self ? "개" : "과";
     return '<div class="box"><h2>📚 ' + (self ? "오늘 시험 볼 단어장과 Day를 골라요" : "내가 공부한 교재와 과를 골라요") + '</h2><p class="sub">고른 ' + (self ? "Day" : "과") + "에서만 문제가 나와요. 공부한 만큼 정직하게 골라요.</p>" +
-      books.map(function (b, bi) {
-        return '<details class="bk"' + (bi === 0 ? " open" : "") + '><summary>' + esc(b.name) + (b.grade ? ' <span class="n" style="background:#EEF4FF;color:#1F5FA8">' + esc(b.grade) + "</span>" : "") + ' <span class="n" data-cnt="' + bi + '">0' + unitW + ' 선택</span></summary>' +
+      pubWrap(books, function (b, bi) {
+        return '<details class="bk"' + (bi === 0 && books.length <= 6 ? " open" : "") + '><summary>' + esc(b.name) + (b.grade ? ' <span class="n" style="background:#EEF4FF;color:#1F5FA8">' + esc(b.grade) + "</span>" : "") + ' <span class="n" data-cnt="' + bi + '">0' + unitW + ' 선택</span></summary>' +
           b.chapters.map(function (c, ci) {
             if (c.units.length === 1 && /^단어$/.test(c.units[0].name)) // 📒 단어장: Day 하나 = 한 칸 (「단어」 칸을 따로 안 보여요)
               return '<div class="ch"><label class="chn"><input type="checkbox" data-u="' + esc(c.units[0].id) + '" data-b="' + bi + '" data-c="' + bi + "-" + ci + '">' + esc(c.name) + "</label></div>";
             return '<div class="ch"><label class="chn"><input type="checkbox" data-all="' + bi + "-" + ci + '">' + esc(c.name) + "</label>" +
               c.units.map(function (u) { return '<label class="un"><input type="checkbox" data-u="' + esc(u.id) + '" data-b="' + bi + '" data-c="' + bi + "-" + ci + '">' + esc(u.name) + "</label>"; }).join("") + "</div>";
           }).join("") + "</details>";
-      }).join("") + "</div>";
+      }) + "</div>";
+  }
+  // 📚 단어장이 많으면 출판사(해커스 · 이투스 · 쎄듀 · 교과서 …)로 먼저 나눠요 → 눌러서 단어장 → Day
+  function pubWrap(books, one) {
+    var G = window.WordPub && books.length > 6 ? WordPub.group(books) : null;
+    if (!G || G.length < 2) return books.map(one).join("");
+    return '<p class="sub" style="margin:8px 0 0">📚 출판사를 눌러 단어장을 찾아요.</p>' + G.map(function (g) {
+      return '<details class="pubg"><summary>' + g.icon + " " + esc(g.pub) + ' <span class="pn">' + g.items.length + "권</span></summary><div class=\"in\">" + g.items.map(function (x) { return one(x.b, x.i); }).join("") + "</div></details>";
+    }).join("");
   }
   function bindChoose(start) {
     function refresh() {
@@ -265,6 +275,7 @@
       a.onchange = function () { Array.prototype.forEach.call(app.querySelectorAll('input[data-c="' + a.getAttribute("data-all") + '"]'), function (x) { x.checked = a.checked; }); refresh(); };
     });
     Array.prototype.forEach.call(app.querySelectorAll("input[data-u]"), function (x) { x.onchange = refresh; });
+    Array.prototype.forEach.call(app.querySelectorAll("input[data-u]:checked"), function (x) { for (var d = x.parentNode; d && d !== app; d = d.parentNode) if (d.tagName === "DETAILS") d.open = true; }); // 지난번에 고른 Day가 보이게
     refresh();
   }
   function showTaken(j) {
@@ -297,6 +308,8 @@
     var total = Q.length, OMR = !!(run.paper && run.paper.omr), SECS = (run.paper && run.paper.sections) || [], LM = (run.paper && run.paper.listen) || (run.paper && run.paper.speaker ? "speaker" : "device"), SPK = LM === "speaker" || (LM === "both" && run.lmode === "speaker");
     function save() { ls.set("cm-monthly-run:" + PID, run); }
     app.innerHTML = '<div class="bar"><span class="ttl">' + esc(run.paper.title) + '</span><span class="prog"><i id="pg"></i></span><span class="timer" id="tm">' + (run.deadline ? "" : "0/" + total) + "</span></div>" +
+      // 📝 스스로 단어시험: 범위를 잘못 골랐으면 제출 전에 그만두고 다시 고를 수 있어요 (제출 전이라 기록이 안 남아요)
+      (run.paper && run.paper.self ? '<div class="spk" style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="flex:1;min-width:200px">📝 고른 범위: <b>' + esc(run.range || "") + '</b></span><button class="btn ghost" id="rechoose" type="button" style="padding:8px 14px">↩ 범위 다시 고르기</button></div>' : "") +
       Q.map(function (q, i) {
         var pre = OMR && i === 0 ? '<div class="spk" style="margin-top:12px">📝 <b>종이 시험지</b>를 보고 풀어요. 여기에서는 번호마다 <b>답만</b> 누르세요. 서술형은 칸에 답을 쓰세요. 답은 제출 전까지 바꿀 수 있어요.</div>' : "";
         if (SECS.length && (i === 0 || Q[i - 1].area !== q.area)) {
@@ -389,6 +402,12 @@
       tick(); timerId = setInterval(tick, 1000);
     }
     var sending = false;
+    var rc = document.getElementById("rechoose");
+    if (rc) rc.onclick = function () {
+      if (!confirm("이 시험을 그만두고 범위를 다시 고를까요?\n\n지금까지 푼 답은 지워지고, 제출 전이라 기록은 남지 않아요.")) return;
+      if (timerId) clearInterval(timerId); timerId = null; document.onvisibilitychange = null; // 시간이 다 돼도 그만둔 시험은 제출되지 않게
+      ls.del("cm-monthly-run:" + PID); if (run.units && run.units.length) ls.del("cm-self-last:" + PID); openPaper(); window.scrollTo(0, 0);
+    };
     document.getElementById("submit").onclick = function () {
       var n = status(), miss = total - n;
       if (!confirm(miss ? "아직 " + miss + "문항을 안 풀었어요. 그래도 제출할까요?" : "제출할까요? 제출하면 다시 풀 수 없어요.")) return;

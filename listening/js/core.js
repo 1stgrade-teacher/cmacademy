@@ -12,7 +12,7 @@ const CONFIG = {
   APP_SUB: '듣기 · 받아쓰기 · 쉐도잉',
   CLASSES: ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'], // 반/학년 버튼 (3단계에서 학생 명단의 반으로 바뀝니다)
   TEACHER_PASSWORD: '1234',   // PC에서 파일을 직접 열어 테스트할 때만 쓰는 비밀번호 (사이트에서는 cmacademy 선생님 코드로 로그인)
-  RATES: [0.8, 1.0, 1.2],
+  RATES: [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2], // 받아쓰기·쉐도잉 속도 (실전 문제 풀 때는 1.0으로 고정)
   REWIND_SEC: 3,
   LOOP_GAP_MS: 900,
   TTS_BASE_RATE: 0.95,
@@ -234,6 +234,7 @@ const Store = {
     const ok = await BlobDB.put(key, { blob: file, name: file.name || 'audio.mp3', type: file.type, size: file.size });
     return { key, name: file.name || 'audio.mp3', size: file.size, persisted: ok };
   },
+  async putImage(file) { return this.putAudio(file); }, // 📝 문제 그림도 이 기기(IndexedDB)에 함께 보관
   async audioUrl(key) { return this._blobUrl(key); },
   async audioBlob(key) { const r = await BlobDB.get(key); return r && r.blob ? r.blob : null; },
 
@@ -375,8 +376,29 @@ async function prepareSet(set) {
     if (a.src === 'file' && a.key) it._url = await Store.audioUrl(a.key);
     else if (a.src === 'master') it._url = masterUrl;
     else if (it.audioUrl) it._url = it.audioUrl;
+    if (it.q && it.q.img && it.q.img.key) it._img = await Store.audioUrl(it.q.img.key); // 📝 문제 그림
   }
   return s;
+}
+
+/* ================================================================
+   📝 실전 문제 (받아쓰기 전에 시험지처럼 푸는 객관식 · OMR)
+   문항.q = { text 발문, img, n 보기 수, opts 보기 글(비우면 ①~⑤만), ans 정답(0부터 · 학생에게는 안 보냄), pt 배점, ty 유형, exp 해설 }
+   채점: 서버 세트는 서버가 (정답을 학생에게 보내지 않으려고), 샘플·미리보기·이 기기 모드는 여기서
+   ================================================================ */
+const CIRCLED = ['①', '②', '③', '④', '⑤'];
+const testItemsOf = (set) => (set && set.items ? set.items.filter((it) => it.q) : []);
+function gradeTestLocal(set, answers) {
+  const rows = []; let c = 0, pts = 0, max = 0;
+  set.items.forEach((it, i) => {
+    if (!it.q) return;
+    const q = it.q, n = q.n || 5, a = Number.isInteger(answers[it.id]) && answers[it.id] >= 0 && answers[it.id] < n ? answers[it.id] : -1;
+    const ans = Number.isInteger(q.ans) ? q.ans : -1, keyed = ans >= 0, ok = keyed && a === ans, pt = Number.isFinite(+q.pt) && q.pt !== '' && q.pt != null ? +q.pt : 1;
+    if (keyed) { max += pt; if (ok) { c++; pts += pt; } }
+    rows.push({ itemId: it.id, no: i + 1, a, ans, ok, keyed, pt, ty: q.ty || '', exp: q.exp || '' });
+  });
+  const t = rows.filter((r) => r.keyed).length, r2 = (v) => Math.round(v * 100) / 100;
+  return { at: Date.now(), answers: Object.assign({}, answers), c, t, n: rows.length, pts: r2(pts), max: r2(max), sc: max ? Math.round((pts / max) * 100) : 0, mk: rows.map((r) => (!r.keyed ? '-' : r.ok ? 'o' : 'x')).join(''), rows };
 }
 
 /* ================================================================
