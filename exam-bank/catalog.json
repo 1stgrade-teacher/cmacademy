@@ -1,5 +1,5 @@
 {
- "built": "2026-12-12T00:39:15.516Z",
+ "built": "2026-12-12T08:58:41.786Z",
  "books": [
   {
    "id": "b61ec86bc",
@@ -6240,179 +6240,179 @@
    "chapters": [
     {
      "key": "_",
-     "name": "단원",
+     "name": "Chapter 1 동사와 문장의 기본 구조",
      "units": [
       {
        "id": "u4d356ec1",
-       "name": "플러스구문 Build-up UNIT 01 — Syntax",
+       "name": "U01 SV",
        "n": 11,
        "lv": 2,
        "sec": 1003
       },
       {
        "id": "u79f9c660",
-       "name": "플러스구문 Build-up UNIT 02 — Syntax",
+       "name": "U02 SVA",
        "n": 12,
        "lv": 1.9,
        "sec": 1163
       },
       {
        "id": "u62d06ab6",
-       "name": "플러스구문 Build-up UNIT 03 — Syntax",
+       "name": "U03 SVC",
        "n": 11,
        "lv": 1.5,
        "sec": 1196
       },
       {
        "id": "u919e55a3",
-       "name": "플러스구문 Build-up UNIT 04 — Syntax",
+       "name": "U04 SVO/SVOA",
        "n": 12,
        "lv": 1.7,
        "sec": 1064
       },
       {
        "id": "udf3bf91c",
-       "name": "플러스구문 Build-up UNIT 05 — Syntax",
+       "name": "U05 SVOO",
        "n": 12,
        "lv": 1.8,
        "sec": 1130
       },
       {
        "id": "u25568ae2",
-       "name": "플러스구문 Build-up UNIT 06 — Syntax",
+       "name": "U06 SVOC",
        "n": 13,
        "lv": 1.5,
        "sec": 1108
       },
       {
        "id": "u439220d1",
-       "name": "플러스구문 Build-up UNIT 07 — Syntax",
+       "name": "U07 주의해야 할 동사와 문형",
        "n": 12,
        "lv": 1.7,
        "sec": 1067
       },
       {
        "id": "ub866ecf5",
-       "name": "플러스구문 Build-up UNIT 08 — Syntax",
+       "name": "U08 명사구 주어",
        "n": 12,
        "lv": 1.7,
        "sec": 1211
       },
       {
        "id": "u626f1fde",
-       "name": "플러스구문 Build-up UNIT 09 — Syntax",
+       "name": "U09 명사절 주어Ⅰ",
        "n": 13,
        "lv": 1.8,
        "sec": 1196
       },
       {
        "id": "u1ed2fa8c",
-       "name": "플러스구문 Build-up UNIT 10 — Syntax",
+       "name": "U10 명사절 주어Ⅱ",
        "n": 12,
        "lv": 1.8,
        "sec": 1143
       },
       {
        "id": "uedf6b892",
-       "name": "플러스구문 Build-up UNIT 11 — Syntax",
+       "name": "U11 가주어 it",
        "n": 12,
        "lv": 1.8,
        "sec": 1188
       },
       {
        "id": "u0c92f5a2",
-       "name": "플러스구문 Build-up UNIT 12 — Syntax",
+       "name": "U12 to부정사의 의미상의 주어",
        "n": 9,
        "lv": 1.3,
        "sec": 1212
       },
       {
        "id": "u896c0d99",
-       "name": "플러스구문 Build-up UNIT 13 — Syntax",
+       "name": "U13 동명사의 의미상의 주어",
        "n": 14,
        "lv": 1.9,
        "sec": 1178
       },
       {
        "id": "u847d8721",
-       "name": "플러스구문 Build-up UNIT 14 — Syntax",
+       "name": "U14 it을 주어로 하는 구문",
        "n": 12,
        "lv": 1.8,
        "sec": 1104
       },
       {
        "id": "u618f9a9e",
-       "name": "플러스구문 Build-up UNIT 15 — Syntax",
+       "name": "U15 to부정사/동명사 목적어Ⅰ",
        "n": 12,
        "lv": 1.7,
        "sec": 1230
       },
       {
        "id": "uf6cacbb1",
-       "name": "플러스구문 Build-up UNIT 16 — Syntax",
+       "name": "U16 to부정사/동명사 목적어Ⅱ",
        "n": 12,
        "lv": 1.8,
        "sec": 1139
       },
       {
        "id": "ude581820",
-       "name": "플러스구문 Build-up UNIT 17 — Syntax",
+       "name": "U17 명사절 목적어",
        "n": 13,
        "lv": 1.8,
        "sec": 1106
       },
       {
        "id": "uc8f94292",
-       "name": "플러스구문 Build-up UNIT 18 — Syntax",
+       "name": "U18 재귀대명사 목적어",
        "n": 13,
        "lv": 1.5,
        "sec": 1209
       },
       {
        "id": "u8d436326",
-       "name": "플러스구문 Build-up UNIT 19 — Syntax",
+       "name": "U19 전치사의 목적어",
        "n": 13,
        "lv": 1.8,
        "sec": 1161
       },
       {
        "id": "u9d204703",
-       "name": "플러스구문 Build-up UNIT 20 — Syntax",
+       "name": "U20 가목적어 it",
        "n": 12,
        "lv": 1.6,
        "sec": 1198
       },
       {
        "id": "u5ad5d50e",
-       "name": "플러스구문 Build-up UNIT 21 — Syntax",
+       "name": "U21 다양한 주격보어",
        "n": 14,
        "lv": 1.7,
        "sec": 1114
       },
       {
        "id": "u310064f0",
-       "name": "플러스구문 Build-up UNIT 22 — Syntax",
+       "name": "U22 to부정사 목적격보어",
        "n": 14,
        "lv": 1.8,
        "sec": 1130
       },
       {
        "id": "ua4ee578c",
-       "name": "플러스구문 Build-up UNIT 23 — Syntax",
+       "name": "U23 원형부정사(v) 목적격보어",
        "n": 12,
        "lv": 1.8,
        "sec": 1150
       },
       {
        "id": "uf5f51d27",
-       "name": "플러스구문 Build-up UNIT 24 — Syntax",
+       "name": "U24 현재분사(v-ing) 목적격보어",
        "n": 12,
        "lv": 1.7,
        "sec": 1223
       },
       {
        "id": "u226326d0",
-       "name": "플러스구문 Build-up UNIT 25 — Syntax",
+       "name": "U25 과거분사(p.p.) 목적격보어",
        "n": 14,
        "lv": 1.9,
        "sec": 1200
